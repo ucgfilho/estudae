@@ -1,9 +1,12 @@
+import { randomUUID } from 'node:crypto';
 import { button, expect, navigate, test } from './workspace';
 
 test('login, senha visível, perfil e encerramento da sessão', async ({ page }) => {
+  const seedPassword = process.env.E2E_SEED_PASSWORD;
+  if (!seedPassword) throw new Error('E2E_SEED_PASSWORD ausente');
   await page.goto('/');
   await page.locator('[name=email]').fill('estudante@example.test');
-  await page.locator('[name=password]').fill('estudos-e2e-123');
+  await page.locator('[name=password]').fill(seedPassword);
   await button(page, 'Mostrar senha').click();
   await expect(page.locator('[name=password]')).toHaveAttribute('type', 'text');
   await button(page, 'Ocultar senha').click();
@@ -61,17 +64,18 @@ test('hover de ação, foco por teclado e tema', async ({ page }) => {
 test('credenciais inválidas e validação do cadastro preservam o formulário', async ({ page }) => {
   await page.goto('/');
   await page.locator('[name=email]').fill('ausente@example.test');
-  await page.locator('[name=password]').fill('senha-incorreta');
+  await page.locator('[name=password]').fill(randomUUID());
   await button(page, 'Entrar na plataforma').click();
   await expect(page.getByRole('alert')).toBeVisible();
   await page.getByRole('tab', { name: 'Cadastrar conta' }).click();
   await page.locator('[name=name]').fill('Estudante');
   await page.locator('[name=email]').fill('cadastro@example.test');
-  await page.locator('[name=password]').fill('estudos-e2e-123');
-  await page.locator('[name=confirmPassword]').fill('estudos-e2e-456');
+  const registrationPassword = randomUUID();
+  await page.locator('[name=password]').fill(registrationPassword);
+  await page.locator('[name=confirmPassword]').fill(randomUUID());
   await button(page, 'Criar conta e iniciar meu ciclo').click();
   await expect(page.getByRole('alert')).toContainText('As senhas digitadas não conferem');
-  await page.locator('[name=confirmPassword]').fill('estudos-e2e-123');
+  await page.locator('[name=confirmPassword]').fill(registrationPassword);
   await button(page, 'Criar conta e iniciar meu ciclo').click();
   await expect(page.getByRole('alert')).toContainText('Escolha o concurso');
   await page.getByTestId('contest-dropdown-trigger').click();

@@ -259,7 +259,10 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                     type={passwordVisible ? 'text' : 'password'}
                     name="password"
                     minLength={6}
-                    autoComplete={isRegister ? 'new-password' : 'current-password'}
+                    autoComplete={
+                      // Token HTML de preenchimento automático. safe-anything:ignore secret.hardcoded-password
+                      isRegister ? 'new-password' : 'current-password'
+                    }
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}

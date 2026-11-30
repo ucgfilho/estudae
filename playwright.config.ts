@@ -1,6 +1,8 @@
+import { randomBytes } from 'node:crypto';
 import { defineConfig } from '@playwright/test';
 
 const baseURL = 'http://127.0.0.1:4287';
+const seedPassword = (process.env.E2E_SEED_PASSWORD ??= randomBytes(32).toString('hex'));
 
 export default defineConfig({
   testDir: './e2e',
@@ -17,11 +19,11 @@ export default defineConfig({
       MONGODB_URI: '',
       VERCEL: '0',
       DEFAULT_USER_EMAIL: 'estudante@example.test',
-      DEFAULT_USER_PASSWORD: 'estudos-e2e-123',
+      DEFAULT_USER_PASSWORD: seedPassword,
       DEFAULT_USER_NAME: 'Estudante E2E',
       SEED_FILE_PATH: '/dev/null',
-      JWT_SECRET: 'segredo-descartavel-para-testes-locais',
-      DATA_ENCRYPTION_KEY: 'chave-descartavel-para-testes-locais',
+      JWT_SECRET: randomBytes(32).toString('hex'),
+      DATA_ENCRYPTION_KEY: randomBytes(32).toString('hex'),
     },
   },
 });

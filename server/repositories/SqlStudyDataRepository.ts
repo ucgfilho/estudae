@@ -35,6 +35,49 @@ import type { IDatabaseClient } from '../interfaces/IDatabaseClient';
 import type { ISensitiveDataCipher } from '../interfaces/ISensitiveDataCipher';
 import type { IStudyDataRepository } from '../interfaces/IStudyDataRepository';
 
+const deleteQueries = {
+  disciplines: {
+    byId: 'DELETE FROM disciplines WHERE user_id = ? AND id = ?',
+    all: 'DELETE FROM disciplines WHERE user_id = ?',
+  },
+  topics: {
+    byId: 'DELETE FROM topics WHERE user_id = ? AND id = ?',
+    all: 'DELETE FROM topics WHERE user_id = ?',
+  },
+  sessions: {
+    byId: 'DELETE FROM study_sessions WHERE user_id = ? AND id = ?',
+    all: 'DELETE FROM study_sessions WHERE user_id = ?',
+  },
+  timer: {
+    byId: 'DELETE FROM timer_states WHERE user_id = ? AND id = ?',
+    all: 'DELETE FROM timer_states WHERE user_id = ?',
+  },
+  questionLogs: {
+    byId: 'DELETE FROM question_logs WHERE user_id = ? AND id = ?',
+    all: 'DELETE FROM question_logs WHERE user_id = ?',
+  },
+  errorNotes: {
+    byId: 'DELETE FROM error_notes WHERE user_id = ? AND id = ?',
+    all: 'DELETE FROM error_notes WHERE user_id = ?',
+  },
+  reviews: {
+    byId: 'DELETE FROM review_tasks WHERE user_id = ? AND id = ?',
+    all: 'DELETE FROM review_tasks WHERE user_id = ?',
+  },
+  weeklyPlans: {
+    byId: 'DELETE FROM weekly_plans WHERE user_id = ? AND id = ?',
+    all: 'DELETE FROM weekly_plans WHERE user_id = ?',
+  },
+  settings: {
+    byId: 'DELETE FROM user_settings WHERE user_id = ? AND id = ?',
+    all: 'DELETE FROM user_settings WHERE user_id = ?',
+  },
+  mockExams: {
+    byId: 'DELETE FROM mock_exams WHERE user_id = ? AND id = ?',
+    all: 'DELETE FROM mock_exams WHERE user_id = ?',
+  },
+} satisfies Record<DataTableName, { byId: string; all: string }>;
+
 /**
  * Implementação concreta de IStudyDataRepository (SRP, LSP & DIP).
  * Todos os registros de estudo são intrinsecamente vinculados ao `user_id` do usuário autenticado.
@@ -299,40 +342,14 @@ export class SqlStudyDataRepository implements IStudyDataRepository {
 
   private deleteFromTableInternal(userId: string, table: DataTableName, ids: readonly string[]): void {
     if (ids.length === 0) return;
-    const sqlTable = this.mapSqlTableName(table);
+    const query = deleteQueries[table].byId;
     for (const id of ids) {
-      this.db.run(`DELETE FROM ${sqlTable} WHERE user_id = ? AND id = ?`, [userId, id]);
+      this.db.run(query, [userId, id]);
     }
   }
 
   private clearTableInternal(userId: string, table: DataTableName): void {
-    const sqlTable = this.mapSqlTableName(table);
-    this.db.run(`DELETE FROM ${sqlTable} WHERE user_id = ?`, [userId]);
-  }
-
-  private mapSqlTableName(table: DataTableName): string {
-    switch (table) {
-      case 'disciplines':
-        return 'disciplines';
-      case 'topics':
-        return 'topics';
-      case 'sessions':
-        return 'study_sessions';
-      case 'timer':
-        return 'timer_states';
-      case 'questionLogs':
-        return 'question_logs';
-      case 'errorNotes':
-        return 'error_notes';
-      case 'reviews':
-        return 'review_tasks';
-      case 'weeklyPlans':
-        return 'weekly_plans';
-      case 'settings':
-        return 'user_settings';
-      case 'mockExams':
-        return 'mock_exams';
-    }
+    this.db.run(deleteQueries[table].all, [userId]);
   }
 
   private upsertDisciplines(userId: string, items: readonly Discipline[]): void {

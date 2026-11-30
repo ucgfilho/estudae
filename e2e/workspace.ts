@@ -19,8 +19,9 @@ export async function registerWorkspace(page: Page) {
   await page.getByRole('tab', { name: 'Cadastrar conta' }).click();
   await page.locator('[name=name]').fill('Estudante E2E');
   await page.locator('[name=email]').fill(randomUUID() + '@example.test');
-  await page.locator('[name=password]').fill('estudos-e2e-123');
-  await page.locator('[name=confirmPassword]').fill('estudos-e2e-123');
+  const registrationPassword = randomUUID();
+  await page.locator('[name=password]').fill(registrationPassword);
+  await page.locator('[name=confirmPassword]').fill(registrationPassword);
   await page.getByTestId('contest-dropdown-trigger').click();
   await page.getByTestId('contest-option-bnb-ti').click();
   await button(page, 'Criar conta e iniciar meu ciclo').click();

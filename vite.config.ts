@@ -49,6 +49,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), bnbApiServerPlugin()],
   ssr: {
     noExternal: true,
+    external: ['mongodb'],
   },
   build: {
     chunkSizeWarningLimit: 1200,

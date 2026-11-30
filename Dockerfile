@@ -23,6 +23,9 @@ ENV PORT=80
 ENV DB_PATH=/app/data/bnb_estudos.sqlite
 ENV SEED_FILE_PATH=/app/data/initial-workspace.seed.json
 
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+
 # Copy compiled frontend and backend artifacts + relational schema
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/dist-server ./dist-server
