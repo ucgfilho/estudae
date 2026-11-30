@@ -1,4 +1,4 @@
-import { AuthMechanism, MongoClient, type Db, type MongoClientOptions } from 'mongodb';
+import { MongoClient, type Db } from 'mongodb';
 
 let cachedClient: MongoClient | null = null;
 let cachedDb: Db | null = null;
@@ -31,25 +31,14 @@ export async function getMongoDb(config: MongoConfig): Promise<Db> {
   }
 
   if (!clientPromise) {
-    const options: MongoClientOptions = {
+    const client = new MongoClient(config.uri, {
       appName: 'bnb-estudos-rls',
       maxPoolSize: 10,
       minPoolSize: 0,
       maxIdleTimeMS: 30000,
       serverSelectionTimeoutMS: 5000,
       connectTimeoutMS: 10000,
-    };
-    let client = new MongoClient(config.uri, options);
-    const mechanism = client.options.credentials?.mechanism;
-    if (
-      mechanism === AuthMechanism.MONGODB_DEFAULT ||
-      mechanism === AuthMechanism.MONGODB_SCRAM_SHA1
-    ) {
-      client = new MongoClient(config.uri, {
-        ...options,
-        authMechanism: AuthMechanism.MONGODB_SCRAM_SHA256,
-      });
-    }
+    });
     clientPromise = client
       .connect()
       .then((c) => {

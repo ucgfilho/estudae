@@ -1,7 +1,7 @@
 import { isIP } from "node:net";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { AuthMechanism, MongoClient, MongoServerError } from "mongodb";
+import { MongoClient, MongoServerError } from "mongodb";
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomUUID, scrypt, scryptSync, timingSafeEqual } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 // server/config/env.ts
@@ -160,30 +160,21 @@ function sanitizeMongoErrorMessage(message) {
 */
 async function getMongoDb(config) {
 	if (cachedDb) return cachedDb;
-	if (!clientPromise) {
-		const options = {
-			appName: "bnb-estudos-rls",
-			maxPoolSize: 10,
-			minPoolSize: 0,
-			maxIdleTimeMS: 3e4,
-			serverSelectionTimeoutMS: 5e3,
-			connectTimeoutMS: 1e4
-		};
-		let client = new MongoClient(config.uri, options);
-		const mechanism = client.options.credentials?.mechanism;
-		if (mechanism === AuthMechanism.MONGODB_DEFAULT || mechanism === AuthMechanism.MONGODB_SCRAM_SHA1) client = new MongoClient(config.uri, {
-			...options,
-			authMechanism: AuthMechanism.MONGODB_SCRAM_SHA256
-		});
-		clientPromise = client.connect().then((c) => {
-			return c;
-		}).catch((err) => {
-			clientPromise = null;
-			cachedDb = null;
-			if (err instanceof Error) err.message = sanitizeMongoErrorMessage(err.message);
-			throw err;
-		});
-	}
+	if (!clientPromise) clientPromise = new MongoClient(config.uri, {
+		appName: "bnb-estudos-rls",
+		maxPoolSize: 10,
+		minPoolSize: 0,
+		maxIdleTimeMS: 3e4,
+		serverSelectionTimeoutMS: 5e3,
+		connectTimeoutMS: 1e4
+	}).connect().then((c) => {
+		return c;
+	}).catch((err) => {
+		clientPromise = null;
+		cachedDb = null;
+		if (err instanceof Error) err.message = sanitizeMongoErrorMessage(err.message);
+		throw err;
+	});
 	cachedDb = (await clientPromise).db(config.dbName || "bnb_estudos");
 	return cachedDb;
 }

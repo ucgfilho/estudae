@@ -107,7 +107,7 @@ retomada quando a API volta a responder.
 | `PORT` | Não | Porta do servidor Node. O padrão é `3000`. |
 | `NODE_ENV` | Não | Ambiente de execução. |
 | `DB_PATH` | Não | Caminho do arquivo SQLite. |
-| `MONGODB_URI` | No Vercel | URI do MongoDB persistente. Contas SCRAM precisam suportar SCRAM-SHA-256. Fora do Vercel, quando ausente, o servidor usa SQLite. |
+| `MONGODB_URI` | No Vercel | URI do MongoDB persistente. Fora do Vercel, quando ausente, o servidor usa SQLite. |
 | `JWT_SECRET` | Sim | Segredo aleatório de pelo menos 32 bytes, usado para assinar tokens. |
 | `DATA_ENCRYPTION_KEY` | Sim | Chave estável dos dados e índices cifrados, independente do segredo JWT. |
 | `TRUSTED_PROXY_IPS` | Não | IPs dos proxies que gerenciam `X-Forwarded-For`, separados por vírgulas. No Vercel, a identificação usa o cabeçalho gerenciado pela plataforma. |
