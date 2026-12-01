@@ -12,6 +12,7 @@ test('registra um erro, cria flashcard, responde à revisão e exclui a anotaç�
   await page.getByLabel('Buscar no caderno').fill('Avaliação E2E');
   await page.getByText('Avaliação E2E', { exact: true }).click();
   await button(page, 'Criar flashcard').click();
+  await button(dialog, 'Criar flashcard manualmente').click();
   await dialog.getByLabel('Enunciado').fill('O verbo concorda com o sujeito.');
   await dialog.getByText('Certo', { exact: true }).click();
   await dialog.getByRole('textbox', { name: 'Explicação', exact: true }).fill('Concordância verbal.');

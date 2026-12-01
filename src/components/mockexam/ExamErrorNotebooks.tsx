@@ -47,7 +47,11 @@ export function ExamErrorNotebooks({ exam, disciplines }: { exam: MockExam; disc
   const [manualOpen, setManualOpen] = useState(false);
   const [noteToEdit, setNoteToEdit] = useState<ErrorNote | null>(null);
   const [noteToDelete, setNoteToDelete] = useState<ErrorNote | null>(null);
-  const [noteForFlashcard, setNoteForFlashcard] = useState<ErrorNote | null>(null);
+  const [noteForFlashcardId, setNoteForFlashcardId] = useState<string | null>(null);
+  const noteForFlashcard = useMemo(
+    () => (noteForFlashcardId ? notes.find((n) => n.id === noteForFlashcardId) ?? null : null),
+    [notes, noteForFlashcardId],
+  );
 
   const discMap = useMemo(() => new Map(disciplines.map((d) => [d.id, d])), [disciplines]);
   const topicMap = useMemo(() => new Map(topics.map((t) => [t.id, t])), [topics]);
@@ -222,7 +226,7 @@ export function ExamErrorNotebooks({ exam, disciplines }: { exam: MockExam; disc
                           variant="secondary"
                           size="sm"
                           icon={<Layers className="size-3.5 text-primary" />}
-                          onClick={() => setNoteForFlashcard(note)}
+                          onClick={() => setNoteForFlashcardId(note.id)}
                         >
                           Criar flashcard
                         </Button>
@@ -406,9 +410,15 @@ export function ExamErrorNotebooks({ exam, disciplines }: { exam: MockExam; disc
 
       <FlashcardModal
         open={noteForFlashcard !== null}
-        onClose={() => setNoteForFlashcard(null)}
+        onClose={() => setNoteForFlashcardId(null)}
         note={noteForFlashcard}
+        showMethodPicker
         onSaved={() => setSuccessMsg('Flashcard criado.')}
+        onAiGenerated={(count) =>
+          setSuccessMsg(
+            count === 1 ? '1 flashcard criado com IA.' : `${count} flashcards criados com IA.`,
+          )
+        }
       />
 
       {/* Confirmação de exclusão */}

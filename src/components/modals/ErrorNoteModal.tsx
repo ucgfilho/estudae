@@ -6,7 +6,8 @@ import { Alert, Badge } from '../ui/Display';
 import { Field, Input, Select, Checkbox } from '../ui/Form';
 import { RichTextEditor } from '../ui/RichText';
 import { useDisciplines, useTopics, useErrorNotes, useMockExams } from '../../hooks/useData';
-import { deleteFlashcard, generateFlashcardsForErrorNote, saveErrorNote, type ErrorNoteInput } from '../../services/performance';
+import { useFlashcardAiGeneration } from '../../hooks/useFlashcardAiGeneration';
+import { deleteFlashcard, saveErrorNote, type ErrorNoteInput } from '../../services/performance';
 import {
   ERROR_TYPE_LABELS,
   ERROR_STATUS_LABELS,
@@ -103,40 +104,16 @@ export function ErrorNoteModal({
   const [loading, setLoading] = useState(false);
   const [flashcardModalOpen, setFlashcardModalOpen] = useState(false);
   const [cardToEdit, setCardToEdit] = useState<ErrorFlashcard | null>(null);
-  const [generating, setGenerating] = useState(false);
-  const [generationError, setGenerationError] = useState<string | null>(null);
-  const [generatedCount, setGeneratedCount] = useState<number | null>(null);
-  const generationRequest = useRef<AbortController | null>(null);
-  const flashcardNoteId = effectiveNote?.id;
-
-  useEffect(() => {
-    setGenerating(false);
-    setGenerationError(null);
-    setGeneratedCount(null);
-    return () => {
-      generationRequest.current?.abort();
-      generationRequest.current = null;
-    };
-  }, [open, flashcardNoteId]);
+  const {
+    generating,
+    error: generationError,
+    setError: setGenerationError,
+    generatedCount,
+    generate: generateFlashcards,
+  } = useFlashcardAiGeneration(open, effectiveNote?.id);
 
   const handleGenerateFlashcards = async () => {
-    if (!flashcardNoteId || !explanation.trim() || generationRequest.current) return;
-    const request = new AbortController();
-    generationRequest.current = request;
-    setGenerating(true);
-    setGenerationError(null);
-    setGeneratedCount(null);
-    try {
-      const count = await generateFlashcardsForErrorNote(flashcardNoteId, explanation.trim(), request.signal);
-      if (!request.signal.aborted) setGeneratedCount(count);
-    } catch (err) {
-      if (!request.signal.aborted) setGenerationError(errorMessage(err));
-    } finally {
-      if (generationRequest.current === request) {
-        generationRequest.current = null;
-        setGenerating(false);
-      }
-    }
+    await generateFlashcards(explanation);
   };
 
   const formKey = questionLogId ? `log:${questionLogId}` : noteToEdit ? `note:${noteToEdit.id}` : 'new';
@@ -211,7 +188,7 @@ export function ErrorNoteModal({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (generationRequest.current) return;
+    if (generating) return;
     setError(null);
 
     if (!disciplineId) {

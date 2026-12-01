@@ -68,7 +68,11 @@ export function ErrorNotebookScreen() {
   // Modals state
   const [modalOpen, setModalOpen] = useState(false);
   const [noteToEdit, setNoteToEdit] = useState<ErrorNote | null>(null);
-  const [noteForFlashcard, setNoteForFlashcard] = useState<ErrorNote | null>(null);
+  const [noteForFlashcardId, setNoteForFlashcardId] = useState<string | null>(null);
+  const noteForFlashcard = useMemo(
+    () => (noteForFlashcardId ? errorNotes.find((n) => n.id === noteForFlashcardId) ?? null : null),
+    [errorNotes, noteForFlashcardId],
+  );
 
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [noteToDelete, setNoteToDelete] = useState<ErrorNote | null>(null);
@@ -333,7 +337,7 @@ export function ErrorNotebookScreen() {
                       variant="secondary"
                       size="sm"
                       icon={<Layers className="size-3.5 text-primary" />}
-                      onClick={() => setNoteForFlashcard(note)}
+                      onClick={() => setNoteForFlashcardId(note.id)}
                     >
                       Criar flashcard
                     </Button>
@@ -410,9 +414,15 @@ export function ErrorNotebookScreen() {
 
       <FlashcardModal
         open={noteForFlashcard !== null}
-        onClose={() => setNoteForFlashcard(null)}
+        onClose={() => setNoteForFlashcardId(null)}
         note={noteForFlashcard}
+        showMethodPicker
         onSaved={() => setActionSuccess('Flashcard criado.')}
+        onAiGenerated={(count) =>
+          setActionSuccess(
+            count === 1 ? '1 flashcard criado com IA.' : `${count} flashcards criados com IA.`,
+          )
+        }
       />
 
       <ConfirmModal

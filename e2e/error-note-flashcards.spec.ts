@@ -109,3 +109,35 @@ test('exige uma explicação e permite tentar de novo após falha do provedor', 
   await generate.click();
   await expect(dialog.getByRole('status')).toHaveText(/não encontrou novos pontos/);
 });
+
+test('no caderno de erros, oferece opções manual e com IA ao clicar em criar flashcard', async ({ workspace: page }) => {
+  const explanation = 'Busca binária exige ordenação prévia dos elementos.';
+  await navigate(page, 'Caderno de erros');
+  await createNote(page, 'Nota escolha E2E', explanation);
+  await createNote(page, 'Nota sem explicação escolha E2E', '');
+
+  await page.getByText('Nota sem explicação escolha E2E', { exact: true }).click();
+  const emptyCard = page.locator('details').filter({ has: page.getByText('Nota sem explicação escolha E2E', { exact: true }) });
+  await button(emptyCard, 'Criar flashcard').click();
+  const emptyChoice = page.getByRole('dialog', { name: 'Criar flashcard' });
+  await expect(emptyChoice.getByRole('button', { name: /Criar flashcard manualmente/ })).toBeVisible();
+  await expect(emptyChoice.getByRole('button', { name: /Criar flashcard com IA/ })).toBeDisabled();
+  await button(emptyChoice, 'Cancelar').click();
+  await expect(emptyChoice).toHaveCount(0);
+
+  await page.route(generationEndpoint, async (route) => {
+    expect(route.request().postDataJSON()).toEqual({ explanation, existingStatements: [] });
+    await route.fulfill({ json: { cards: [cards[0]] } });
+  });
+
+  await page.getByText('Nota escolha E2E', { exact: true }).click();
+  const noteCard = page.locator('details').filter({ has: page.getByText('Nota escolha E2E', { exact: true }) });
+  await button(noteCard, 'Criar flashcard').click();
+  const choice = page.getByRole('dialog', { name: 'Criar flashcard' });
+  await choice.getByRole('button', { name: /Criar flashcard manualmente/ }).click();
+  await expect(choice.getByLabel('Enunciado')).toBeVisible();
+  await button(choice, 'Voltar').click();
+  await choice.getByRole('button', { name: /Criar flashcard com IA/ }).click();
+  await expect(choice).toHaveCount(0);
+  await expect(noteCard.getByText('1 flashcards')).toBeVisible();
+});
