@@ -462,7 +462,7 @@ export function Select({
                 {normalizedQuery ? 'Nenhuma opção encontrada' : 'Nenhuma opção disponível'}
               </div>
             )}
-            <div id={listboxId} role="listbox" aria-label={ariaLabel || 'Opções'} className="min-h-0 overflow-y-auto overscroll-contain p-1">
+            <div id={listboxId} role="listbox" aria-label={ariaLabel || 'Opções'} className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain p-1">
               {visibleOptions.map((opt, index) => {
                 const isSelected = opt.value === currentValue;
                 const isHighlighted = index === highlightedIndex;

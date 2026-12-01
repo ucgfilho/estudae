@@ -6,6 +6,7 @@ import {
   type ContestCatalogItem,
 } from '../../domain/contests';
 import { cn } from '../../lib/utils';
+import { usePresence } from '../../lib/usePresence';
 
 interface ContestSearchSelectProps {
   value: string;
@@ -29,6 +30,7 @@ export function ContestSearchSelect({
   label = 'Qual concurso você vai prestar?',
 }: ContestSearchSelectProps) {
   const [open, setOpen] = useState(false);
+  const popover = usePresence(open, 120);
   const [query, setQuery] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -146,16 +148,20 @@ export function ContestSearchSelect({
           </div>
           <ChevronDown
             className={cn(
-              'size-4 text-fg-subtle shrink-0 transition-transform',
+              'size-4 text-fg-subtle shrink-0 transition-transform duration-240 ease-emphasized',
               open && 'rotate-180 text-primary',
             )}
           />
         </button>
 
-        {open && (
+        {popover.render && (
           <div
             role="listbox"
-            className="absolute z-50 mt-1.5 w-full rounded-xl bg-surface-elevated shadow-lg overflow-hidden animate-fade-in"
+            data-state={popover.state}
+            className={cn(
+              'absolute z-50 mt-1.5 w-full rounded-xl bg-surface-elevated shadow-lg overflow-hidden',
+              popover.state === 'open' ? 'animate-popover-in' : 'animate-popover-out pointer-events-none',
+            )}
           >
             <div className="p-2 bg-surface-muted/40">
               <div className="relative flex items-center">

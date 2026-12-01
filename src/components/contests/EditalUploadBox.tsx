@@ -14,6 +14,7 @@ import {
 } from '../../domain/contests';
 import { cn, errorMessage } from '../../lib/utils';
 import { readFileText } from '../../services/fileText';
+import { Collapsible } from '../ui/Collapsible';
 
 interface EditalUploadBoxProps {
   contestId: string;
@@ -157,6 +158,7 @@ export function EditalUploadBox({
           <button
             type="button"
             disabled={disabled || readingFile}
+            aria-expanded={showTextEditor}
             onClick={() => setShowTextEditor((prev) => !prev)}
             className="rounded-md bg-field px-2.5 py-1 max-lg:px-3 max-lg:py-2 max-lg:min-h-9 text-[11px] font-medium text-fg hover:bg-surface-muted transition"
           >
@@ -240,8 +242,8 @@ export function EditalUploadBox({
         </div>
       )}
 
-      {showTextEditor && (
-        <div className="space-y-1.5 animate-fade-in">
+      <Collapsible open={showTextEditor}>
+        <div className="space-y-1.5">
           <label className="block text-[11px] font-medium text-fg">
             Conteúdo do Edital Verticalizado (Disciplinas e Tópicos)
           </label>
@@ -260,7 +262,7 @@ export function EditalUploadBox({
             className="field-feedback w-full rounded-lg p-2.5 text-xs text-fg"
           />
         </div>
-      )}
+      </Collapsible>
 
       {parsedPreview && (
         <div className="flex items-start gap-2 bg-surface/90 rounded-lg px-3 py-2 text-[11px] text-fg-muted">

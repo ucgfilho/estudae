@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Plus,
   Play,
   Check,
@@ -13,6 +14,7 @@ import {
   CalendarDays,
 } from 'lucide-react';
 import { Button, IconButton } from '../components/ui/Button';
+import { Disclosure } from '../components/ui/Collapsible';
 import { Card, PageHeader, Segmented, Badge, DisciplineDot, Alert } from '../components/ui/Display';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { SessionModal } from '../components/modals/SessionModal';
@@ -717,10 +719,16 @@ export function CalendarScreen() {
 
             {/* Execution History */}
             {selectedSessionDetail.history?.length > 0 && (
-              <details className="group rounded-lg bg-surface-muted/20 p-2.5">
-                <summary className="cursor-pointer text-xs font-medium text-fg-muted select-none">
-                  Histórico de alterações ({selectedSessionDetail.history.length})
-                </summary>
+              <Disclosure
+                className="rounded-lg bg-surface-muted/20 p-2.5"
+                summaryClassName="flex items-center justify-between gap-2 text-xs font-medium text-fg-muted"
+                summary={
+                  <>
+                    <span>Histórico de alterações ({selectedSessionDetail.history.length})</span>
+                    <ChevronDown className="size-4 shrink-0 text-fg-muted transition-transform duration-240 ease-emphasized group-data-[expanded=true]:rotate-180" aria-hidden="true" />
+                  </>
+                }
+              >
                 <div className="mt-2 space-y-1 text-xs text-fg-muted max-h-32 overflow-y-auto">
                   {selectedSessionDetail.history.map((h, i) => (
                     <div key={i} className="flex items-center gap-2">
@@ -732,7 +740,7 @@ export function CalendarScreen() {
                     </div>
                   ))}
                 </div>
-              </details>
+              </Disclosure>
             )}
 
             {/* Actions Bar */}

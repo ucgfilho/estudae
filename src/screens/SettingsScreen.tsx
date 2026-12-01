@@ -7,8 +7,10 @@ import {
   Database,
   Target,
   Trash2,
+  ChevronDown,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
+import { Disclosure } from '../components/ui/Collapsible';
 import { Card, PageHeader, Alert } from '../components/ui/Display';
 import { Field, Input } from '../components/ui/Form';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
@@ -387,11 +389,20 @@ export function SettingsScreen() {
             </div>
           </div>
 
-          <details className="group rounded-lg bg-danger-soft/5 p-4">
-            <summary className="cursor-pointer text-xs font-semibold text-danger select-none flex items-center justify-between">
-              <span>Excluir dados ou conta</span>
-              <span className="text-[11px] font-normal text-fg-muted group-open:hidden">Expandir opções</span>
-            </summary>
+          <Disclosure
+            className="rounded-lg bg-danger-soft/5 p-4"
+            summaryClassName="text-xs font-semibold text-danger flex items-center justify-between gap-2"
+            summary={
+              <>
+                <span>Excluir dados ou conta</span>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-normal text-fg-muted">
+                  <span className="group-data-[expanded=true]:hidden">Expandir opções</span>
+                  <span className="hidden group-data-[expanded=true]:inline">Recolher</span>
+                  <ChevronDown className="size-4 shrink-0 transition-transform duration-240 ease-emphasized group-data-[expanded=true]:rotate-180" aria-hidden="true" />
+                </span>
+              </>
+            }
+          >
             <div className="mt-4 space-y-3 pt-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg bg-surface p-3.5">
                 <div>
@@ -431,7 +442,7 @@ export function SettingsScreen() {
                 </Button>
               </div>
             </div>
-          </details>
+          </Disclosure>
         </div>
       </Card>
 
