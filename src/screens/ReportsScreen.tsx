@@ -278,7 +278,7 @@ export function ReportsScreen() {
                   <Bar
                     dataKey="plannedMinutes"
                     name="Tempo Planejado"
-                    fill="var(--accent)"
+                    fill="var(--chart-planned, var(--accent))"
                     radius={[4, 4, 0, 0]}
                     isAnimationActive
                     animationDuration={CHART_ANIMATION_MS}

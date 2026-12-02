@@ -6,7 +6,7 @@ type Size = 'sm' | 'md' | 'lg';
 
 const variants: Record<Variant, string> = {
   primary: 'bg-brand text-primary-fg hover:bg-primary-hover active:brightness-95 shadow-2xs',
-  secondary: 'bg-field text-fg hover:bg-surface-muted active:bg-surface-muted/80',
+  secondary: 'bg-field text-fg ring-1 ring-inset ring-border-strong/75 hover:bg-surface-muted active:bg-surface-muted/80',
   ghost: 'bg-transparent text-fg-muted hover:bg-surface-muted hover:text-fg active:bg-surface-muted/80',
   danger: 'bg-danger text-status-fg hover:opacity-90 active:opacity-85',
   subtle: 'bg-primary-soft text-primary hover:brightness-95 active:brightness-90',
