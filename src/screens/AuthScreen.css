@@ -433,7 +433,6 @@
     radial-gradient(ellipse at 100% 80%, rgb(36 71 197 / 0.28) 0, transparent 62%),
     radial-gradient(ellipse at 0 0, rgb(30 64 175 / 0.22) 0, transparent 55%),
     #050507;
-  border: 1px solid var(--border);
 }
 [data-theme='dark'] .auth-eyebrow,
 [data-theme='dark'] .auth-description,
@@ -448,12 +447,10 @@
   color: var(--fg);
 }
 [data-theme='dark'] .auth-preview-card {
-  border: 1px solid var(--border);
   box-shadow: 0 18px 40px rgb(0 0 0 / 0.45);
 }
 [data-theme='dark'] .auth-preview-note {
   background: var(--surface-elevated);
-  border: 1px solid var(--border);
   box-shadow: 0 10px 26px rgb(0 0 0 / 0.45);
 }
 [data-theme='dark'] .auth-preview-icon {

@@ -66,7 +66,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
       {render && (
         <div className="flex max-h-[calc(100dvh-2rem)] max-sm:max-h-[92dvh] flex-col">
           <span aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong sm:hidden" />
-          <div className="flex shrink-0 items-start justify-between gap-3 rounded-t-xl border-b border-border bg-surface-header px-(--panel-padding) py-3 max-sm:pt-2">
+          <div className="flex shrink-0 items-start justify-between gap-3 rounded-t-xl border-b border-border in-data-[theme=dark]:border-b-0 bg-surface-header px-(--panel-padding) py-3 max-sm:pt-2">
             <div className="min-w-0 self-center wrap-anywhere">
               <h2 id={titleId} className="section-title">
                 {title}
@@ -86,7 +86,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
           </div>
           <div className={cn('panel-padding min-h-0 overflow-y-auto overscroll-contain', !footer && 'max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]')}>{children}</div>
           {footer && (
-            <div className="flex shrink-0 flex-wrap justify-end gap-2 rounded-b-xl border-t border-border bg-surface-header px-(--panel-padding) py-4 max-sm:rounded-b-none max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))] max-sm:[&>*]:flex-auto">
+            <div className="flex shrink-0 flex-wrap justify-end gap-2 rounded-b-xl border-t border-border in-data-[theme=dark]:border-t-0 bg-surface-header px-(--panel-padding) py-4 max-sm:rounded-b-none max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))] max-sm:[&>*]:flex-auto">
               {footer}
             </div>
           )}

@@ -432,6 +432,9 @@ details[open]::details-content { opacity: 1; }
     box-shadow: inset 0 0 0 1px var(--border-strong);
     transition: background-color 180ms var(--ease-emphasized), box-shadow 180ms var(--ease-emphasized);
   }
+  [data-theme='dark'] :is(.input-base, .field-feedback) {
+    box-shadow: none;
+  }
   :is(.input-base, .field-feedback, .field-feedback textarea)::placeholder {
     color: var(--field-hint);
   }
@@ -660,17 +663,6 @@ input[type='number']::-webkit-outer-spin-button {
   --primary: #96AEFF;
   --primary-soft: #1E263B;
   --ring: #96AEFF;
-}
-
-@media (width >= 64rem) {
-  [data-theme='dark'] #main-content {
-    border-top: 1px solid #32313A;
-    border-left: 1px solid #32313A;
-  }
-}
-
-[data-theme='dark'] :is(dialog, [data-state][style*='fixed']) {
-  outline: 1px solid var(--border);
 }
 
 [data-theme='dark'] .contest-selector-screen::before {

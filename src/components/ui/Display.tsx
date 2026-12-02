@@ -43,9 +43,9 @@ export function Card({
   as?: 'section' | 'div' | 'article';
 }) {
   return (
-    <Tag className={cn('relative min-w-0 rounded-xl bg-surface ring-1 ring-border', className)}>
+    <Tag className={cn('relative min-w-0 rounded-xl bg-surface ring-1 ring-border in-data-[theme=dark]:ring-0', className)}>
       {(title || description || actions || onClose) && (
-        <header className="flex items-start gap-3 rounded-t-xl border-b border-border bg-surface-header px-(--panel-padding) py-4">
+        <header className="flex items-start gap-3 rounded-t-xl border-b border-border in-data-[theme=dark]:border-b-0 bg-surface-header px-(--panel-padding) py-4">
           <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-3 self-center">
             {(title || description) && (
               <div className="min-w-0 flex-1 basis-48">
@@ -104,7 +104,7 @@ export function ProgressBar({ value, max, label, tone = 'primary', className, sh
 
 export function EmptyState({ icon, title, description, action, className }: { icon?: ReactNode; title: string; description?: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div className={cn('flex min-w-0 flex-col items-center justify-center gap-3 rounded-xl bg-surface px-5 py-10 text-center ring-1 ring-border', className)}>
+    <div className={cn('flex min-w-0 flex-col items-center justify-center gap-3 rounded-xl bg-surface px-5 py-10 text-center ring-1 ring-border in-data-[theme=dark]:ring-0', className)}>
       {icon && <div className="text-fg-subtle" aria-hidden>{icon}</div>}
       <p className="text-base font-semibold text-fg">{title}</p>
       {description && <div className="max-w-md text-sm leading-relaxed text-fg-muted">{description}</div>}
@@ -268,7 +268,7 @@ export function StatCard({
 }) {
   return (
     <div className={cn(
-      'panel-padding flex min-w-0 flex-col gap-3 rounded-xl bg-surface ring-1 ring-border',
+      'panel-padding flex min-w-0 flex-col gap-3 rounded-xl bg-surface ring-1 ring-border in-data-[theme=dark]:ring-0',
       alignRows && 'min-[22rem]:row-span-5 min-[22rem]:grid min-[22rem]:grid-rows-subgrid',
     )}>
       <div className="row-start-1 flex items-start justify-between gap-2">
