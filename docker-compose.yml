@@ -21,5 +21,8 @@ services:
       - DEFAULT_USER_EMAIL=${DEFAULT_USER_EMAIL:-}
       - DEFAULT_USER_PASSWORD=${DEFAULT_USER_PASSWORD:-}
       - DEFAULT_USER_NAME=${DEFAULT_USER_NAME:-}
+    # O bind mount oculta a propriedade definida na imagem: ./data deve ser
+    # gravável pelo UID/GID 1000 (node), incluindo arquivos SQLite existentes.
+    # Ajuste propriedade/permissões no host antes de iniciar; evite permissões globais.
     volumes:
       - ./data:/app/data

@@ -61,4 +61,44 @@ describe('security hardening', () => {
     } finally { server.close(); }
   });
 
+  it('rejects dangerous nested JSON keys in authenticated writes', async () => {
+    const container = createAppContainer({ dbPath: ':memory:', mongoUri: '', jwtSecret: 'test-secret-key-for-jwt-signing-only-2026', dataEncryptionKey: 'test-secret-key-for-data-encryption-only-2026', seedFilePath: '__none__' });
+    await container.seedReady;
+    vi.spyOn(container.authGuard, 'authenticate').mockResolvedValue({ id: 'user', email: 'a@example.com', name: 'Test' });
+    const server = createServer((req, res) => { void handleApiRequest(container, req, res); });
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    if (!address || typeof address === 'string') throw new Error('No address');
+    try {
+      for (const key of ['$operator', '$', '__proto__', 'constructor', 'prototype']) {
+        const body = JSON.stringify({ nested: [{ [key]: 'value' }] });
+        const response = await fetch(`http://127.0.0.1:${address.port}/api/study-data/batch`, { method: 'POST', body, headers: { 'content-type': 'application/json' } });
+        expect(response.status, key).toBe(422);
+        expect((await response.json()).error).toBe('Chave inválida no JSON.');
+      }
+    } finally { server.close(); }
+  });
+
+  it('revokes the current token and clears the cookie when deleting the account', async () => {
+    const container = createAppContainer({ dbPath: ':memory:', mongoUri: '', jwtSecret: 'test-secret-key-for-jwt-signing-only-2026', dataEncryptionKey: 'test-secret-key-for-data-encryption-only-2026', seedFilePath: '__none__' });
+    await container.seedReady;
+    const server = createServer((req, res) => { void handleApiRequest(container, req, res); });
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    if (!address || typeof address === 'string') throw new Error('No address');
+    const base = `http://127.0.0.1:${address.port}/api/auth`;
+    try {
+      const registration = await fetch(`${base}/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'delete@example.com', password: 'password123' }) });
+      expect(registration.status).toBe(201);
+      const { token, user } = await registration.json();
+      const cookie = `estudae_session=${token}`;
+      const deletion = await fetch(`${base}/me`, { method: 'DELETE', headers: { cookie, 'x-estudae-session': user.id } });
+      expect(deletion.status).toBe(200);
+      expect(deletion.headers.get('set-cookie')).toMatch(/estudae_session=;.*Max-Age=0/);
+      expect(await container.authControls.isRevoked(token)).toBe(true);
+      expect((await fetch(`${base}/me`, { headers: { authorization: `Bearer ${token}` } })).status).toBe(401);
+      expect((await fetch(`${base}/me`, { headers: { cookie, 'x-estudae-session': user.id } })).status).toBe(401);
+    } finally { server.close(); }
+  });
+
 });

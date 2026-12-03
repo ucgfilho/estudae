@@ -21,7 +21,7 @@ function geminiResponse(cards: unknown[]) {
 }
 
 describe('generateErrorNoteFlashcards', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
   it('envia apenas os dados da anotação selecionada para o Gemini 4 Hydrogen', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(geminiResponse([card]));
@@ -74,4 +74,39 @@ describe('generateErrorNoteFlashcards', () => {
     await expect(generateErrorNoteFlashcards(input, 'test-key')).rejects.toMatchObject({ statusCode: 502 });
     await expect(generateErrorNoteFlashcards(input, 'test-key')).rejects.toMatchObject({ statusCode: 429 });
   });
+  it('shares one timeout across retries and aborts the pending request', async () => {
+    const controller = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal);
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response('unavailable', { status: 503 }))
+      .mockImplementationOnce(async (_url, options) => {
+        expect(options?.signal).toBe(controller.signal);
+        controller.abort();
+        throw new DOMException('aborted', 'AbortError');
+      });
+    vi.stubGlobal('fetch', fetchMock);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await expect(generateErrorNoteFlashcards(input, 'test-key')).rejects.toMatchObject({ statusCode: 502 });
+    expect(timeout).toHaveBeenCalledOnce();
+    expect(timeout).toHaveBeenCalledWith(45_000);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[0][1]?.signal).toBe(controller.signal);
+  });
+
+  it('does not log provider response bodies or exception details', async () => {
+    const secret = 'sensitive-provider-response';
+    const logger = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(secret, { status: 503 }))
+      .mockResolvedValueOnce(new Response(secret, { status: 400 }))
+      .mockRejectedValueOnce(new Error(secret))
+      .mockResolvedValueOnce(Response.json({ candidates: [{ finishReason: 'SAFETY', content: secret }] }));
+    vi.stubGlobal('fetch', fetchMock);
+    for (let i = 0; i < 3; i++) {
+      await expect(generateErrorNoteFlashcards(input, 'test-key')).rejects.toMatchObject({ statusCode: 502 });
+    }
+    expect(logger).toHaveBeenCalled();
+    expect(JSON.stringify(logger.mock.calls)).not.toContain(secret);
+  });
+
 });
