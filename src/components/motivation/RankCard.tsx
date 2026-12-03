@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Award, BadgeCheck, BookOpen, ChevronDown, Compass, ChevronsUp, Flag, Flame, Footprints, GraduationCap, Medal, ScrollText, Shield, ShieldCheck, Snowflake, Star, Swords, Target, TrendingDown, TrendingUp, Trophy, HeartPulse, Bird, Gem, type LucideIcon } from 'lucide-react';
+import { Award, BadgeCheck, Bird, BookOpen, Check, ChevronDown, Clock, Compass, ChevronsUp, Flag, Flame, Footprints, Gem, GraduationCap, HeartPulse, Medal, ScrollText, Shield, ShieldCheck, Snowflake, Star, Swords, Target, TrendingDown, TrendingUp, Trophy, type LucideIcon } from 'lucide-react';
 import { Collapsible, Disclosure } from '../ui/Collapsible';
 import { Card } from '../ui/Display';
 import { computeRank, RANKS, XP, type RankEventType, type RankInput } from '../../domain/rank';
@@ -36,6 +36,42 @@ const EVENT_STYLE: Record<RankEventType, { icon: LucideIcon; tone: string }> = {
   'shield-earned': { icon: ShieldCheck, tone: 'text-info' },
 };
 
+const XP_GAINS = [
+  { label: `Dia válido (≥${XP.validMinutes} min ou meta)`, value: `+${XP.studyDay} XP` },
+  { label: 'Meta diária batida', value: `+${XP.dailyGoal} XP` },
+  { label: `Revisão concluída (até ${XP.reviewsPerDayCap}/dia)`, value: `+${XP.review} XP` },
+  { label: 'Flashcard acertado', value: `+${XP.flashcardHit} XP` },
+  { label: `Retorno após ${XP.returnBonusMinMisses}+ faltas`, value: `+${XP.returnBonus} XP` },
+] as const;
+
+const XP_PENALTIES = [
+  { label: 'Flashcard errado', value: `−${XP.flashcardMiss} XP` },
+  { label: '1ª falta seguida', value: `−${XP.firstMiss} XP` },
+  { label: '2ª falta seguida em diante', value: `−${XP.nextMisses} XP/dia` },
+] as const;
+
+function RankEventRow({ event }: { event: { date: string; type: RankEventType; delta: number; label: string } }) {
+  const st = EVENT_STYLE[event.type];
+  const EIcon = st.icon;
+  return (
+    <li className="flex items-center gap-2.5 py-2 first:pt-0 last:pb-0 text-xs">
+      <EIcon className={cn('size-3.5 shrink-0', st.tone)} aria-hidden />
+      <span className="shrink-0 tabular-nums font-medium text-fg-subtle">{formatDate(event.date)}</span>
+      <span className="min-w-0 flex-1 text-fg wrap-anywhere">{event.label}</span>
+      {event.delta !== 0 && (
+        <span
+          className={cn(
+            'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums',
+            event.delta > 0 ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger',
+          )}
+        >
+          {event.delta > 0 ? '+' : '−'}{Math.abs(event.delta)}
+        </span>
+      )}
+    </li>
+  );
+}
+
 export function RankCard(input: RankInput) {
   const { sessions, reviews, settings, today } = input;
   const state = useMemo(() => computeRank({ sessions, reviews, settings, today }), [sessions, reviews, settings, today]);
@@ -61,6 +97,7 @@ export function RankCard(input: RankInput) {
   const pct = Math.round(state.progress * 100);
   const initialEvents = state.events.slice(0, 4);
   const extraEvents = state.events.slice(4);
+  const todayXpTone = state.todayXp > 0 ? 'text-success' : state.todayXp < 0 ? 'text-danger' : 'text-fg';
 
   return (
     <Card
@@ -70,170 +107,312 @@ export function RankCard(input: RankInput) {
         anim && (
           <span
             role="status"
-            className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold', anim === 'up' ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger')}
+            className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold', anim === 'up' ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger')}
           >
-            {anim === 'up' ? <TrendingUp className="size-3" aria-hidden /> : <TrendingDown className="size-3" aria-hidden />}
+            {anim === 'up' ? <TrendingUp className="size-3.5" aria-hidden /> : <TrendingDown className="size-3.5" aria-hidden />}
             {anim === 'up' ? 'Promovido!' : 'Rebaixado'}
           </span>
         )
       }
     >
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-[auto_1fr] md:items-center">
-        <div className="flex items-center gap-3">
+      {/* Bloco principal: patente atual + progresso para a próxima */}
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,auto)_1fr] md:items-center md:gap-7">
+        <div className="flex items-center gap-3.5">
           <div
             key={rank.id}
             className={cn(
-              'grid size-14 shrink-0 place-items-center rounded-xl bg-surface-muted',
+              'grid size-14 shrink-0 place-items-center rounded-xl bg-surface-muted ring-1 ring-border/60 in-data-[theme=dark]:ring-0',
               anim === 'up' && 'animate-pop',
               anim === 'down' && 'animate-rank-drop',
             )}
           >
             <Icon className={cn('size-7', tier.color)} aria-hidden />
           </div>
-          <div>
-            <p className="text-xs font-medium text-fg-muted">Patente atual</p>
-            <p className="text-xl font-bold text-fg">{rank.name}</p>
-            <p className="text-sm tabular-nums text-fg-muted">{formatInteger(state.xp)} XP</p>
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-fg-muted">
+              Patente atual · Nível {state.rankIndex + 1} de {RANKS.length}
+            </p>
+            <p className="text-xl font-bold tracking-tight text-fg leading-tight">{rank.name}</p>
+            <p className="mt-0.5 text-sm font-semibold tabular-nums text-primary">{formatInteger(state.xp)} XP</p>
           </div>
         </div>
 
-        <div className="space-y-3">
-          <div>
-            <div
-              role="progressbar"
-              aria-label={nextRank ? `Progresso para ${nextRank.name}` : 'Patente máxima'}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={pct}
-              className="h-3 w-full overflow-hidden rounded-full bg-surface-muted"
-            >
-              <div className="h-full rounded-full bg-primary transition-[width] duration-700 ease-out" style={{ width: `${pct}%` }} />
-            </div>
-            <div className="mt-1 flex flex-wrap justify-between gap-1 text-xs text-fg-muted">
-              <span>{rank.name} · {formatInteger(rank.minXp)}</span>
-              <span>{nextRank ? `${nextRank.name} · ${formatInteger(nextRank.minXp)} (faltam ${formatInteger(state.xpToNext)} XP)` : 'Patente máxima alcançada'}</span>
-            </div>
+        <div className="min-w-0 space-y-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
+            <span className="text-fg-muted">
+              {nextRank ? (
+                <>
+                  Próxima patente: <strong className="font-semibold text-fg">{nextRank.name}</strong>
+                </>
+              ) : (
+                <strong className="font-semibold text-fg">Patente máxima alcançada</strong>
+              )}
+            </span>
+            <span className="tabular-nums text-fg-muted">
+              <strong className="font-semibold text-fg">{pct}%</strong>
+              {nextRank && (
+                <>
+                  {' '}· faltam <strong className="font-semibold text-fg">{formatInteger(state.xpToNext)} XP</strong>
+                </>
+              )}
+            </span>
           </div>
 
-          <div className="flex flex-wrap gap-2 text-xs">
-            <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-1 font-medium text-success">
-              <TrendingUp className="size-3" aria-hidden /> Hoje: {state.todayXp >= 0 ? '+' : ''}{state.todayXp} XP
-            </span>
-            <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-1 font-medium', state.freezeAvailable ? 'bg-info-soft text-info' : 'bg-surface-muted text-fg-muted')}>
-              <Snowflake className="size-3" aria-hidden />
-              {state.freezeAvailable ? 'Streak Freeze disponível' : `Streak Freeze volta em ${state.freezeCooldownLeft} d`}
-            </span>
-            <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-1 font-medium', state.shield ? 'bg-info-soft text-info' : 'bg-surface-muted text-fg-muted')}>
-              <ShieldCheck className="size-3" aria-hidden />
-              {state.shield ? 'Escudo de Patente ativo' : `Escudo: a cada ${XP.shieldEveryStudyDays} dias seguidos`}
-            </span>
-            {state.recoveryPending > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-1 font-medium text-warning">
-                <HeartPulse className="size-3" aria-hidden /> Bônus de retorno: +{formatInteger(state.recoveryPending)} XP hoje
-              </span>
-            )}
+          <div
+            role="progressbar"
+            aria-label={nextRank ? `Progresso para ${nextRank.name}` : 'Patente máxima'}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={pct}
+            className="h-2.5 w-full overflow-hidden rounded-full bg-surface-muted"
+          >
+            <div className="h-full rounded-full bg-primary transition-[width] duration-700 ease-out" style={{ width: `${pct}%` }} />
           </div>
 
-          {state.atRiskPenalty > 0 && (
-            <p role="alert" className="flex items-center gap-2 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning">
-              <Flame className="size-4 shrink-0" aria-hidden />
-              Estude pelo menos {XP.validMinutes} min hoje para evitar perder {state.atRiskPenalty} XP.
-            </p>
-          )}
-          {state.todayValid && <p className="text-xs text-success">Dia válido concluído. Sua patente está protegida hoje.</p>}
+          <div className="flex flex-wrap justify-between gap-2 text-[11px] tabular-nums text-fg-subtle">
+            <span>{rank.name} · {formatInteger(rank.minXp)} XP</span>
+            <span>{nextRank ? `${nextRank.name} · ${formatInteger(nextRank.minXp)} XP` : `${formatInteger(rank.minXp)}+ XP`}</span>
+          </div>
         </div>
       </div>
 
+      {/* Alertas de risco ou bônus de retorno */}
+      {state.atRiskPenalty > 0 && (
+        <p role="alert" className="mt-4 flex items-center gap-2 rounded-lg bg-warning-soft px-3.5 py-2.5 text-xs sm:text-sm font-medium text-warning">
+          <Flame className="size-4 shrink-0" aria-hidden />
+          Estude pelo menos {XP.validMinutes} min hoje para evitar perder {formatInteger(state.atRiskPenalty)} XP.
+        </p>
+      )}
+
+      {state.recoveryPending > 0 && (
+        <p className="mt-3 flex items-center gap-2 rounded-lg bg-warning-soft px-3.5 py-2 text-xs font-medium text-warning">
+          <HeartPulse className="size-4 shrink-0" aria-hidden />
+          Bônus de retorno ativo: conclua um dia válido hoje para ganhar +{formatInteger(state.recoveryPending)} XP extras.
+        </p>
+      )}
+
+      {/* Indicadores do dia, sequência e proteções */}
+      <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-lg bg-surface-muted/65 px-3.5 py-2.5 ring-1 ring-border/50 in-data-[theme=dark]:bg-surface-muted in-data-[theme=dark]:ring-0">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-fg-muted">
+            <TrendingUp className="size-3.5 text-fg-subtle" aria-hidden />
+            Hoje
+          </p>
+          <p className={cn('mt-1 text-sm font-bold tabular-nums', todayXpTone)}>
+            {state.todayXp >= 0 ? '+' : '−'}{formatInteger(Math.abs(state.todayXp))} XP
+          </p>
+          <p className={cn('mt-0.5 text-xs leading-snug', state.todayValid ? 'font-medium text-success' : state.atRiskPenalty > 0 ? 'text-warning' : 'text-fg-subtle')}>
+            {state.todayValid
+              ? 'Dia válido concluído'
+              : state.atRiskPenalty > 0
+                ? `Estude ≥ ${XP.validMinutes} min para proteger`
+                : `Estude ≥ ${XP.validMinutes} min para validar`}
+          </p>
+        </div>
+
+        <div className="rounded-lg bg-surface-muted/65 px-3.5 py-2.5 ring-1 ring-border/50 in-data-[theme=dark]:bg-surface-muted in-data-[theme=dark]:ring-0">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-fg-muted">
+            <Flame className="size-3.5 text-fg-subtle" aria-hidden />
+            Sequência
+          </p>
+          <p className="mt-1 text-sm font-bold tabular-nums text-fg">
+            {state.streak} {state.streak === 1 ? 'dia seguido' : 'dias seguidos'}
+          </p>
+          <p className="mt-0.5 text-xs tabular-nums text-fg-subtle">
+            Recorde: {state.bestStreak} {state.bestStreak === 1 ? 'dia' : 'dias'}
+          </p>
+        </div>
+
+        <div className="rounded-lg bg-surface-muted/65 px-3.5 py-2.5 ring-1 ring-border/50 in-data-[theme=dark]:bg-surface-muted in-data-[theme=dark]:ring-0">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-fg-muted">
+            <Snowflake className="size-3.5 text-fg-subtle" aria-hidden />
+            Streak Freeze
+          </p>
+          <p className={cn('mt-1 text-sm font-bold', state.freezeAvailable ? 'text-info' : 'text-fg-muted')}>
+            {state.freezeAvailable ? 'Disponível' : `Volta em ${state.freezeCooldownLeft} d`}
+          </p>
+          <p className="mt-0.5 text-xs text-fg-subtle">
+            Protege 1 falta a cada {XP.freezeCooldownDays} dias
+          </p>
+        </div>
+
+        <div className="rounded-lg bg-surface-muted/65 px-3.5 py-2.5 ring-1 ring-border/50 in-data-[theme=dark]:bg-surface-muted in-data-[theme=dark]:ring-0">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-fg-muted">
+            <ShieldCheck className="size-3.5 text-fg-subtle" aria-hidden />
+            Escudo de Patente
+          </p>
+          <p className={cn('mt-1 text-sm font-bold', state.shield ? 'text-info' : 'text-fg-muted')}>
+            {state.shield ? 'Ativo' : 'Inativo'}
+          </p>
+          <p className="mt-0.5 text-xs text-fg-subtle">
+            {state.shield ? 'Impede 1 perda de patente' : `Ganho a cada ${XP.shieldEveryStudyDays} dias seguidos`}
+          </p>
+        </div>
+      </div>
+
+      {/* Detalhamento expansível: escada, histórico e regras */}
       <Disclosure
-        className="mt-4"
-        summaryClassName="flex items-center justify-between gap-2 text-xs font-medium text-fg-muted hover:text-fg"
+        className="mt-5 border-t border-border/70 pt-3.5"
+        summaryClassName="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs font-semibold text-fg-muted hover:bg-surface-muted/60 hover:text-fg transition-colors"
         summary={
           <>
-            <span className="flex items-center gap-1.5">
-              <Swords className="size-3.5" aria-hidden /> Escada de patentes e histórico
+            <span className="flex items-center gap-2">
+              <Swords className="size-3.5 text-primary" aria-hidden />
+              <span>Escada de patentes e histórico</span>
             </span>
-            <ChevronDown className="size-4 shrink-0 text-fg-muted transition-transform duration-240 ease-emphasized group-data-[expanded=true]:rotate-180" aria-hidden />
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-fg-subtle">
+              <span className="group-data-[expanded=true]:hidden">Expandir</span>
+              <span className="hidden group-data-[expanded=true]:inline">Recolher</span>
+              <ChevronDown className="size-4 shrink-0 transition-transform duration-240 ease-emphasized group-data-[expanded=true]:rotate-180" aria-hidden />
+            </span>
           </>
         }
       >
-        <ol className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-6" aria-label="Patentes">
-          {RANKS.map((r, i) => {
-            const t = tierOf(i);
-            const TIcon = t.icon;
-            const reached = i <= state.rankIndex;
-            return (
-              <li
-                key={r.id}
-                aria-current={i === state.rankIndex ? 'step' : undefined}
-                className={cn('flex items-center gap-1.5 rounded-md px-2 py-1 text-xs', i === state.rankIndex ? 'bg-primary-soft font-semibold text-fg' : reached ? 'bg-surface-muted text-fg' : 'text-fg-subtle opacity-70')}
-              >
-                <TIcon className={cn('size-3.5 shrink-0', reached ? t.color : 'text-fg-subtle')} aria-hidden />
-                <span className="wrap-anywhere">{r.name}</span>
-                <span className="ml-auto tabular-nums text-[10px] text-fg-subtle">{formatInteger(r.minXp)}</span>
-              </li>
-            );
-          })}
-        </ol>
-        {state.events.length > 0 && (
-          <>
-            <ul className="mt-3 space-y-1 text-xs">
-              {initialEvents.map((e, i) => {
-                const st = EVENT_STYLE[e.type];
-                const EIcon = st.icon;
+        <div className="mt-4 space-y-5">
+          {/* 1. Escada de patentes */}
+          <section aria-labelledby="rank-ladder-heading">
+            <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-2">
+              <h3 id="rank-ladder-heading" className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-fg-muted">
+                <Trophy className="size-3.5 text-fg-subtle" aria-hidden />
+                Escada de patentes
+              </h3>
+              <span className="text-xs tabular-nums text-fg-subtle">
+                {state.rankIndex + 1} de {RANKS.length} patentes alcançadas
+              </span>
+            </div>
+
+            <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-label="Patentes">
+              {RANKS.map((r, i) => {
+                const t = tierOf(i);
+                const TIcon = t.icon;
+                const isCurrent = i === state.rankIndex;
+                const reached = i <= state.rankIndex;
                 return (
-                  <li key={`${e.date}-${e.type}-${i}`} className="flex items-center gap-2 text-fg-muted">
-                    <EIcon className={cn('size-3.5 shrink-0', st.tone)} aria-hidden />
-                    <span className="tabular-nums">{formatDate(e.date)}</span>
-                    <span className="min-w-0 flex-1 wrap-anywhere">{e.label}</span>
-                    {e.delta !== 0 && <span className={cn('font-semibold tabular-nums', e.delta > 0 ? 'text-success' : 'text-danger')}>{e.delta > 0 ? '+' : '−'}{Math.abs(e.delta)}</span>}
+                  <li
+                    key={r.id}
+                    aria-current={isCurrent ? 'step' : undefined}
+                    className={cn(
+                      'flex flex-col justify-between gap-1 rounded-lg px-2.5 py-2 text-xs transition-colors',
+                      isCurrent
+                        ? 'bg-primary-soft ring-1 ring-primary/50 text-fg'
+                        : reached
+                          ? 'bg-surface-muted text-fg'
+                          : 'bg-surface-muted/45 text-fg-muted ring-1 ring-border/40 in-data-[theme=dark]:bg-surface-inset/70 in-data-[theme=dark]:ring-0',
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-1.5">
+                      <TIcon className={cn('size-3.5 shrink-0', reached ? t.color : 'text-fg-subtle')} aria-hidden />
+                      {isCurrent ? (
+                        <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary">
+                          Atual
+                        </span>
+                      ) : reached ? (
+                        <Check className="size-3 shrink-0 text-success" aria-hidden />
+                      ) : (
+                        <span className="text-[10px] tabular-nums text-fg-subtle">#{i + 1}</span>
+                      )}
+                    </div>
+                    <span className={cn('leading-snug wrap-anywhere', isCurrent ? 'font-semibold' : 'font-medium')}>
+                      {r.name}
+                    </span>
+                    <span className="text-[11px] tabular-nums text-fg-subtle">
+                      {formatInteger(r.minXp)} XP
+                    </span>
                   </li>
                 );
               })}
-            </ul>
-            {extraEvents.length > 0 && (
-              <>
-                <Collapsible open={showAll}>
-                  <ul className="mt-1 space-y-1 text-xs">
-                    {extraEvents.map((e, i) => {
-                      const st = EVENT_STYLE[e.type];
-                      const EIcon = st.icon;
-                      return (
-                        <li key={`${e.date}-${e.type}-${i + 4}`} className="flex items-center gap-2 text-fg-muted">
-                          <EIcon className={cn('size-3.5 shrink-0', st.tone)} aria-hidden />
-                          <span className="tabular-nums">{formatDate(e.date)}</span>
-                          <span className="min-w-0 flex-1 wrap-anywhere">{e.label}</span>
-                          {e.delta !== 0 && <span className={cn('font-semibold tabular-nums', e.delta > 0 ? 'text-success' : 'text-danger')}>{e.delta > 0 ? '+' : '−'}{Math.abs(e.delta)}</span>}
-                        </li>
-                      );
-                    })}
+            </ol>
+          </section>
+
+          {/* 2. Histórico de XP e Regras */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <section
+              aria-labelledby="xp-history-heading"
+              className="rounded-xl bg-surface-muted/50 p-4 ring-1 ring-border/50 in-data-[theme=dark]:ring-0 lg:col-span-7"
+            >
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <h3 id="xp-history-heading" className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-fg-muted">
+                  <Clock className="size-3.5 text-fg-subtle" aria-hidden />
+                  Histórico de XP
+                </h3>
+                {state.events.length > 0 && (
+                  <span className="text-[11px] tabular-nums text-fg-subtle">
+                    Últimos {state.events.length} registros
+                  </span>
+                )}
+              </div>
+
+              {state.events.length > 0 ? (
+                <>
+                  <ul className="divide-y divide-border/50">
+                    {initialEvents.map((e, i) => (
+                      <RankEventRow key={`${e.date}-${e.type}-${i}`} event={e} />
+                    ))}
                   </ul>
-                </Collapsible>
-                <button
-                  type="button"
-                  aria-expanded={showAll}
-                  onClick={() => setShowAll((v) => !v)}
-                  className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline max-lg:min-h-9 max-lg:px-2"
-                >
-                  {showAll ? 'Ver menos' : 'Ver mais'}
-                  <ChevronDown className={cn('size-3.5 transition-transform duration-240 ease-emphasized', showAll && 'rotate-180')} aria-hidden />
-                </button>
-              </>
-            )}
-          </>
-        )}
-        <div className="mt-3 space-y-1 text-[11px] text-fg-subtle">
-          <p className="flex items-center gap-1 font-medium text-fg-muted">
-            <Award className="size-3" aria-hidden /> Como funciona o XP
-          </p>
-          <ul className="grid gap-x-6 gap-y-0.5 sm:grid-cols-2">
-            <li><span className="font-semibold text-success">+{XP.studyDay} XP</span> por dia válido (≥{XP.validMinutes} min ou meta batida)</li>
-            <li><span className="font-semibold text-success">+{XP.dailyGoal} XP</span> ao bater a meta diária</li>
-            <li><span className="font-semibold text-success">+{XP.flashcardHit} XP</span> por flashcard acertado</li>
-            <li><span className="font-semibold text-danger">−{XP.flashcardMiss} XP</span> por flashcard errado</li>
-            <li><span className="font-semibold text-success">+{XP.returnBonus} XP</span> ao retomar após 2+ dias de ausência</li>
-            <li><span className="font-semibold text-danger">−{XP.firstMiss} XP</span> na 1ª falta seguida</li>
-            <li><span className="font-semibold text-danger">−{XP.nextMisses} XP</span> por dia a partir da 2ª falta seguida</li>
-          </ul>
+                  {extraEvents.length > 0 && (
+                    <>
+                      <Collapsible open={showAll}>
+                        <ul className="mt-2 divide-y divide-border/50 border-t border-border/50 pt-2">
+                          {extraEvents.map((e, i) => (
+                            <RankEventRow key={`${e.date}-${e.type}-${i + 4}`} event={e} />
+                          ))}
+                        </ul>
+                      </Collapsible>
+                      <button
+                        type="button"
+                        aria-expanded={showAll}
+                        onClick={() => setShowAll((v) => !v)}
+                        className="mt-2.5 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline max-lg:min-h-9 max-lg:px-2"
+                      >
+                        {showAll ? 'Ver menos' : `Ver mais (${extraEvents.length})`}
+                        <ChevronDown className={cn('size-3.5 transition-transform duration-240 ease-emphasized', showAll && 'rotate-180')} aria-hidden />
+                      </button>
+                    </>
+                  )}
+                </>
+              ) : (
+                <p className="py-3 text-xs text-fg-subtle">
+                  Nenhuma movimentação de XP registrada ainda. Conclua um dia de estudo ou revisão para começar.
+                </p>
+              )}
+            </section>
+
+            <section
+              aria-labelledby="xp-rules-heading"
+              className="rounded-xl bg-surface-muted/50 p-4 ring-1 ring-border/50 in-data-[theme=dark]:ring-0 lg:col-span-5"
+            >
+              <h3 id="xp-rules-heading" className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-fg-muted">
+                <Award className="size-3.5 text-fg-subtle" aria-hidden />
+                Como funciona o XP
+              </h3>
+
+              <div className="space-y-3.5">
+                <div>
+                  <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-success">Ganhos</p>
+                  <ul className="space-y-1.5 text-xs">
+                    {XP_GAINS.map((rule) => (
+                      <li key={rule.label} className="flex items-baseline justify-between gap-3 text-fg-muted">
+                        <span>{rule.label}</span>
+                        <span className="shrink-0 font-semibold tabular-nums text-success">{rule.value}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="border-t border-border/50 pt-3">
+                  <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-danger">Penalidades</p>
+                  <ul className="space-y-1.5 text-xs">
+                    {XP_PENALTIES.map((rule) => (
+                      <li key={rule.label} className="flex items-baseline justify-between gap-3 text-fg-muted">
+                        <span>{rule.label}</span>
+                        <span className="shrink-0 font-semibold tabular-nums text-danger">{rule.value}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </section>
+          </div>
         </div>
       </Disclosure>
     </Card>

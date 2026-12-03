@@ -1,0 +1,98 @@
+import { describe, expect, it, beforeEach } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { RankCard } from '../../components/motivation/RankCard';
+import type { StudySession } from '../../db/types';
+import { addDays } from '../../lib/dates';
+
+function makeSession(date: string, minutes: number, status: StudySession['status'] = 'concluida', id?: string): StudySession {
+  return {
+    id: id ?? `${date}-${minutes}-${status}`,
+    date,
+    disciplineId: 'disc-1',
+    topicId: null,
+    plannedStart: null,
+    plannedMinutes: Math.max(minutes, 30),
+    actualSeconds: minutes * 60,
+    status,
+    objective: '',
+    notes: '',
+    origin: 'avulsa',
+    startedAt: null,
+    endedAt: null,
+    recoveredFromId: null,
+    history: [],
+    createdAt: '',
+    updatedAt: '',
+  };
+}
+
+describe('RankCard', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('exibe patente atual, progresso, indicadores de hoje, sequência e proteções', () => {
+    const today = '2026-12-03';
+    // 7 dias seguidos com meta diária batida (150 XP/dia = 1050 XP -> Sargento)
+    const sessions = Array.from({ length: 7 }, (_, i) => makeSession(addDays(today, i - 6), 120));
+
+    render(<RankCard sessions={sessions} reviews={[]} settings={{ dailyGoalMinutes: 120 }} today={today} />);
+
+    expect(screen.getByText('Patente atual · Nível 5 de 18')).toBeInTheDocument();
+    expect(screen.getByText('Sargento')).toBeInTheDocument();
+    expect(screen.getByText('1.050 XP')).toBeInTheDocument();
+    expect(screen.getByText('Próxima patente:')).toBeInTheDocument();
+    expect(screen.getByText('Oficial')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Progresso para Oficial' })).toHaveAttribute('aria-valuenow', '13');
+
+    expect(screen.getByText('+150 XP')).toBeInTheDocument();
+    expect(screen.getByText('Dia válido concluído')).toBeInTheDocument();
+    expect(screen.getByText('7 dias seguidos')).toBeInTheDocument();
+    expect(screen.getByText('Recorde: 7 dias')).toBeInTheDocument();
+    expect(screen.getByText('Disponível')).toBeInTheDocument();
+    expect(screen.getByText('Ativo')).toBeInTheDocument();
+  });
+
+  it('organiza escada de patentes, histórico de XP com expansão e regras em ganhos e penalidades', async () => {
+    const user = userEvent.setup();
+    const today = '2026-12-10';
+    const sessions = Array.from({ length: 6 }, (_, i) => makeSession(addDays(today, i - 5), 60));
+
+    render(<RankCard sessions={sessions} reviews={[]} settings={{ dailyGoalMinutes: 120 }} today={today} />);
+
+    await user.click(screen.getByText('Escada de patentes e histórico'));
+
+    expect(screen.getByRole('heading', { name: 'Escada de patentes' })).toBeInTheDocument();
+    expect(screen.getByText('3 de 18 patentes alcançadas')).toBeInTheDocument();
+    const ladder = screen.getByRole('list', { name: 'Patentes' });
+    expect(within(ladder).getByText('Atual')).toBeInTheDocument();
+
+    expect(screen.getByRole('heading', { name: 'Histórico de XP' })).toBeInTheDocument();
+    expect(screen.getByText('Últimos 6 registros')).toBeInTheDocument();
+
+    const expandHistory = screen.getByRole('button', { name: /Ver mais \(2\)/ });
+    await user.click(expandHistory);
+    expect(screen.getByRole('button', { name: 'Ver menos' })).toBeInTheDocument();
+
+    expect(screen.getByRole('heading', { name: 'Como funciona o XP' })).toBeInTheDocument();
+    expect(screen.getByText('Ganhos')).toBeInTheDocument();
+    expect(screen.getByText('Penalidades')).toBeInTheDocument();
+    expect(screen.getByText('Revisão concluída (até 4/dia)')).toBeInTheDocument();
+  });
+
+  it('mostra alerta de risco quando hoje possui sessão planejada sem estudo válido e freeze indisponível', () => {
+    const today = '2026-12-05';
+    const sessions = [
+      makeSession('2026-12-01', 120),
+      makeSession('2026-12-02', 0, 'planejada'), // consome Streak Freeze
+      makeSession('2026-12-03', 120),
+      makeSession('2026-12-05', 0, 'planejada'),
+    ];
+
+    render(<RankCard sessions={sessions} reviews={[]} settings={{ dailyGoalMinutes: 120 }} today={today} />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Estude pelo menos 30 min hoje para evitar perder 250 XP.');
+    expect(screen.getByText(/Volta em \d+ d/)).toBeInTheDocument();
+  });
+});
