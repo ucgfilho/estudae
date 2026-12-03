@@ -1,6 +1,6 @@
 .auth-screen {
   --auth-gold: #ffca82;
-  --auth-motion: 220ms var(--ease-emphasized);
+  --auth-motion: 280ms var(--ease-emphasized);
   min-height: 100svh;
   background: #f8f7f4;
 }
@@ -165,15 +165,194 @@
   color: var(--primary);
 }
 
-.auth-form,
+.auth-form {
+  display: flex;
+  flex-direction: column;
+}
+
 .auth-contest {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
+  padding-top: 2rem;
 }
 
-.auth-contest {
-  padding-top: 1rem;
+.auth-collapse,
+.auth-hint-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 320ms var(--ease-emphasized);
+}
+
+.auth-collapse[data-phase='open'],
+.auth-hint-collapse[data-phase='open'] {
+  grid-template-rows: 1fr;
+}
+
+.auth-collapse[data-phase='closing'],
+.auth-hint-collapse[data-phase='closing'] {
+  transition-duration: 240ms;
+}
+
+.auth-collapse-inner,
+.auth-hint-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.auth-collapse-contest[data-settled='true'],
+.auth-collapse-contest[data-settled='true'] > .auth-collapse-inner {
+  overflow: visible;
+}
+
+.auth-collapse-item,
+.auth-contest-item,
+.auth-hint-inner > span {
+  opacity: 0;
+  translate: 0 0.5rem;
+  transition:
+    opacity 260ms var(--ease-emphasized),
+    translate 300ms var(--ease-emphasized);
+}
+
+.auth-collapse[data-phase='open'] .auth-collapse-item,
+.auth-collapse[data-phase='open'] .auth-contest-item,
+.auth-hint-collapse[data-phase='open'] .auth-hint-inner > span {
+  opacity: 1;
+  translate: none;
+}
+
+.auth-contest-select {
+  position: relative;
+  z-index: 2;
+}
+
+.auth-contest-edital {
+  position: relative;
+  z-index: 1;
+}
+
+.auth-collapse[data-phase='closing'] .auth-collapse-item,
+.auth-collapse[data-phase='closing'] .auth-contest-item,
+.auth-hint-collapse[data-phase='closing'] .auth-hint-inner > span {
+  translate: 0 -0.25rem;
+  transition-duration: 160ms;
+  transition-delay: 0ms;
+}
+
+.auth-collapse-name[data-phase='open'] .auth-collapse-item {
+  transition-delay: 20ms;
+}
+
+.auth-hint-collapse[data-phase='open'] {
+  transition-delay: 60ms;
+}
+
+.auth-hint-collapse[data-phase='open'] .auth-hint-inner > span {
+  transition-delay: 80ms;
+}
+
+.auth-collapse-contest[data-phase='open'] {
+  transition-duration: 360ms;
+  transition-delay: 50ms;
+}
+
+.auth-collapse-contest[data-phase='open'] .auth-contest-select {
+  transition-delay: 90ms;
+}
+
+.auth-collapse-contest[data-phase='open'] .auth-contest-edital {
+  transition-delay: 140ms;
+}
+
+.auth-password-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.auth-confirm-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 300ms var(--ease-emphasized);
+}
+
+.auth-confirm-collapse[data-phase='open'] {
+  grid-template-rows: 1fr;
+  transition-delay: 40ms;
+}
+
+.auth-confirm-collapse[data-phase='closing'] {
+  transition-duration: 220ms;
+  transition-delay: 0ms;
+}
+
+.auth-confirm-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.auth-confirm-item {
+  opacity: 0;
+  translate: 0 0.5rem;
+  transition:
+    opacity 260ms var(--ease-emphasized),
+    translate 300ms var(--ease-emphasized);
+}
+
+.auth-confirm-collapse[data-phase='open'] .auth-confirm-item {
+  opacity: 1;
+  translate: none;
+  transition-delay: 70ms;
+}
+
+.auth-confirm-collapse[data-phase='closing'] .auth-confirm-item {
+  translate: 0 -0.25rem;
+  transition-duration: 150ms;
+  transition-delay: 0ms;
+}
+
+@container (min-width: 23rem) {
+  .auth-password-row[data-presence='mounted'] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0fr);
+    column-gap: 0;
+    transition:
+      grid-template-columns 320ms var(--ease-emphasized),
+      column-gap 320ms var(--ease-emphasized);
+  }
+
+  .auth-password-row[data-presence='mounted'][data-phase='open'] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 1rem;
+  }
+
+  .auth-password-row[data-presence='mounted'][data-phase='closing'] {
+    transition-duration: 240ms;
+  }
+
+  .auth-confirm-collapse {
+    min-width: 0;
+    grid-template-rows: 1fr;
+    overflow: hidden;
+  }
+
+  .auth-confirm-item {
+    translate: 0.625rem 0;
+  }
+
+  .auth-confirm-item label {
+    white-space: nowrap;
+  }
+
+  .auth-confirm-collapse[data-phase='open'] .auth-confirm-item {
+    translate: none;
+    transition-delay: 80ms;
+  }
+
+  .auth-confirm-collapse[data-phase='closing'] .auth-confirm-item {
+    translate: 0.5rem 0;
+    transition-duration: 140ms;
+  }
 }
 
 .auth-form .control-height {
@@ -196,13 +375,21 @@
 
 .auth-form .auth-submit {
   min-height: max(3.375rem, var(--control-height-lg));
-  margin-top: 0.375rem;
+  margin-top: 1.375rem;
   border-radius: 0.75rem;
   background: linear-gradient(105deg, #1b36a0, #294cc0);
   box-shadow: 0 6px 16px #213fa52e;
   font-size: 0.9375rem;
   font-weight: 700;
   transition: box-shadow var(--auth-motion), filter var(--auth-motion);
+}
+
+.auth-submit-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  animation: auth-enter 280ms var(--ease-emphasized) backwards;
 }
 
 .auth-submit-arrow {
@@ -421,6 +608,29 @@
   from {
     opacity: 0;
     translate: 0 0.375rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-intro,
+  .auth-preview,
+  .auth-submit-content {
+    animation: none;
+  }
+
+  .auth-modes::before,
+  .auth-form .auth-submit,
+  .auth-submit-arrow,
+  .auth-collapse,
+  .auth-collapse-item,
+  .auth-contest-item,
+  .auth-hint-collapse,
+  .auth-hint-inner > span,
+  .auth-password-row,
+  .auth-confirm-collapse,
+  .auth-confirm-item {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
   }
 }
 
