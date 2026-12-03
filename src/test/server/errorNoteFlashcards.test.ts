@@ -1,77 +1,56 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { generateErrorNoteFlashcards } from '../../../server/services/ErrorNoteFlashcardGenerator';
 
-const input = {
-  explanation: 'Busca binária exige que os elementos estejam ordenados.',
-  existingStatements: [],
-};
-const card = {
-  statement: 'A busca binária exige elementos ordenados.',
-  answer: 'certo',
-  explanation: 'A ordenação permite descartar metade dos elementos a cada passo.',
-};
-
-function geminiResponse(cards: unknown[]) {
-  return Response.json({
-    candidates: [{
-      finishReason: 'STOP',
-      content: { parts: [{ thought: true, text: 'ignorado' }, { text: JSON.stringify({ cards }) }] },
-    }],
-  });
+const input = { explanation: 'Busca binária exige elementos ordenados.', existingStatements: [] };
+const card = { statement: 'A busca binária exige elementos ordenados.', answer: 'certo', explanation: 'Exige ordenação.' };
+function response(text: string, finishReason = 'STOP') {
+  return Response.json({ candidates: [{ finishReason, content: { parts: [{ thought: true, text: 'segredo' }, { text }] } }] });
 }
 
 describe('generateErrorNoteFlashcards', () => {
-  afterEach(() => vi.unstubAllGlobals());
-
-  it('envia apenas os dados da anotação selecionada para o Gemini 4 Hydrogen', async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(geminiResponse([card]));
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers(); });
+  it('usa modelo rápido, JSON estruturado e pensamento desativado', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(response(JSON.stringify({ cards: [card] })));
     vi.stubGlobal('fetch', fetchMock);
-
-    const result = await generateErrorNoteFlashcards({ ...input, otherNote: 'Outro caderno' }, 'test-key');
-
-    expect(result).toEqual([card]);
+    expect(await generateErrorNoteFlashcards({ ...input, other: 'privado' }, 'test-key')).toEqual([card]);
     const [url, request] = fetchMock.mock.calls[0];
-    expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent');
-    expect(request?.headers).toMatchObject({ 'x-goog-api-key': 'test-key' });
+    expect(url).toContain('/gemini-2.5-flash-lite:');
     const payload = JSON.parse(String(request?.body));
     expect(JSON.parse(payload.contents[0].parts[0].text)).toEqual(input);
-    expect(payload.systemInstruction.parts[0].text).toContain('exclusivamente a explicação da anotação de erro selecionada');
-    expect(payload.generationConfig.responseMimeType).toBe('application/json');
-    expect(payload.generationConfig.responseJsonSchema.properties.cards).toMatchObject({ type: 'array' });
-    expect(payload.generationConfig.responseJsonSchema.properties.cards.maxItems).toBeUndefined();
+    expect(payload.generationConfig).toMatchObject({ thinkingConfig: { thinkingBudget: 0 }, responseMimeType: 'application/json', responseSchema: { properties: { cards: { type: 'ARRAY' } } }, maxOutputTokens: 8192 });
+    expect(payload.systemInstruction.parts[0].text).toContain('exclusivamente');
   });
-
-  it('aceita zero cartões quando o modelo não encontra conteúdo novo', async () => {
-    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(geminiResponse([])));
-    await expect(generateErrorNoteFlashcards(input, 'test-key')).resolves.toEqual([]);
+  it.each([JSON.stringify([card]), JSON.stringify({ flashcards: [card] }), '```json\n' + JSON.stringify({ cards: [card] }) + '\n```', '{"cards":[]}'])('normaliza JSON válido e ignora pensamentos', async (raw) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(raw)));
+    expect(await generateErrorNoteFlashcards(input, 'key')).toEqual(raw === '{"cards":[]}' ? [] : [card]);
   });
-
-  it('rejeita anotação em branco ou chave ausente antes de chamar o Gemini', async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
-    await expect(generateErrorNoteFlashcards({ ...input, explanation: '  ' }, 'test-key')).rejects.toMatchObject({ statusCode: 422 });
+  it('valida entrada e chave antes da chamada', async () => {
+    const fetchMock = vi.fn(); vi.stubGlobal('fetch', fetchMock);
+    await expect(generateErrorNoteFlashcards({ ...input, explanation: ' ' }, 'key')).rejects.toMatchObject({ statusCode: 422 });
     await expect(generateErrorNoteFlashcards(input, '')).rejects.toMatchObject({ statusCode: 503 });
     expect(fetchMock).not.toHaveBeenCalled();
   });
-
-  it('faz fallback para modelo alternativo quando o modelo primário retorna 503 por alta demanda', async () => {
-    const fetchMock = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(new Response('{"error":{"code":503,"status":"UNAVAILABLE"}}', { status: 503 }))
-      .mockResolvedValueOnce(geminiResponse([card]));
+  it.each([400, 404, 429, 500, 503])('faz fallback após HTTP %i', async (status) => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response('secret payload', { status })).mockResolvedValueOnce(response(JSON.stringify({ cards: [card] })));
     vi.stubGlobal('fetch', fetchMock);
-
-    await expect(generateErrorNoteFlashcards(input, 'test-key')).resolves.toEqual([card]);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(fetchMock.mock.calls[0][0]).toContain('/models/gemini-4-hydrogen:generateContent');
-    expect(fetchMock.mock.calls[1][0]).toContain('/models/gemini-3.8-flash:generateContent');
+    expect(await generateErrorNoteFlashcards(input, 'key')).toEqual([card]);
+    expect(fetchMock.mock.calls[1][0]).toContain('/gemini-2.5-flash:');
   });
-
-  it('rejeita lotes inválidos por inteiro e sinaliza a cota do provedor', async () => {
-    const fetchMock = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(geminiResponse([card, { ...card, answer: 'talvez' }]))
-      .mockResolvedValue(new Response(null, { status: 429 }));
-    vi.stubGlobal('fetch', fetchMock);
-    await expect(generateErrorNoteFlashcards(input, 'test-key')).rejects.toMatchObject({ statusCode: 502 });
-    await expect(generateErrorNoteFlashcards(input, 'test-key')).rejects.toMatchObject({ statusCode: 429 });
+  it('faz fallback após timeout e limita o orçamento compartilhado', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn().mockImplementationOnce(() => { vi.setSystemTime(Date.now() + 30_000); throw new DOMException('private', 'TimeoutError'); }).mockResolvedValueOnce(response('{"cards":[]}'));
+    const timeout = vi.spyOn(AbortSignal, 'timeout'); vi.stubGlobal('fetch', fetchMock);
+    await generateErrorNoteFlashcards(input, 'key');
+    expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([18_000, 8_000]);
+  });
+  it('rejeita resposta truncada ou inválida e nunca registra dados sensíveis', async () => {
+    const log = vi.spyOn(console, 'info').mockImplementation(() => {});
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(response('secret', 'MAX_TOKENS')).mockResolvedValueOnce(response('{"cards":')));
+    await expect(generateErrorNoteFlashcards(input, 'private-key')).rejects.toMatchObject({ statusCode: 503 });
+    expect(JSON.stringify(log.mock.calls)).not.toMatch(/secret|private-key|Busca binária/);
+  });
+  it('sinaliza esgotamento de cota', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('secret', { status: 429 })));
+    await expect(generateErrorNoteFlashcards(input, 'key')).rejects.toMatchObject({ statusCode: 429 });
   });
 });

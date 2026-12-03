@@ -153,7 +153,7 @@ describe('App Navigation, Auth Gate and Screen Integration', () => {
     // 8. Desempenho
     await user.click(screen.getByRole('link', { name: /desempenho/i }));
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /desempenho/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /^desempenho$/i })).toBeInTheDocument();
     });
 
     // 9. Configurações
