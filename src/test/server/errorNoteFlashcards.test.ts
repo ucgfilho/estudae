@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MAX_FLASHCARDS_PER_ERROR_NOTE } from '../../../src/db/types';
 import { generateErrorNoteFlashcards } from '../../../server/services/ErrorNoteFlashcardGenerator';
 
 const input = { explanation: 'Busca binária exige elementos ordenados.', existingStatements: [] };
@@ -23,6 +24,38 @@ describe('generateErrorNoteFlashcards', () => {
   it.each([JSON.stringify([card]), JSON.stringify({ flashcards: [card] }), '```json\n' + JSON.stringify({ cards: [card] }) + '\n```', '{"cards":[]}'])('normaliza JSON válido e ignora pensamentos', async (raw) => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(raw)));
     expect(await generateErrorNoteFlashcards(input, 'key')).toEqual(raw === '{"cards":[]}' ? [] : [card]);
+  });
+  it('sorteia planos mistos e variados e exige os gabaritos por posição', async () => {
+    const orders = new Set<string>();
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (_url, request) => {
+      const prompt = JSON.parse(String(request?.body)).systemInstruction.parts[0].text as string;
+      const line = prompt.split('\n').find((item) => item.startsWith('Card 1:'))!;
+      const answers = [...line.matchAll(/Card (\d+): answer="(certo|errado)"/g)].map((match) => match[2]).slice(0, 5);
+      expect(answers).toHaveLength(5);
+      expect(answers).toContain('certo');
+      expect(answers).toContain('errado');
+      expect(prompt).toContain('erro técnico sutil e objetivo');
+      expect(prompt).toContain('assertiva 100% verdadeira');
+      orders.add(answers.join(','));
+      return response(JSON.stringify({ cards: answers.map((answer) => ({ ...card, answer })) }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    for (let index = 0; index < 30; index++) await generateErrorNoteFlashcards(input, 'key');
+    expect(orders.size).toBeGreaterThan(1);
+  });
+  it.each(['certo', 'errado'])('rejeita lote uniforme %s e usa fallback', async (answer) => {
+    const limitedInput = { ...input, existingStatements: Array(MAX_FLASHCARDS_PER_ERROR_NOTE - 2).fill('existente') };
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (_url, request) => {
+      if (fetchMock.mock.calls.length === 1) return response(JSON.stringify({ cards: [{ ...card, answer }, { ...card, answer }] }));
+      const prompt = JSON.parse(String(request?.body)).systemInstruction.parts[0].text as string;
+      const line = prompt.split('\n').find((item) => item.startsWith('Card 1:'))!;
+      const answers = [...line.matchAll(/answer="(certo|errado)"/g)].map((match) => match[1]);
+      return response(JSON.stringify({ cards: answers.map((value) => ({ ...card, answer: value })) }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const result = await generateErrorNoteFlashcards(limitedInput, 'key');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(new Set(result.map((item) => item.answer))).toEqual(new Set(['certo', 'errado']));
   });
   it('valida entrada e chave antes da chamada', async () => {
     const fetchMock = vi.fn(); vi.stubGlobal('fetch', fetchMock);
