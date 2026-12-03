@@ -77,12 +77,13 @@ export async function generateErrorNoteFlashcards(body: unknown, apiKey: string)
       contents: [{ parts: [{ text: JSON.stringify(input.data) }] }],
     };
 
+    const signal = AbortSignal.timeout(45_000);
     let response: Response | undefined;
     for (const model of MODELS) {
       response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        signal: AbortSignal.timeout(45_000),
+        signal,
         body: JSON.stringify({
           ...basePayload,
           generationConfig: {
@@ -93,7 +94,7 @@ export async function generateErrorNoteFlashcards(body: unknown, apiKey: string)
         }),
       });
       if (response.ok) break;
-      console.error(`[Flashcard AI Error] HTTP ${response.status} on ${model}`, await response.text().catch(() => ''));
+      console.error(`[Flashcard AI Error] HTTP ${response.status} on ${model}`);
       if (response.status !== 503 && response.status !== 429 && response.status !== 404) break;
     }
     if (!response) throw unavailable();
@@ -101,7 +102,7 @@ export async function generateErrorNoteFlashcards(body: unknown, apiKey: string)
       throw new AppError('O Gemini atingiu o limite de uso. Tente novamente mais tarde.', 429, 'FLASHCARD_AI_QUOTA');
     }
     if (!response.ok) {
-      console.error('[Flashcard AI Error] HTTP', response.status, await response.text().catch(() => ''));
+      console.error('[Flashcard AI Error] HTTP', response.status);
       throw unavailable();
     }
 
@@ -110,14 +111,14 @@ export async function generateErrorNoteFlashcards(body: unknown, apiKey: string)
     };
     const candidate = data.candidates?.[0];
     if (candidate?.finishReason !== 'STOP') {
-      console.error('[Flashcard AI Error] finishReason:', candidate?.finishReason, JSON.stringify(data));
+      console.error('[Flashcard AI Error] finishReason:', candidate?.finishReason);
       throw unavailable();
     }
     const text = candidate.content?.parts?.filter((part) => !part.thought).map((part) => part.text ?? '').join('');
     return resultSchema.parse(JSON.parse(text ?? '')).cards;
   } catch (error) {
     if (error instanceof AppError) throw error;
-    console.error('[Flashcard AI Error] Exception:', error);
+    console.error('[Flashcard AI Error] Request failed');
     throw unavailable();
   }
 }

@@ -1,3 +1,4 @@
+import { setSecurityHeaders } from './security/headers';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AuthResponseDto } from './dtos/auth.dto';
 import type { AppContainer } from './container';
@@ -38,15 +39,6 @@ function sendAuthResponse(
   sendJson(res, status, data);
 }
 
-function setSecurityHeaders(res: ServerResponse): void {
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'DENY');
-  res.setHeader('Referrer-Policy', 'no-referrer');
-  res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
-  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-  res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
-}
-
 function sendJson(res: ServerResponse, statusCode: number, payload: unknown): void {
   setSecurityHeaders(res);
   res.statusCode = statusCode;
@@ -81,8 +73,21 @@ async function readJsonBody(req: IncomingMessage): Promise<unknown> {
         return;
       }
       try {
-        resolve(JSON.parse(raw));
-      } catch {
+        const parsed: unknown = JSON.parse(raw);
+        const pending: unknown[] = [parsed];
+        while (pending.length) {
+          const value = pending.pop();
+          if (!value || typeof value !== 'object') continue;
+          for (const [key, child] of Object.entries(value)) {
+            if (key.startsWith('$') || ['__proto__', 'constructor', 'prototype'].includes(key)) {
+              throw new DtoValidationError('Chave inválida no JSON.');
+            }
+            pending.push(child);
+          }
+        }
+        resolve(parsed);
+      } catch (error) {
+        if (error instanceof DtoValidationError) { reject(error); return; }
         reject(new DtoValidationError('Corpo da requisição não é um JSON válido.'));
       }
     });
@@ -191,6 +196,12 @@ export async function handleApiRequest(
       throw new UnauthorizedError('A conta da sessão mudou.');
     }
 
+    if ((pathname === '/api/auth/me' && (method === 'PATCH' || method === 'DELETE')) ||
+        (method === 'POST' && (pathname === '/api/study-data/batch' || pathname === '/api/study-data/reset' || /^\/api\/study-data\/table\/[a-zA-Z0-9_-]+$/.test(pathname))) ||
+        (method === 'PUT' && pathname === '/api/study-data/workspace')) {
+      await container.authControls.limitMutation(user.id);
+    }
+
     if (method === 'GET' && pathname === '/api/auth/me') {
       const result = await container.authController.me(user);
       sendJson(res, result.status, result.data);
@@ -206,7 +217,8 @@ export async function handleApiRequest(
 
     if (method === 'DELETE' && pathname === '/api/auth/me') {
       const result = await container.authController.deleteAccount(user);
-      if (cookie && !req.headers.authorization) setSessionCookie(container, res, '', 0);
+      if (token) await container.authControls.revoke(token, container.tokenService.verifyToken(token).exp * 1000);
+      setSessionCookie(container, res, '', 0);
       sendJson(res, result.status, result.data);
       return true;
     }

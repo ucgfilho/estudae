@@ -76,6 +76,7 @@ export class AuthControls {
     private readonly secret: string,
     private readonly isVercel: boolean,
     trustedProxyIps: string[],
+    private readonly mutationLimit = 120,
   ) {
     this.proxies = new Set(trustedProxyIps.map(normalizeAddress));
   }
@@ -99,6 +100,10 @@ export class AuthControls {
     if (!body || typeof body !== 'object' || !('email' in body) || typeof body.email !== 'string') return;
     const email = body.email.trim().toLowerCase();
     if (email && email.length <= 255) await this.limit('account', email, 12);
+  }
+
+  public async limitMutation(userId: string): Promise<void> {
+    await this.limit('mutation', userId, this.mutationLimit);
   }
 
   public async limitFlashcardGeneration(userId: string): Promise<void> {

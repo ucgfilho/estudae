@@ -17,7 +17,7 @@ export const registerRequestSchema = z.object({
     .max(255, 'O e-mail deve ter no máximo 255 caracteres.'),
   password: z
     .string()
-    .min(6, 'A senha deve ter no mínimo 6 caracteres.')
+    .min(8, 'A senha deve ter no mínimo 8 caracteres.')
     .max(128, 'A senha deve ter no máximo 128 caracteres.'),
 });
 

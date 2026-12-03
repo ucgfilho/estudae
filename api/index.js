@@ -9014,11 +9014,13 @@ var AuthControls = class {
 	state;
 	secret;
 	isVercel;
+	mutationLimit;
 	proxies;
-	constructor(state, secret, isVercel, trustedProxyIps) {
+	constructor(state, secret, isVercel, trustedProxyIps, mutationLimit = 120) {
 		this.state = state;
 		this.secret = secret;
 		this.isVercel = isVercel;
+		this.mutationLimit = mutationLimit;
 		this.proxies = new Set(trustedProxyIps.map(normalizeAddress));
 	}
 	async limitOrigin(req) {
@@ -9036,6 +9038,9 @@ var AuthControls = class {
 		if (!body || typeof body !== "object" || !("email" in body) || typeof body.email !== "string") return;
 		const email = body.email.trim().toLowerCase();
 		if (email && email.length <= 255) await this.limit("account", email, 12);
+	}
+	async limitMutation(userId) {
+		await this.limit("mutation", userId, this.mutationLimit);
 	}
 	async limitFlashcardGeneration(userId) {
 		await this.limit("flashcard-generation", userId, 6);
@@ -9215,7 +9220,7 @@ var SensitiveDataCipher = class {
 var registerRequestSchema = object({
 	name: string().trim().min(2, "O nome deve ter no mínimo 2 caracteres.").max(120, "O nome deve ter no máximo 120 caracteres.").optional(),
 	email: string().trim().toLowerCase().email("Informe um endereço de e-mail válido.").max(255, "O e-mail deve ter no máximo 255 caracteres."),
-	password: string().min(6, "A senha deve ter no mínimo 6 caracteres.").max(128, "A senha deve ter no máximo 128 caracteres.")
+	password: string().min(8, "A senha deve ter no mínimo 8 caracteres.").max(128, "A senha deve ter no máximo 128 caracteres.")
 });
 var loginRequestSchema = object({
 	email: string().trim().toLowerCase().email("Informe um endereço de e-mail válido."),
@@ -9534,6 +9539,15 @@ function createAppContainer(overrides = {}) {
 		seedReady
 	};
 }
+// server/security/headers.ts
+function setSecurityHeaders(res) {
+	res.setHeader("X-Content-Type-Options", "nosniff");
+	res.setHeader("X-Frame-Options", "DENY");
+	res.setHeader("Referrer-Policy", "no-referrer");
+	res.setHeader("Permissions-Policy", "geolocation=(), microphone=(), camera=()");
+	res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+	res.setHeader("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
+}
 // server/services/ErrorNoteFlashcardGenerator.ts
 var MODELS = [
 	"gemini-4-hydrogen",
@@ -9603,6 +9617,7 @@ async function generateErrorNoteFlashcards(body, apiKey) {
 			systemInstruction: { parts: [{ text: instructions }] },
 			contents: [{ parts: [{ text: JSON.stringify(input.data) }] }]
 		};
+		const signal = AbortSignal.timeout(45e3);
 		let response;
 		for (const model of MODELS) {
 			response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -9611,7 +9626,7 @@ async function generateErrorNoteFlashcards(body, apiKey) {
 					"Content-Type": "application/json",
 					"x-goog-api-key": apiKey
 				},
-				signal: AbortSignal.timeout(45e3),
+				signal,
 				body: JSON.stringify({
 					...basePayload,
 					generationConfig: {
@@ -9622,26 +9637,25 @@ async function generateErrorNoteFlashcards(body, apiKey) {
 				})
 			});
 			if (response.ok) break;
-			console.error(`[Flashcard AI Error] HTTP ${response.status} on ${model}`, await response.text().catch(() => ""));
+			console.error(`[Flashcard AI Error] HTTP ${response.status} on ${model}`);
 			if (response.status !== 503 && response.status !== 429 && response.status !== 404) break;
 		}
 		if (!response) throw unavailable();
 		if (response.status === 429) throw new AppError("O Gemini atingiu o limite de uso. Tente novamente mais tarde.", 429, "FLASHCARD_AI_QUOTA");
 		if (!response.ok) {
-			console.error("[Flashcard AI Error] HTTP", response.status, await response.text().catch(() => ""));
+			console.error("[Flashcard AI Error] HTTP", response.status);
 			throw unavailable();
 		}
-		const data = await response.json();
-		const candidate = data.candidates?.[0];
+		const candidate = (await response.json()).candidates?.[0];
 		if (candidate?.finishReason !== "STOP") {
-			console.error("[Flashcard AI Error] finishReason:", candidate?.finishReason, JSON.stringify(data));
+			console.error("[Flashcard AI Error] finishReason:", candidate?.finishReason);
 			throw unavailable();
 		}
 		const text = candidate.content?.parts?.filter((part) => !part.thought).map((part) => part.text ?? "").join("");
 		return resultSchema.parse(JSON.parse(text ?? "")).cards;
 	} catch (error) {
 		if (error instanceof AppError) throw error;
-		console.error("[Flashcard AI Error] Exception:", error);
+		console.error("[Flashcard AI Error] Request failed");
 		throw unavailable();
 	}
 }
@@ -9671,14 +9685,6 @@ function sendAuthResponse(container, req, res, status, data) {
 		return;
 	}
 	sendJson(res, status, data);
-}
-function setSecurityHeaders(res) {
-	res.setHeader("X-Content-Type-Options", "nosniff");
-	res.setHeader("X-Frame-Options", "DENY");
-	res.setHeader("Referrer-Policy", "no-referrer");
-	res.setHeader("Permissions-Policy", "geolocation=(), microphone=(), camera=()");
-	res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
-	res.setHeader("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
 }
 function sendJson(res, statusCode, payload) {
 	setSecurityHeaders(res);
@@ -9711,8 +9717,26 @@ async function readJsonBody(req) {
 				return;
 			}
 			try {
-				resolve(JSON.parse(raw));
-			} catch {
+				const parsed = JSON.parse(raw);
+				const pending = [parsed];
+				while (pending.length) {
+					const value = pending.pop();
+					if (!value || typeof value !== "object") continue;
+					for (const [key, child] of Object.entries(value)) {
+						if (key.startsWith("$") || [
+							"__proto__",
+							"constructor",
+							"prototype"
+						].includes(key)) throw new DtoValidationError("Chave inválida no JSON.");
+						pending.push(child);
+					}
+				}
+				resolve(parsed);
+			} catch (error) {
+				if (error instanceof DtoValidationError) {
+					reject(error);
+					return;
+				}
 				reject(new DtoValidationError("Corpo da requisição não é um JSON válido."));
 			}
 		});
@@ -9792,6 +9816,7 @@ async function handleApiRequest(container, req, res) {
 			return true;
 		}
 		if (cookie && !req.headers.authorization && user.id !== req.headers[BROWSER_SESSION_HEADER]) throw new UnauthorizedError("A conta da sessão mudou.");
+		if (pathname === "/api/auth/me" && (method === "PATCH" || method === "DELETE") || method === "POST" && (pathname === "/api/study-data/batch" || pathname === "/api/study-data/reset" || /^\/api\/study-data\/table\/[a-zA-Z0-9_-]+$/.test(pathname)) || method === "PUT" && pathname === "/api/study-data/workspace") await container.authControls.limitMutation(user.id);
 		if (method === "GET" && pathname === "/api/auth/me") {
 			const result = await container.authController.me(user);
 			sendJson(res, result.status, result.data);
@@ -9805,7 +9830,8 @@ async function handleApiRequest(container, req, res) {
 		}
 		if (method === "DELETE" && pathname === "/api/auth/me") {
 			const result = await container.authController.deleteAccount(user);
-			if (cookie && !req.headers.authorization) setSessionCookie(container, res, "", 0);
+			if (token) await container.authControls.revoke(token, container.tokenService.verifyToken(token).exp * 1e3);
+			setSessionCookie(container, res, "", 0);
 			sendJson(res, result.status, result.data);
 			return true;
 		}

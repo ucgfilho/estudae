@@ -19,7 +19,7 @@ FROM node:22-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
-ENV PORT=80
+ENV PORT=8080
 ENV DB_PATH=/app/data/bnb_estudos.sqlite
 ENV SEED_FILE_PATH=/app/data/initial-workspace.seed.json
 
@@ -31,11 +31,13 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/dist-server ./dist-server
 COPY --from=builder /app/server/database/schema.sql ./server/database/schema.sql
 
-RUN mkdir -p /app/data
+RUN mkdir -p /app/data && chown -R node:node /app
 
-EXPOSE 80
+EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1/api/health || exit 1
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:8080/api/health || exit 1
+
+USER node
 
 CMD ["node", "dist-server/index.js"]

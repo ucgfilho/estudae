@@ -1,3 +1,4 @@
+import { setSecurityHeaders } from './security/headers';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
@@ -23,7 +24,9 @@ const MIME_TYPES: Record<string, string> = {
   '.woff2': 'font/woff2',
 };
 
-function serveStaticFile(distDir: string, req: IncomingMessage, res: ServerResponse): void {
+export function serveStaticFile(distDir: string, req: IncomingMessage, res: ServerResponse): void {
+  setSecurityHeaders(res);
+  res.setHeader('Content-Security-Policy', CONTENT_SECURITY_POLICY);
   const rawUrl = (req.url ?? '/').split('?')[0];
 
   if (rawUrl === '/health') {
@@ -71,10 +74,6 @@ function serveStaticFile(distDir: string, req: IncomingMessage, res: ServerRespo
 
   res.statusCode = 200;
   res.setHeader('Content-Type', contentType);
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Content-Security-Policy', CONTENT_SECURITY_POLICY);
-  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-  res.setHeader('Referrer-Policy', 'no-referrer-when-downgrade');
 
   if (rawUrl.startsWith('/assets/')) {
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');

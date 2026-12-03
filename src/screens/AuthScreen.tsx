@@ -253,12 +253,12 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                 <Field
                   label="Senha"
                   required
-                  hint={isRegister ? 'Use pelo menos 6 caracteres.' : undefined}
+                  hint={isRegister ? 'Use pelo menos 8 caracteres.' : undefined}
                 >
                   <InputWithIcon
                     type={passwordVisible ? 'text' : 'password'}
                     name="password"
-                    minLength={6}
+                    minLength={isRegister ? 8 : 1}
                     autoComplete={
                       // Token HTML de preenchimento automático. safe-anything:ignore secret.hardcoded-password
                       isRegister ? 'new-password' : 'current-password'
@@ -283,7 +283,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                     <InputWithIcon
                       type="password"
                       name="confirmPassword"
-                      minLength={6}
+                      minLength={8}
                       autoComplete="new-password"
                       placeholder="••••••••"
                       value={confirmPassword}
