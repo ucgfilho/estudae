@@ -11,8 +11,10 @@ import {
   TrendingUp,
   BarChart3,
   Trophy,
+  ChevronDown,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
+import { Disclosure } from '../components/ui/Collapsible';
 import { TOPIC_PROGRESS_REPORTS } from '../components/reports/topicProgressReports';
 import {
   Card,
@@ -437,19 +439,27 @@ export function OverviewScreen() {
       </div>
 
       {/* Gamificação em expansão progressiva para não competir com a execução do dia */}
-      <details className="group rounded-xl bg-surface">
-        <summary className="flex cursor-pointer items-center justify-between gap-2 px-4 py-3 text-sm font-medium text-fg-muted hover:text-fg select-none">
-          <span className="flex items-center gap-2">
-            <Trophy className="size-4 text-primary" aria-hidden="true" />
-            <span>Patente, constância e regras de XP</span>
-          </span>
-          <span className="text-xs text-fg-subtle group-open:hidden">Expandir</span>
-          <span className="text-xs text-fg-subtle hidden group-open:inline">Recolher</span>
-        </summary>
+      <Disclosure
+        className="rounded-xl bg-surface"
+        summaryClassName="flex items-center justify-between gap-2 px-4 py-3 text-sm font-medium text-fg-muted hover:text-fg"
+        summary={
+          <>
+            <span className="flex items-center gap-2">
+              <Trophy className="size-4 text-primary" aria-hidden="true" />
+              <span>Patente, constância e regras de XP</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-xs text-fg-subtle">
+              <span className="group-data-[expanded=true]:hidden">Expandir</span>
+              <span className="hidden group-data-[expanded=true]:inline">Recolher</span>
+              <ChevronDown className="size-4 shrink-0 transition-transform duration-240 ease-emphasized group-data-[expanded=true]:rotate-180" aria-hidden="true" />
+            </span>
+          </>
+        }
+      >
         <div className="p-4">
           <RankCard sessions={sessions} reviews={reviews} settings={settings} today={today} />
         </div>
-      </details>
+      </Disclosure>
 
       {/* Modals */}
       <SessionModal

@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { usePresence } from '../../lib/usePresence';
 import { IconButton } from '../ui/Button';
 import { BnbLogo } from '../ui/BnbLogo';
 import { useReviews, useErrorNotes, useActiveTimer, useToday, useSettings } from '../../hooks/useData';
@@ -78,12 +79,20 @@ export function Sidebar({
   const weeklyGoal = settings?.weeklyGoalMinutes ?? 840;
   const timeGoalsDisabled = dailyGoal === 0 && weeklyGoal === 0;
 
+  const backdrop = usePresence(mobileOpen, 240);
+
   return (
     <>
       {/* Mobile backdrop */}
-      {mobileOpen && (
+      {backdrop.render && (
         <div
-          className="fixed inset-0 z-30 bg-black/40 lg:hidden animate-fade-in"
+          data-state={backdrop.state}
+          className={cn(
+            'fixed inset-0 z-30 bg-black/40 lg:hidden',
+            backdrop.state === 'open'
+              ? 'animate-[backdrop-in_240ms_var(--ease-emphasized)_both]'
+              : 'animate-[backdrop-out_240ms_ease-in_both] pointer-events-none',
+          )}
           onClick={onCloseMobile}
           aria-hidden="true"
         />

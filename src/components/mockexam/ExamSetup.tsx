@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, CheckCircle2, Circle, Plus, Trash2 } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ChevronDown, Circle, Plus, Trash2 } from 'lucide-react';
 import { Button, IconButton } from '../ui/Button';
+import { Disclosure } from '../ui/Collapsible';
 import { Alert, Card } from '../ui/Display';
 import { Field, Input, Select, Textarea } from '../ui/Form';
 import { DateInput } from '../ui/DateInput';
@@ -109,10 +110,16 @@ export function ExamSetup({ disciplines, onCreated }: ExamSetupProps) {
 
         {fileError && <Alert tone="danger" onClose={() => setFileError(null)}>{fileError}</Alert>}
 
-        <details className="group rounded-lg bg-surface-muted px-3 py-2">
-          <summary className="cursor-pointer text-sm font-medium text-fg-muted select-none max-lg:py-1.5">
-            Prefere colar ou corrigir o gabarito em texto?
-          </summary>
+        <Disclosure
+          className="rounded-lg bg-surface-muted px-3 py-2"
+          summaryClassName="flex items-center justify-between gap-2 text-sm font-medium text-fg-muted max-lg:py-1.5"
+          summary={
+            <>
+              <span>Prefere colar ou corrigir o gabarito em texto?</span>
+              <ChevronDown className="size-4 shrink-0 text-fg-muted transition-transform duration-240 ease-emphasized group-data-[expanded=true]:rotate-180" aria-hidden="true" />
+            </>
+          }
+        >
           <div className="mt-3">
             <Field
               label="Gabarito (texto)"
@@ -133,7 +140,7 @@ export function ExamSetup({ disciplines, onCreated }: ExamSetupProps) {
               />
             </Field>
           </div>
-        </details>
+        </Disclosure>
 
         {parsed && !keyOk && <Alert tone="danger">{parsed.warnings[0]}</Alert>}
         {keyOk && parsed && (
@@ -166,10 +173,16 @@ export function ExamSetup({ disciplines, onCreated }: ExamSetupProps) {
         </div>
 
         {keyOk && parsed && (
-          <details className="rounded-lg bg-surface-muted px-3 py-2">
-            <summary className="cursor-pointer text-sm font-medium text-fg-muted select-none max-lg:py-1.5">
-              Opcional: informar as disciplinas por faixa de questões
-            </summary>
+          <Disclosure
+            className="rounded-lg bg-surface-muted px-3 py-2"
+            summaryClassName="flex items-center justify-between gap-2 text-sm font-medium text-fg-muted max-lg:py-1.5"
+            summary={
+              <>
+                <span>Opcional: informar as disciplinas por faixa de questões</span>
+                <ChevronDown className="size-4 shrink-0 text-fg-muted transition-transform duration-240 ease-emphasized group-data-[expanded=true]:rotate-180" aria-hidden="true" />
+              </>
+            }
+          >
             <div className="mt-3 flex flex-col gap-3">
               <p className="text-xs text-fg-subtle">Com isso, o resultado mostra seu desempenho em cada disciplina.</p>
               {ranges.map((r, i) => (
@@ -209,7 +222,7 @@ export function ExamSetup({ disciplines, onCreated }: ExamSetupProps) {
                 </Button>
               </div>
             </div>
-          </details>
+          </Disclosure>
         )}
 
         {submitError && <Alert tone="danger" onClose={() => setSubmitError(null)}>{submitError}</Alert>}

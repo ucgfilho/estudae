@@ -10,13 +10,13 @@ import {
   Upload,
   Eye,
   EyeOff,
-  ChevronDown,
   ChevronRight,
   GripVertical,
   Search,
   X,
 } from 'lucide-react';
 import { Button, IconButton } from '../components/ui/Button';
+import { Collapsible } from '../components/ui/Collapsible';
 import { Card, PageHeader, Badge, ProgressBar, EmptyState, DisciplineDot, Alert } from '../components/ui/Display';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { Dialog } from '../components/ui/Dialog';
@@ -44,9 +44,9 @@ import { useSuccessToast } from '../components/ui/Toast';
 const topicStatusColor = (status: string) => {
   switch (status) {
     case 'concluido':
-      return 'bg-success-soft text-success';
+      return 'bg-info-soft text-info';
     case 'dominado':
-      return 'bg-success text-status-fg';
+      return 'bg-success-soft text-success';
     case 'em-andamento': return 'bg-warning-soft text-warning';
     case 'nao-iniciado': return 'bg-surface-muted text-fg-muted';
     default: return undefined;
@@ -391,14 +391,17 @@ export function DisciplinesScreen() {
                           <button
                             type="button"
                             onClick={() => toggleExpand(topic.id)}
+                            aria-expanded={isExpanded}
                             className="p-1 max-lg:size-9 inline-flex items-center justify-center rounded hover:bg-surface-muted text-fg-subtle shrink-0"
                             title={isExpanded ? 'Recolher subtópicos' : 'Expandir subtópicos'}
                           >
-                            {isExpanded ? (
-                              <ChevronDown className="size-4" />
-                            ) : (
-                              <ChevronRight className="size-4" />
-                            )}
+                            <ChevronRight
+                              className={cn(
+                                'size-4 transition-transform duration-240 ease-emphasized',
+                                isExpanded && 'rotate-90',
+                              )}
+                              aria-hidden="true"
+                            />
                           </button>
                         ) : (
                           <span className="size-6 shrink-0 max-lg:size-9" aria-hidden />
@@ -424,7 +427,6 @@ export function DisciplinesScreen() {
                           <Select
                             size="sm"
                             valueClassName={topicStatusColor}
-                            valueIndicatorClassName={(status) => status === 'dominado' ? 'text-status-fg' : undefined}
                             value={topic.status}
                             onChange={(e) => handleStatusChange(topic.id, e.target.value as TopicStatus)}
                             aria-label={`Status de ${topic.title}`}
@@ -490,7 +492,7 @@ export function DisciplinesScreen() {
                     </div>
 
                     {/* Subtopics List (nested) */}
-                    {isExpanded && subtopics.length > 0 && (
+                    <Collapsible open={isExpanded && subtopics.length > 0}>
                       <div className="bg-surface-muted/30 px-3 sm:px-6 py-2 space-y-1.5" data-sort-group={`sub-${topic.id}`}>
                         {subtopics.map((sub, sIdx) => (
                           <div
@@ -512,7 +514,6 @@ export function DisciplinesScreen() {
                                 <Select
                                   size="sm"
                                   valueClassName={topicStatusColor}
-                                  valueIndicatorClassName={(status) => status === 'dominado' ? 'text-status-fg' : undefined}
                                   value={sub.status}
                                   onChange={(e) => handleStatusChange(sub.id, e.target.value as TopicStatus)}
                                   aria-label={`Status de ${sub.title}`}
@@ -561,7 +562,7 @@ export function DisciplinesScreen() {
                           </div>
                         ))}
                       </div>
-                    )}
+                    </Collapsible>
                   </div>
                 );
               })

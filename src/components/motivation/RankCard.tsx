@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Award, BadgeCheck, BookOpen, Compass, ChevronsUp, Flag, Flame, Footprints, GraduationCap, Medal, ScrollText, Shield, ShieldCheck, Snowflake, Star, Swords, Target, TrendingDown, TrendingUp, Trophy, HeartPulse, Bird, Gem, type LucideIcon } from 'lucide-react';
+import { Award, BadgeCheck, BookOpen, ChevronDown, Compass, ChevronsUp, Flag, Flame, Footprints, GraduationCap, Medal, ScrollText, Shield, ShieldCheck, Snowflake, Star, Swords, Target, TrendingDown, TrendingUp, Trophy, HeartPulse, Bird, Gem, type LucideIcon } from 'lucide-react';
+import { Collapsible, Disclosure } from '../ui/Collapsible';
 import { Card } from '../ui/Display';
 import { computeRank, RANKS, XP, type RankEventType, type RankInput } from '../../domain/rank';
 import { formatInteger } from '../../lib/format';
@@ -58,7 +59,8 @@ export function RankCard(input: RankInput) {
   const tier = tierOf(state.rankIndex);
   const Icon = tier.icon;
   const pct = Math.round(state.progress * 100);
-  const events = showAll ? state.events : state.events.slice(0, 4);
+  const initialEvents = state.events.slice(0, 4);
+  const extraEvents = state.events.slice(4);
 
   return (
     <Card
@@ -142,10 +144,18 @@ export function RankCard(input: RankInput) {
         </div>
       </div>
 
-      <details className="mt-4 group">
-        <summary className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-fg-muted hover:text-fg">
-          <Swords className="size-3.5" aria-hidden /> Escada de patentes e histórico
-        </summary>
+      <Disclosure
+        className="mt-4"
+        summaryClassName="flex items-center justify-between gap-2 text-xs font-medium text-fg-muted hover:text-fg"
+        summary={
+          <>
+            <span className="flex items-center gap-1.5">
+              <Swords className="size-3.5" aria-hidden /> Escada de patentes e histórico
+            </span>
+            <ChevronDown className="size-4 shrink-0 text-fg-muted transition-transform duration-240 ease-emphasized group-data-[expanded=true]:rotate-180" aria-hidden />
+          </>
+        }
+      >
         <ol className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-6" aria-label="Patentes">
           {RANKS.map((r, i) => {
             const t = tierOf(i);
@@ -167,7 +177,7 @@ export function RankCard(input: RankInput) {
         {state.events.length > 0 && (
           <>
             <ul className="mt-3 space-y-1 text-xs">
-              {events.map((e, i) => {
+              {initialEvents.map((e, i) => {
                 const st = EVENT_STYLE[e.type];
                 const EIcon = st.icon;
                 return (
@@ -180,10 +190,34 @@ export function RankCard(input: RankInput) {
                 );
               })}
             </ul>
-            {state.events.length > 4 && (
-              <button type="button" onClick={() => setShowAll((v) => !v)} className="mt-1 inline-flex items-center text-xs font-medium text-primary hover:underline max-lg:min-h-9 max-lg:px-2">
-                {showAll ? 'Ver menos' : 'Ver mais'}
-              </button>
+            {extraEvents.length > 0 && (
+              <>
+                <Collapsible open={showAll}>
+                  <ul className="mt-1 space-y-1 text-xs">
+                    {extraEvents.map((e, i) => {
+                      const st = EVENT_STYLE[e.type];
+                      const EIcon = st.icon;
+                      return (
+                        <li key={`${e.date}-${e.type}-${i + 4}`} className="flex items-center gap-2 text-fg-muted">
+                          <EIcon className={cn('size-3.5 shrink-0', st.tone)} aria-hidden />
+                          <span className="tabular-nums">{formatDate(e.date)}</span>
+                          <span className="min-w-0 flex-1 wrap-anywhere">{e.label}</span>
+                          {e.delta !== 0 && <span className={cn('font-semibold tabular-nums', e.delta > 0 ? 'text-success' : 'text-danger')}>{e.delta > 0 ? '+' : '−'}{Math.abs(e.delta)}</span>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </Collapsible>
+                <button
+                  type="button"
+                  aria-expanded={showAll}
+                  onClick={() => setShowAll((v) => !v)}
+                  className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline max-lg:min-h-9 max-lg:px-2"
+                >
+                  {showAll ? 'Ver menos' : 'Ver mais'}
+                  <ChevronDown className={cn('size-3.5 transition-transform duration-240 ease-emphasized', showAll && 'rotate-180')} aria-hidden />
+                </button>
+              </>
             )}
           </>
         )}
@@ -201,7 +235,7 @@ export function RankCard(input: RankInput) {
             <li><span className="font-semibold text-danger">−{XP.nextMisses} XP</span> por dia a partir da 2ª falta seguida</li>
           </ul>
         </div>
-      </details>
+      </Disclosure>
     </Card>
   );
 }

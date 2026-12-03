@@ -12,6 +12,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { Button, IconButton } from '../components/ui/Button';
+import { Disclosure } from '../components/ui/Collapsible';
 import { Card, PageHeader, EmptyState, DisciplineDot, Alert } from '../components/ui/Display';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { ErrorNoteModal } from '../components/modals/ErrorNoteModal';
@@ -199,12 +200,18 @@ export function ErrorNotebookScreen() {
       <Field label="Buscar no caderno">
         <Input type="search" placeholder="Busque por explicação, questão ou tópico" value={filterSearch} onChange={e => setFilterSearch(e.target.value)} />
       </Field>
-      <details className="group rounded-xl bg-surface">
-        <summary className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-fg">
-          <Filter className="size-4 text-fg-muted" aria-hidden />
-          Refinar resultados
-          <span className="ml-auto text-xs text-fg-muted">{[filterDisciplineId, filterMockExamId, filterType].filter(Boolean).length || 'Sem'} filtros adicionais</span>
-        </summary>
+      <Disclosure
+        className="rounded-xl bg-surface"
+        summaryClassName="flex min-h-11 items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-fg"
+        summary={
+          <>
+            <Filter className="size-4 text-fg-muted" aria-hidden />
+            Refinar resultados
+            <span className="ml-auto text-xs text-fg-muted">{[filterDisciplineId, filterMockExamId, filterType].filter(Boolean).length || 'Sem'} filtros adicionais</span>
+            <ChevronDown className="size-4 shrink-0 text-fg-muted transition-transform duration-240 ease-emphasized group-data-[expanded=true]:rotate-180" aria-hidden />
+          </>
+        }
+      >
       {/* Filters Bar */}
       <Card
         title={
@@ -293,7 +300,7 @@ export function ErrorNotebookScreen() {
         </div>
       </Card>
 
-      </details>
+      </Disclosure>
 
       <p className="text-xs text-fg-muted" role="status">{filteredNotes.length} {filteredNotes.length === 1 ? 'registro encontrado' : 'registros encontrados'}</p>
 
@@ -307,18 +314,25 @@ export function ErrorNotebookScreen() {
             const pendingReviews = linkedReviews.filter((r) => r.status === 'pendente');
 
             return (
-              <details key={note.id} open={focusedNoteId === note.id || undefined} className="group overflow-hidden rounded-xl bg-surface">
-                <summary className="flex cursor-pointer items-start gap-3 px-(--panel-padding) py-4 text-fg [&::-webkit-details-marker]:hidden">
-                  <div className="flex min-w-0 flex-1 flex-col gap-2 wrap-anywhere">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-                      <span className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold">{d && <DisciplineDot color={d.color} />}{d?.name ?? 'Disciplina'}</span>
-                      <span className="text-xs font-medium text-fg-muted">{ERROR_STATUS_LABELS[note.status]}</span>
+              <Disclosure
+                key={note.id}
+                defaultOpen={focusedNoteId === note.id}
+                className="overflow-hidden rounded-xl bg-surface"
+                summaryClassName="flex items-start gap-3 px-(--panel-padding) py-4 text-fg"
+                summary={
+                  <>
+                    <div className="flex min-w-0 flex-1 flex-col gap-2 wrap-anywhere">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+                        <span className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold">{d && <DisciplineDot color={d.color} />}{d?.name ?? 'Disciplina'}</span>
+                        <span className="text-xs font-medium text-fg-muted">{ERROR_STATUS_LABELS[note.status]}</span>
+                      </div>
+                      <span className="text-sm text-fg-muted">{t?.title || note.sourceReference || 'Anotação de estudo'}</span>
+                      <span className="text-xs text-fg-subtle">{formatDate(note.errorDate)} · {pendingReviews.length > 0 ? `${pendingReviews.length} revisões pendentes` : 'Revisões em dia'}</span>
                     </div>
-                    <span className="text-sm text-fg-muted">{t?.title || note.sourceReference || 'Anotação de estudo'}</span>
-                    <span className="text-xs text-fg-subtle">{formatDate(note.errorDate)} · {pendingReviews.length > 0 ? `${pendingReviews.length} revisões pendentes` : 'Revisões em dia'}</span>
-                  </div>
-                  <ChevronDown className="size-5 text-fg-muted group-open:rotate-180" aria-hidden />
-                </summary>
+                    <ChevronDown className="size-5 shrink-0 text-fg-muted transition-transform duration-240 ease-emphasized group-data-[expanded=true]:rotate-180" aria-hidden />
+                  </>
+                }
+              >
                 <div className="space-y-5 panel-padding">
                   <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-fg-muted">
                     <span>{ERROR_TYPE_LABELS[note.errorType]}</span>
@@ -382,7 +396,7 @@ export function ErrorNotebookScreen() {
                   </div>
                   </div>
                 </div>
-              </details>
+              </Disclosure>
             );
           })
         ) : (

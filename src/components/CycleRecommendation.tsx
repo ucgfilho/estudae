@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Play, Clock3, ArrowRight, BookOpen, Repeat2, CheckCircle2, Trash2 } from 'lucide-react';
+import { Play, Clock3, BookOpen, Repeat2, CheckCircle2, Trash2, ChevronDown } from 'lucide-react';
 import { useDisciplines, useTopics, useSessions, useSettings, useReviews, useActiveTimer } from '../hooks/useData';
 import { cycleCompletions, manualPlannedSessions, previewCycle, type CycleActivity } from '../domain/schedule';
 import { startCycleTimer } from '../services/timer';
@@ -8,7 +8,7 @@ import { getSettings, updateSettings } from '../services/settings';
 import { completeCycleActivity, deleteSession, setSessionStatus } from '../services/sessions';
 import type { StudySession } from '../db/types';
 import { formatDate, todayKey } from '../lib/dates';
-import { errorMessage } from '../lib/utils';
+import { cn, errorMessage } from '../lib/utils';
 import { Card, Alert, DisciplineDot, Badge } from './ui/Display';
 import { Button, IconButton } from './ui/Button';
 import { ConfirmModal } from './ui/ConfirmModal';
@@ -31,9 +31,53 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
   const [completionError, setCompletionError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const queueRef = useRef<HTMLDivElement>(null);
+  const prevQueueHeightRef = useRef<number | null>(null);
   const [pendingRemoval, setPendingRemoval] = useState<QueueEntry | null>(null);
   const [removing, setRemoving] = useState(false);
   const [completingKey, setCompletingKey] = useState<string | null>(null);
+
+  useLayoutEffect(() => {
+    const el = queueRef.current;
+    const prevHeight = prevQueueHeightRef.current;
+    prevQueueHeightRef.current = null;
+    if (!el || prevHeight === null) return;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+    const nextHeight = el.scrollHeight;
+    if (Math.abs(nextHeight - prevHeight) < 2) return;
+
+    el.style.height = `${prevHeight}px`;
+    el.style.overflow = 'hidden';
+    el.style.transition = 'none';
+    void el.offsetHeight;
+
+    el.style.transition = 'height 280ms var(--ease-emphasized)';
+    el.style.height = `${nextHeight}px`;
+
+    const clear = () => {
+      el.style.height = '';
+      el.style.overflow = '';
+      el.style.transition = '';
+    };
+    const onEnd = (e: TransitionEvent) => {
+      if (e.target === el && e.propertyName === 'height') {
+        clear();
+        el.removeEventListener('transitionend', onEnd);
+      }
+    };
+    el.addEventListener('transitionend', onEnd);
+    const timer = window.setTimeout(() => {
+      el.removeEventListener('transitionend', onEnd);
+      clear();
+    }, 320);
+    return () => {
+      window.clearTimeout(timer);
+      el.removeEventListener('transitionend', onEnd);
+      clear();
+    };
+  }, [expanded]);
+
   if (!settings) return null;
   const input = { disciplines, topics, sessions, questionLogs: [], errorNotes: [], settings };
   const timeGoalsDisabled = settings.dailyGoalMinutes === 0 && settings.weeklyGoalMinutes === 0;
@@ -195,7 +239,7 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
     {removalError && <Alert tone="danger" title="Não foi possível excluir a sessão" onClose={() => setRemovalError(null)}>{removalError}</Alert>}
     {completionError && <Alert tone="danger" title="Não foi possível concluir a sessão" onClose={() => setCompletionError(null)}>{completionError}</Alert>}
     {showQueue && (next || planned.length > 0) && <Card title="Na sequência" description="Aqui você encontra suas sessões planejadas e as próximas atividades do ciclo.">
-      <div id="cycle-queue">
+      <div id="cycle-queue" ref={queueRef}>
         {entries.length > 0 && <ol
           aria-label="Próximos estudos do ciclo"
           tabIndex={0}
@@ -203,7 +247,7 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
             ? 'grid gap-4 sm:grid-cols-2 xl:grid-cols-4'
             : 'grid grid-flow-col auto-cols-[minmax(13rem,1fr)] gap-4 overflow-x-auto overscroll-x-contain snap-x snap-proximity rounded-lg pb-3'}
         >
-          {entries.map(entry => {
+          {entries.map((entry, idx) => {
             const entryKey = entry.kind === 'manual' ? `manual-${entry.session.id}` : `cycle-${entry.activity.position}`;
             const session = entry.kind === 'manual' ? entry.session : null;
             const activity = entry.kind === 'automatic' ? entry.activity : null;
@@ -212,7 +256,7 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
               (session?.objective || 'Estudo da disciplina');
             const minutes = session?.plannedMinutes ?? activity?.minutes;
             return (
-              <li key={entryKey} className="flex min-w-0 snap-start flex-col gap-4 rounded-xl bg-surface-muted p-4">
+              <li key={entryKey} className={cn('flex min-w-0 snap-start flex-col gap-4 rounded-xl bg-surface-muted p-4', expanded && idx >= 5 && 'animate-fade-in')}>
                 <div className="flex min-h-9 items-center">
                   {entry.kind === 'manual' ? <Badge tone="info">Criada por você</Badge> : (
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-sm font-semibold tabular-nums text-primary">
@@ -259,9 +303,18 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
           })}
         </ol>}
       </div>
-      <Button className="mt-5" variant="subtle" aria-controls="cycle-queue" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+      <Button
+        className="mt-5"
+        variant="subtle"
+        aria-controls="cycle-queue"
+        aria-expanded={expanded}
+        onClick={() => {
+          prevQueueHeightRef.current = queueRef.current?.getBoundingClientRect().height ?? null;
+          setExpanded((v) => !v);
+        }}
+      >
         {expanded ? 'Recolher ciclo completo' : 'Ver ciclo completo'}
-        <ArrowRight className="size-4" aria-hidden />
+        <ChevronDown className={cn('size-4 transition-transform duration-240 ease-emphasized', expanded && 'rotate-180')} aria-hidden />
       </Button>
     </Card>}
     <ConfirmModal
