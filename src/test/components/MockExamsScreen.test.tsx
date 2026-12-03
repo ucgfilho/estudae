@@ -9,6 +9,7 @@ async function openScreen() {
   window.location.hash = '#/simulados';
   render(<App />);
   await screen.findByRole('heading', { name: 'Simulados', level: 1 });
+  await userEvent.setup().click(screen.getByText(/prefere colar ou corrigir o gabarito/i));
 }
 
 describe('Simulados screen', () => {
