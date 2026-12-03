@@ -14,7 +14,7 @@ describe('generateErrorNoteFlashcards', () => {
     vi.stubGlobal('fetch', fetchMock);
     expect(await generateErrorNoteFlashcards({ ...input, other: 'privado' }, 'test-key')).toEqual([card]);
     const [url, request] = fetchMock.mock.calls[0];
-    expect(url).toContain('/gemini-2.5-flash-lite:');
+    expect(url).toContain('/gemini-3.8-flash:');
     const payload = JSON.parse(String(request?.body));
     expect(JSON.parse(payload.contents[0].parts[0].text)).toEqual(input);
     expect(payload.generationConfig).toMatchObject({ thinkingConfig: { thinkingBudget: 0 }, responseMimeType: 'application/json', responseSchema: { properties: { cards: { type: 'ARRAY' } } }, maxOutputTokens: 8192 });
@@ -30,11 +30,18 @@ describe('generateErrorNoteFlashcards', () => {
     await expect(generateErrorNoteFlashcards(input, '')).rejects.toMatchObject({ statusCode: 503 });
     expect(fetchMock).not.toHaveBeenCalled();
   });
-  it.each([400, 404, 429, 500, 503])('faz fallback após HTTP %i', async (status) => {
+  it.each([400, 404, 429, 500, 501, 503, 599])('faz fallback após HTTP %i', async (status) => {
     const fetchMock = vi.fn().mockResolvedValueOnce(new Response('secret payload', { status })).mockResolvedValueOnce(response(JSON.stringify({ cards: [card] })));
     vi.stubGlobal('fetch', fetchMock);
     expect(await generateErrorNoteFlashcards(input, 'key')).toEqual([card]);
-    expect(fetchMock.mock.calls[1][0]).toContain('/gemini-2.5-flash:');
+    expect(fetchMock.mock.calls[0][0]).toContain('/gemini-3.8-flash:');
+    expect(fetchMock.mock.calls[1][0]).toContain('/gemini-2.5-flash-lite:');
+  });
+  it('usa o segundo fallback quando os dois primeiros modelos falham', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response('', { status: 404 })).mockResolvedValueOnce(new Response('', { status: 503 })).mockResolvedValueOnce(response(JSON.stringify({ cards: [card] })));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await generateErrorNoteFlashcards(input, 'key')).toEqual([card]);
+    expect(fetchMock.mock.calls.map(([url]) => String(url).match(/models\/(.*?):/ )?.[1])).toEqual(['gemini-3.8-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash']);
   });
   it('faz fallback após timeout e limita o orçamento compartilhado', async () => {
     vi.useFakeTimers();
@@ -45,7 +52,7 @@ describe('generateErrorNoteFlashcards', () => {
   });
   it('rejeita resposta truncada ou inválida e nunca registra dados sensíveis', async () => {
     const log = vi.spyOn(console, 'info').mockImplementation(() => {});
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(response('secret', 'MAX_TOKENS')).mockResolvedValueOnce(response('{"cards":')));
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(response('secret', 'MAX_TOKENS')).mockResolvedValueOnce(response('{"cards":')).mockResolvedValueOnce(response('{"cards":')));
     await expect(generateErrorNoteFlashcards(input, 'private-key')).rejects.toMatchObject({ statusCode: 503 });
     expect(JSON.stringify(log.mock.calls)).not.toMatch(/secret|private-key|Busca binária/);
   });
@@ -55,18 +62,18 @@ describe('generateErrorNoteFlashcards', () => {
   });
   it('classifies cross-realm timeouts and network failures without logging private details', async () => {
     const log = vi.spyOn(console, 'info').mockImplementation(() => {});
-    const fetchMock = vi.fn().mockRejectedValueOnce({ name: 'TimeoutError', message: 'private-secret' }).mockRejectedValueOnce(new Error('private-secret'));
+    const fetchMock = vi.fn().mockRejectedValueOnce({ name: 'TimeoutError', message: 'private-secret' }).mockRejectedValueOnce(new Error('private-secret')).mockRejectedValueOnce(new Error('private-secret'));
     vi.stubGlobal('fetch', fetchMock);
     await expect(generateErrorNoteFlashcards(input, 'private-key')).rejects.toMatchObject({ statusCode: 503 });
     const logs = log.mock.calls.map((call) => JSON.parse(String(call[1])));
-    expect(logs.map((item) => item.code)).toEqual(['timeout', 'network_error']);
+    expect(logs.map((item) => item.code)).toEqual(['timeout', 'network_error', 'network_error']);
     expect(JSON.stringify(log.mock.calls)).not.toMatch(/private-secret|private-key/);
   });
   it('never logs provider response bodies', async () => {
     const log = vi.spyOn(console, 'info').mockImplementation(() => {});
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response('sensitive-provider-response', { status: 503 })).mockResolvedValueOnce(new Response('sensitive-provider-response', { status: 400 })));
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response('sensitive-provider-response', { status: 503 })).mockResolvedValueOnce(new Response('sensitive-provider-response', { status: 400 })).mockResolvedValueOnce(new Response('sensitive-provider-response', { status: 500 })));
     await expect(generateErrorNoteFlashcards(input, 'private-key')).rejects.toMatchObject({ statusCode: 503 });
-    expect(log).toHaveBeenCalledTimes(2);
+    expect(log).toHaveBeenCalledTimes(3);
     expect(JSON.stringify(log.mock.calls)).not.toMatch(/sensitive-provider-response|private-key/);
   });
 

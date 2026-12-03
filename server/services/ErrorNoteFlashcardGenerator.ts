@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { MAX_FLASHCARDS_PER_ERROR_NOTE } from '../../src/db/types';
 import { AppError, DtoValidationError } from '../errors/AppError';
 
-const MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'] as const;
+const MODELS = ['gemini-3.8-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'] as const;
 const ATTEMPT_TIMEOUT_MS = 18_000;
 const TOTAL_TIMEOUT_MS = 38_000;
 const inputSchema = z.object({
@@ -52,7 +52,7 @@ export async function generateErrorNoteFlashcards(body: unknown, apiKey: string)
       if (!response.ok) {
         quota ||= status === 429;
         code = `http_${status}`;
-        if (![400, 404, 429, 500, 502, 503, 504].includes(status)) break;
+        if (![400, 404, 429].includes(status) && (status < 500 || status >= 600)) break;
         continue;
       }
       const data = await response.json() as { candidates?: { finishReason?: string; content?: { parts?: { thought?: boolean; text?: string }[] } }[] };

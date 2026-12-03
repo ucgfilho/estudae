@@ -9549,7 +9549,11 @@ function setSecurityHeaders(res) {
 	res.setHeader("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
 }
 // server/services/ErrorNoteFlashcardGenerator.ts
-var MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash"];
+var MODELS = [
+	"gemini-3.8-flash",
+	"gemini-2.5-flash-lite",
+	"gemini-2.5-flash"
+];
 var ATTEMPT_TIMEOUT_MS = 18e3;
 var TOTAL_TIMEOUT_MS = 38e3;
 var inputSchema = object({
@@ -9627,12 +9631,8 @@ async function generateErrorNoteFlashcards(body, apiKey) {
 				if (![
 					400,
 					404,
-					429,
-					500,
-					502,
-					503,
-					504
-				].includes(status)) break;
+					429
+				].includes(status) && (status < 500 || status >= 600)) break;
 				continue;
 			}
 			const candidate = (await response.json()).candidates?.[0];
