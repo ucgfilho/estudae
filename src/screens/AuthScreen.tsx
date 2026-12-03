@@ -1,5 +1,5 @@
 import { ThemeToggle } from '../components/ui/ThemeToggle';
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useState, type KeyboardEvent } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -24,6 +24,7 @@ import { EditalUploadBox } from '../components/contests/EditalUploadBox';
 import { loginWithCredentials, registerUserAccount } from '../services/auth';
 import { createAndActivateContest } from '../services/contests';
 import { errorMessage } from '../lib/utils';
+import { usePresence } from '../lib/usePresence';
 import './AuthScreen.css';
 
 interface AuthScreenProps {
@@ -34,6 +35,37 @@ const accessModes = [
   { id: 'login', label: 'Já tenho conta', Icon: LogIn },
   { id: 'register', label: 'Cadastrar conta', Icon: UserPlus },
 ] as const;
+
+/** Coordena montagem, dois frames para disparar transições CSS e liberação de overflow após abrir. */
+function useExpandPresence(open: boolean, exitMs = 280) {
+  const { render } = usePresence(open, exitMs);
+  const [entered, setEntered] = useState(open);
+  const [settled, setSettled] = useState(open);
+
+  if (!render && entered) setEntered(false);
+  if (!open && settled) setSettled(false);
+
+  useEffect(() => {
+    if (!open || entered) return;
+    let frame2 = 0;
+    const frame1 = requestAnimationFrame(() => {
+      frame2 = requestAnimationFrame(() => setEntered(true));
+    });
+    return () => {
+      cancelAnimationFrame(frame1);
+      cancelAnimationFrame(frame2);
+    };
+  }, [open, entered]);
+
+  useEffect(() => {
+    if (!open || !entered || settled) return;
+    const timer = setTimeout(() => setSettled(true), 420);
+    return () => clearTimeout(timer);
+  }, [open, entered, settled]);
+
+  const phase = !open ? ('closing' as const) : entered ? ('open' as const) : ('entering' as const);
+  return { render, phase, settled };
+}
 
 function StudyCyclePreview() {
   return (
@@ -96,6 +128,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
   const [error, setError] = useState<string | null>(null);
 
   const isRegister = mode === 'register';
+  const registerPresence = useExpandPresence(isRegister, 280);
 
   const changeMode = (nextMode: typeof mode) => {
     if (nextMode === mode) return;
@@ -222,19 +255,30 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
 
           <div role="tabpanel" id={`${accessId}-panel`} aria-labelledby={`${accessId}-${mode}`}>
             <form onSubmit={handleSubmit} className="auth-form @container">
-              {isRegister && (
-                <Field label="Seu nome completo" required>
-                  <InputWithIcon
-                    type="text"
-                    name="name"
-                    autoComplete="name"
-                    minLength={2}
-                    placeholder="Ex.: Maria Oliveira"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    icon={<User />}
-                  />
-                </Field>
+              {registerPresence.render && (
+                <div
+                  className="auth-collapse auth-collapse-name"
+                  data-phase={registerPresence.phase}
+                  aria-hidden={!isRegister || undefined}
+                  inert={!isRegister || undefined}
+                >
+                  <div className="auth-collapse-inner">
+                    <div className="auth-collapse-item pb-4">
+                      <Field label="Seu nome completo" required={isRegister}>
+                        <InputWithIcon
+                          type="text"
+                          name="name"
+                          autoComplete="name"
+                          minLength={2}
+                          placeholder="Ex.: Maria Oliveira"
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          icon={<User />}
+                        />
+                      </Field>
+                    </div>
+                  </div>
+                </div>
               )}
 
               <Field label="E-mail" required>
@@ -249,11 +293,24 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                 />
               </Field>
 
-              <div className={isRegister ? 'grid gap-4 @min-[23rem]:grid-cols-2' : undefined}>
+              <div
+                className="auth-password-row mt-4"
+                data-phase={registerPresence.phase}
+                data-register={isRegister}
+                data-presence={registerPresence.render ? 'mounted' : 'unmounted'}
+              >
                 <Field
                   label="Senha"
                   required
-                  hint={isRegister ? 'Use pelo menos 8 caracteres.' : undefined}
+                  hint={
+                    registerPresence.render ? (
+                      <span className="auth-hint-collapse" data-phase={registerPresence.phase}>
+                        <span className="auth-hint-inner">
+                          <span className="block">Use pelo menos 8 caracteres.</span>
+                        </span>
+                      </span>
+                    ) : undefined
+                  }
                 >
                   <InputWithIcon
                     type={passwordVisible ? 'text' : 'password'}
@@ -278,59 +335,88 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                   />
                 </Field>
 
-                {isRegister && (
-                  <Field label="Confirmar senha" required>
-                    <InputWithIcon
-                      type="password"
-                      name="confirmPassword"
-                      minLength={8}
-                      autoComplete="new-password"
-                      placeholder="••••••••"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      icon={<Lock />}
-                    />
-                  </Field>
+                {registerPresence.render && (
+                  <div
+                    className="auth-confirm-collapse"
+                    data-phase={registerPresence.phase}
+                    aria-hidden={!isRegister || undefined}
+                    inert={!isRegister || undefined}
+                  >
+                    <div className="auth-confirm-inner">
+                      <div className="auth-confirm-item pt-4 @min-[23rem]:pt-0">
+                        <Field label="Confirmar senha" required={isRegister}>
+                          <InputWithIcon
+                            type="password"
+                            name="confirmPassword"
+                            minLength={8}
+                            autoComplete="new-password"
+                            placeholder="••••••••"
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            icon={<Lock />}
+                          />
+                        </Field>
+                      </div>
+                    </div>
+                  </div>
                 )}
               </div>
 
-              {isRegister && (
-                <div className="auth-contest">
-                  <ContestSearchSelect
-                    value={selectedContestId}
-                    onChange={(id) => {
-                      setSelectedContestId(id);
-                      setError(null);
-                    }}
-                    customName={customContestName}
-                    onCustomNameChange={setCustomContestName}
-                    customRole={customContestRole}
-                    onCustomRoleChange={setCustomContestRole}
-                    disabled={loading}
-                    label="Qual concurso você vai fazer?"
-                  />
+              {registerPresence.render && (
+                <div
+                  className="auth-collapse auth-collapse-contest"
+                  data-phase={registerPresence.phase}
+                  data-settled={registerPresence.settled || undefined}
+                  aria-hidden={!isRegister || undefined}
+                  inert={!isRegister || undefined}
+                >
+                  <div className="auth-collapse-inner">
+                    <div className="auth-contest">
+                      <div className="auth-contest-item auth-contest-select">
+                        <ContestSearchSelect
+                          value={selectedContestId}
+                          onChange={(id) => {
+                            setSelectedContestId(id);
+                            setError(null);
+                          }}
+                          customName={customContestName}
+                          onCustomNameChange={setCustomContestName}
+                          customRole={customContestRole}
+                          onCustomRoleChange={setCustomContestRole}
+                          disabled={loading}
+                          label="Qual concurso você vai fazer?"
+                        />
+                      </div>
 
-                  <EditalUploadBox
-                    contestId={selectedContestId}
-                    customContestName={customContestName}
-                    editalText={editalText}
-                    onEditalTextChange={setEditalText}
-                    editalFileName={editalFileName}
-                    onEditalFileNameChange={setEditalFileName}
-                    disabled={loading}
-                  />
+                      <div className="auth-contest-item auth-contest-edital">
+                        <EditalUploadBox
+                          contestId={selectedContestId}
+                          customContestName={customContestName}
+                          editalText={editalText}
+                          onEditalTextChange={setEditalText}
+                          editalFileName={editalFileName}
+                          onEditalFileNameChange={setEditalFileName}
+                          disabled={loading}
+                        />
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
 
               {error && (
-                <Alert tone="danger" onClose={() => setError(null)}>
-                  {error}
-                </Alert>
+                <div className="mt-4">
+                  <Alert tone="danger" onClose={() => setError(null)}>
+                    {error}
+                  </Alert>
+                </div>
               )}
 
               <Button type="submit" variant="primary" size="lg" className="auth-submit" loading={loading}>
-                {isRegister ? 'Criar conta e iniciar meu ciclo' : 'Entrar na plataforma'}
-                {!loading && <ArrowRight size={18} className="auth-submit-arrow" aria-hidden="true" />}
+                <span key={mode} className="auth-submit-content">
+                  {isRegister ? 'Criar conta e iniciar meu ciclo' : 'Entrar na plataforma'}
+                  {!loading && <ArrowRight size={18} className="auth-submit-arrow" aria-hidden="true" />}
+                </span>
               </Button>
             </form>
           </div>

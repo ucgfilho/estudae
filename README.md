@@ -80,7 +80,7 @@ retomada quando a API volta a responder.
    com `openssl rand -hex 32` e preencha as duas chaves no `.env`.
 
    ```dotenv
-   PORT=8080
+   PORT=8081
    NODE_ENV=development
    JWT_SECRET=<primeiro-valor>
    DATA_ENCRYPTION_KEY=<segundo-valor>
@@ -153,7 +153,7 @@ npm run test:e2e   # testes de interface com API local e SQLite em memória
 ## Docker
 
 O `Dockerfile` gera uma imagem multiestágio com frontend compilado e backend
-Node.js. O `docker-compose.yml` publica a aplicação na porta `8080` e monta
+Node.js. O `docker-compose.yml` publica a aplicação na porta `8081` e monta
 `./data` para preservar o banco SQLite fora do contêiner.
 
 ```bash
@@ -165,7 +165,7 @@ docker compose start
 ```
 
 Depois de subir o serviço, acesse
-[http://localhost:8080](http://localhost:8080). O endpoint
+[http://localhost:8081](http://localhost:8081). O endpoint
 `/api/health` e o endpoint `/health` podem ser usados para verificar a
 disponibilidade.
 

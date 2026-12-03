@@ -15,6 +15,7 @@ import {
 import { Button, IconButton } from '../components/ui/Button';
 import { Card, PageHeader, Segmented, Badge, DisciplineDot, Alert } from '../components/ui/Display';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
+import { Dialog } from '../components/ui/Dialog';
 import { SessionModal } from '../components/modals/SessionModal';
 import { RescheduleModal } from '../components/modals/RescheduleModal';
 import {
@@ -71,6 +72,7 @@ export function CalendarScreen() {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [sessionToDelete, setSessionToDelete] = useState<StudySession | null>(null);
 
+  const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [selectedSessionDetail, setSelectedSessionDetail] = useState<StudySession | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const setActionSuccess = useSuccessToast();
@@ -166,6 +168,7 @@ export function CalendarScreen() {
     try {
       await deleteSession(sessionToDelete.id);
       if (selectedSessionDetail?.id === sessionToDelete.id) {
+        setDetailModalOpen(false);
         setSelectedSessionDetail(null);
       }
       setDeleteConfirmOpen(false);
@@ -180,6 +183,11 @@ export function CalendarScreen() {
     setModalDefaultDate(date);
     setSessionToEdit(null);
     setSessionModalOpen(true);
+  };
+
+  const openSessionDetail = (session: StudySession) => {
+    setSelectedSessionDetail(session);
+    setDetailModalOpen(true);
   };
 
   return (
@@ -356,7 +364,7 @@ export function CalendarScreen() {
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              setSelectedSessionDetail(s);
+                              openSessionDetail(s);
                             }}
                             className={cn(
                               'w-full text-left rounded px-1.5 py-0.5 text-[11px] wrap-anywhere block transition-all',
@@ -408,7 +416,7 @@ export function CalendarScreen() {
                       <button
                         type="button"
                         key={s.id}
-                        onClick={() => setSelectedSessionDetail(s)}
+                        onClick={() => openSessionDetail(s)}
                         className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl bg-surface p-3 text-left text-sm cursor-pointer active:bg-surface-muted/60"
                       >
                         <div className="min-w-0 flex-1">
@@ -495,7 +503,7 @@ export function CalendarScreen() {
                       return (
                         <div
                           key={s.id}
-                          onClick={() => setSelectedSessionDetail(s)}
+                          onClick={() => openSessionDetail(s)}
                           className={cn(
                             'rounded-lg p-2 text-xs cursor-pointer transition-all hover:shadow-xs',
                             s.status === 'concluida'
@@ -611,7 +619,7 @@ export function CalendarScreen() {
                       <Button
                         variant="secondary"
                         size="sm"
-                        onClick={() => setSelectedSessionDetail(s)}
+                        onClick={() => openSessionDetail(s)}
                       >
                         Detalhes
                       </Button>
@@ -632,13 +640,90 @@ export function CalendarScreen() {
         </Card>
       )}
 
-      {/* Session Details Drawer / Modal */}
-      {selectedSessionDetail && (
-        <Card
-          title="Detalhes da Sessão de Estudo"
-          description={`Planejada para ${formatDate(selectedSessionDetail.date)}`}
-          onClose={() => setSelectedSessionDetail(null)}
-        >
+      {/* Session Details Modal */}
+      <Dialog
+        open={detailModalOpen && !sessionModalOpen && !rescheduleModalOpen && !deleteConfirmOpen}
+        onClose={() => setDetailModalOpen(false)}
+        title="Detalhes da Sessão de Estudo"
+        description={
+          selectedSessionDetail
+            ? `Planejada para ${formatDate(selectedSessionDetail.date)}${selectedSessionDetail.plannedStart ? ` às ${selectedSessionDetail.plannedStart}` : ''}`
+            : undefined
+        }
+        size="md"
+        footer={
+          selectedSessionDetail && (
+            <div className="flex w-full flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {selectedSessionDetail.status === 'planejada' && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    icon={<Play className="size-3.5" />}
+                    onClick={() => handleStartTimer(selectedSessionDetail)}
+                  >
+                    Iniciar Cronômetro
+                  </Button>
+                )}
+                {selectedSessionDetail.status !== 'concluida' ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={<Check className="size-3.5" />}
+                    onClick={() => handleStatusChange(selectedSessionDetail, 'concluida')}
+                  >
+                    Marcar Concluída
+                  </Button>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => handleStatusChange(selectedSessionDetail, 'planejada')}
+                  >
+                    Reabrir Sessão
+                  </Button>
+                )}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={<RotateCcw className="size-3.5" />}
+                  onClick={() => {
+                    setSessionToReschedule(selectedSessionDetail);
+                    setRescheduleModalOpen(true);
+                  }}
+                >
+                  Reagendar
+                </Button>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-2">
+                <IconButton
+                  label="Editar detalhes"
+                  variant="secondary"
+                  size="sm"
+                  icon={<Edit2 className="size-3.5" />}
+                  onClick={() => {
+                    setSessionToEdit(selectedSessionDetail);
+                    setSessionModalOpen(true);
+                  }}
+                />
+                <IconButton
+                  label="Excluir sessão"
+                  variant="secondary"
+                  size="sm"
+                  icon={<Trash2 className="size-3.5" />}
+                  className="text-fg-muted hover:text-danger hover:bg-danger-soft/20"
+                  onClick={() => {
+                    setSessionToDelete(selectedSessionDetail);
+                    setDeleteConfirmOpen(true);
+                  }}
+                />
+              </div>
+            </div>
+          )
+        }
+      >
+        {selectedSessionDetail && (
           <div className="space-y-4 text-sm">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
@@ -734,78 +819,9 @@ export function CalendarScreen() {
                 </div>
               </details>
             )}
-
-            {/* Actions Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-4">
-              <div className="flex flex-wrap items-center gap-2">
-                {selectedSessionDetail.status === 'planejada' && (
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    icon={<Play className="size-3.5" />}
-                    onClick={() => handleStartTimer(selectedSessionDetail)}
-                  >
-                    Iniciar Cronômetro
-                  </Button>
-                )}
-                {selectedSessionDetail.status !== 'concluida' ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    icon={<Check className="size-3.5" />}
-                    onClick={() => handleStatusChange(selectedSessionDetail, 'concluida')}
-                  >
-                    Marcar Concluída
-                  </Button>
-                ) : (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => handleStatusChange(selectedSessionDetail, 'planejada')}
-                  >
-                    Reabrir Sessão
-                  </Button>
-                )}
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon={<RotateCcw className="size-3.5" />}
-                  onClick={() => {
-                    setSessionToReschedule(selectedSessionDetail);
-                    setRescheduleModalOpen(true);
-                  }}
-                >
-                  Reagendar
-                </Button>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-2">
-                <IconButton
-                  label="Editar detalhes"
-                  variant="secondary"
-                  size="sm"
-                  icon={<Edit2 className="size-3.5" />}
-                  onClick={() => {
-                    setSessionToEdit(selectedSessionDetail);
-                    setSessionModalOpen(true);
-                  }}
-                />
-                <IconButton
-                  label="Excluir sessão"
-                  variant="secondary"
-                  size="sm"
-                  icon={<Trash2 className="size-3.5" />}
-                  className="text-fg-muted hover:text-danger hover:bg-danger-soft/20"
-                  onClick={() => {
-                    setSessionToDelete(selectedSessionDetail);
-                    setDeleteConfirmOpen(true);
-                  }}
-                />
-              </div>
-            </div>
           </div>
-        </Card>
-      )}
+        )}
+      </Dialog>
 
       {/* Modals */}
       <SessionModal

@@ -8,7 +8,7 @@ export function ThemeToggle() {
   function toggle() {
     const theme = dark ? 'light' : 'dark';
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1e3a8a' : '#101D3A');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1e3a8a' : '#050507');
     try { localStorage.setItem('estudae-theme', theme); } catch { /* Disponível nesta sessão. */ }
     setDark(!dark);
   }

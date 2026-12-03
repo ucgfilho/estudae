@@ -17,19 +17,41 @@ test('planejamento no calendário e alternância de períodos', async ({ workspa
   }
   await button(page, 'Diária').click();
   await button(page, 'Detalhes').click();
-  await button(page, 'Editar detalhes').click();
-  await dialog.getByLabel('Objetivo da sessão').fill('Revisar concordância');
-  await button(dialog, 'Salvar alterações').click();
-  await expect(dialog).toHaveCount(0);
-  await button(page, 'Reagendar').click();
-  await dialog.getByLabel('Horário previsto').fill('18:45');
-  await button(dialog, 'Reagendar').click();
-  await expect(dialog).toHaveCount(0);
-  await button(page, 'Marcar Concluída').click();
-  await button(page, 'Reabrir Sessão').click();
-  await button(page, 'Excluir sessão').click();
-  await button(dialog, 'Excluir sessão').click();
+  const detailsDialog = page.getByRole('dialog', { name: 'Detalhes da Sessão de Estudo' });
+  await expect(detailsDialog).toBeVisible();
+  await button(detailsDialog, 'Editar detalhes').click();
+  const editDialog = page.getByRole('dialog', { name: 'Editar sessão de estudo' });
+  await editDialog.getByLabel('Objetivo da sessão').fill('Revisar concordância');
+  await button(editDialog, 'Salvar alterações').click();
+  await expect(editDialog).toHaveCount(0);
+  await expect(detailsDialog).toBeVisible();
+  await button(detailsDialog, 'Reagendar').click();
+  const rescheduleDialog = page.getByRole('dialog', { name: 'Reagendar Sessão' });
+  await rescheduleDialog.getByLabel('Horário previsto').fill('18:45');
+  await button(rescheduleDialog, 'Reagendar').click();
+  await expect(rescheduleDialog).toHaveCount(0);
+  await expect(detailsDialog).toBeVisible();
+  await button(detailsDialog, 'Marcar Concluída').click();
+  await button(detailsDialog, 'Reabrir Sessão').click();
+  await button(detailsDialog, 'Excluir sessão').click();
+  const deleteDialog = page.getByRole('dialog', { name: 'Excluir sessão de estudo?' });
+  await button(deleteDialog, 'Excluir sessão').click();
+  await expect(deleteDialog).toHaveCount(0);
+  await expect(detailsDialog).toHaveCount(0);
   await expect(page.getByText('Revisar concordância', { exact: true })).toHaveCount(0);
+
+  // Também abre os detalhes em modal ao clicar diretamente na sessão da grade mensal
+  await button(page, 'Mensal').click();
+  await button(page, 'Nova sessão').click();
+  await chooseDiscipline(page);
+  const createDialog = page.getByRole('dialog', { name: 'Planejar nova sessão' });
+  await createDialog.getByLabel('Objetivo da sessão').fill('Sessão modal mensal');
+  await button(createDialog, 'Criar sessão').click();
+  await expect(createDialog).toHaveCount(0);
+  await page.getByRole('button', { name: /Sessão modal mensal/ }).click();
+  await expect(detailsDialog).toBeVisible();
+  await button(detailsDialog, 'Fechar').click();
+  await expect(detailsDialog).toHaveCount(0);
 });
 
 test('ciclo, cronômetro, pausa, retomada, foco e conclusão', async ({ workspace: page }) => {

@@ -232,4 +232,23 @@ Tecnologia da Informação e Ciência de Dados:
       );
     });
   });
+
+  it("anima a transição entre login e cadastro e desmonta campos extras após a saída", async () => {
+    render(<AuthScreen onAuthenticated={() => {}} />);
+
+    expect(screen.queryByRole("textbox", { name: /seu nome completo/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /cadastrar conta/i }));
+    const nameInput = screen.getByRole("textbox", { name: /seu nome completo/i });
+    expect(nameInput).toBeRequired();
+    expect(screen.getByTestId("edital-upload-locked")).toBeInTheDocument();
+
+    // Volta para login: campos entram em fase de saída (sem bloquear validação do login) e desmontam após exitMs
+    fireEvent.click(screen.getByRole("tab", { name: /já tenho conta/i }));
+    expect(nameInput).not.toBeRequired();
+
+    await waitFor(() => {
+      expect(screen.queryByRole("textbox", { name: /seu nome completo/i })).not.toBeInTheDocument();
+    }, { timeout: 1000 });
+  });
 });
