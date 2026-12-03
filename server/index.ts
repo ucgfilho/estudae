@@ -103,6 +103,7 @@ export async function startServer(): Promise<void> {
           res.destroy();
           return;
         }
+        setSecurityHeaders(res);
         res.statusCode = 500;
         res.end('Erro interno no servidor.');
       });

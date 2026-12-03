@@ -217,7 +217,13 @@ export async function handleApiRequest(
 
     if (method === 'DELETE' && pathname === '/api/auth/me') {
       const result = await container.authController.deleteAccount(user);
-      if (token) await container.authControls.revoke(token, container.tokenService.verifyToken(token).exp * 1000);
+      if (token) {
+        try {
+          await container.authControls.revoke(token, container.tokenService.verifyToken(token).exp * 1000);
+        } catch (err) {
+          if (!(err instanceof UnauthorizedError)) throw err;
+        }
+      }
       setSessionCookie(container, res, '', 0);
       sendJson(res, result.status, result.data);
       return true;
