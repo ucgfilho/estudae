@@ -9551,9 +9551,9 @@ function setSecurityHeaders(res) {
 // server/services/ErrorNoteFlashcardGenerator.ts
 var MODELS = [
 	"gemini-3.8-flash",
+	"gemini-3.5-flash-lite",
 	"gemini-2.5-flash-lite",
-	"gemini-2.5-flash",
-	"gemini-3.5-flash-lite"
+	"gemini-2.5-flash"
 ];
 var ATTEMPT_TIMEOUT_MS = 18e3;
 var TOTAL_TIMEOUT_MS = 38e3;
@@ -9617,7 +9617,7 @@ async function generateErrorNoteFlashcards(body, apiKey) {
 				maxOutputTokens: 8192,
 				temperature: .2
 			} : {
-				thinkingConfig: model.startsWith("gemini-3.") ? { thinkingLevel: "LOW" } : { thinkingBudget: 0 },
+				thinkingConfig: model === "gemini-3.5-flash-lite" ? { thinkingLevel: "MINIMAL" } : model.startsWith("gemini-3.") ? { thinkingLevel: "LOW" } : { thinkingBudget: 0 },
 				responseMimeType: "application/json",
 				responseSchema: schema,
 				maxOutputTokens: 8192,

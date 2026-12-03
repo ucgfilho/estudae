@@ -9,7 +9,7 @@ function response(text: string, finishReason = 'STOP') {
 
 describe('generateErrorNoteFlashcards', () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers(); });
-  it('usa modelo rápido, JSON estruturado e pensamento desativado', async () => {
+  it('usa modelo rápido, JSON estruturado e pensamento baixo', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(response(JSON.stringify({ cards: [card] })));
     vi.stubGlobal('fetch', fetchMock);
     expect(await generateErrorNoteFlashcards({ ...input, other: 'privado' }, 'test-key')).toEqual([card]);
@@ -35,7 +35,8 @@ describe('generateErrorNoteFlashcards', () => {
     vi.stubGlobal('fetch', fetchMock);
     expect(await generateErrorNoteFlashcards(input, 'key')).toEqual([card]);
     expect(fetchMock.mock.calls[0][0]).toContain('/gemini-3.8-flash:');
-    expect(fetchMock.mock.calls[1][0]).toContain('/gemini-2.5-flash-lite:');
+    expect(fetchMock.mock.calls[1][0]).toContain('/gemini-3.5-flash-lite:');
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1].body)).generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'MINIMAL' });
   });
   it('retenta HTTP 400 no mesmo modelo sem thinkingConfig e responseSchema', async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(new Response('', { status: 400 })).mockResolvedValueOnce(response('{"cards":[]}'));
@@ -61,13 +62,14 @@ describe('generateErrorNoteFlashcards', () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(new Response('', { status: 404 })).mockResolvedValueOnce(new Response('', { status: 503 })).mockResolvedValueOnce(response(JSON.stringify({ cards: [card] })));
     vi.stubGlobal('fetch', fetchMock);
     expect(await generateErrorNoteFlashcards(input, 'key')).toEqual([card]);
-    expect(fetchMock.mock.calls.map(([url]) => String(url).match(/models\/(.*?):/ )?.[1])).toEqual(['gemini-3.8-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash']);
+    expect(fetchMock.mock.calls.map(([url]) => String(url).match(/models\/(.*?):/ )?.[1])).toEqual(['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite']);
   });
-  it('usa modelo atual quando os fallbacks 2.5 não estão disponíveis', async () => {
+  it('usa último fallback legado quando os demais não estão disponíveis', async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(new Response('', { status: 503 })).mockResolvedValueOnce(new Response('', { status: 404 })).mockResolvedValueOnce(new Response('', { status: 404 })).mockResolvedValueOnce(response('{"cards":[]}'));
     vi.stubGlobal('fetch', fetchMock);
     await expect(generateErrorNoteFlashcards(input, 'key')).resolves.toEqual([]);
-    expect(fetchMock.mock.calls[3][0]).toContain('/gemini-3.5-flash-lite:');
+    expect(fetchMock.mock.calls[3][0]).toContain('/gemini-2.5-flash:');
+    expect(JSON.parse(String(fetchMock.mock.calls[3][1].body)).generationConfig.thinkingConfig).toEqual({ thinkingBudget: 0 });
   });
   it('faz fallback após timeout e limita o orçamento compartilhado', async () => {
     vi.useFakeTimers();

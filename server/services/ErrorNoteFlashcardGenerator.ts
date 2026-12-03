@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { MAX_FLASHCARDS_PER_ERROR_NOTE } from '../../src/db/types';
 import { AppError, DtoValidationError } from '../errors/AppError';
 
-const MODELS = ['gemini-3.8-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.5-flash-lite'] as const;
+const MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'] as const;
 const ATTEMPT_TIMEOUT_MS = 18_000;
 const TOTAL_TIMEOUT_MS = 38_000;
 const inputSchema = z.object({
@@ -49,7 +49,7 @@ export async function generateErrorNoteFlashcards(body: unknown, apiKey: string)
       try {
         const generationConfig = simplified
           ? { responseMimeType: 'application/json', maxOutputTokens: 8192, temperature: 0.2 }
-          : { thinkingConfig: model.startsWith('gemini-3.') ? { thinkingLevel: 'LOW' } : { thinkingBudget: 0 }, responseMimeType: 'application/json', responseSchema: schema, maxOutputTokens: 8192, temperature: 0.2 };
+          : { thinkingConfig: model === 'gemini-3.5-flash-lite' ? { thinkingLevel: 'MINIMAL' } : model.startsWith('gemini-3.') ? { thinkingLevel: 'LOW' } : { thinkingBudget: 0 }, responseMimeType: 'application/json', responseSchema: schema, maxOutputTokens: 8192, temperature: 0.2 };
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
           method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey.trim() },
           signal: AbortSignal.timeout(Math.min(ATTEMPT_TIMEOUT_MS, remaining)),
