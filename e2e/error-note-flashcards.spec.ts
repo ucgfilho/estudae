@@ -19,9 +19,13 @@ async function createNote(page: Page, reference: string, explanation: string) {
   await button(page, 'Adicionar erro').click();
   const dialog = page.getByRole('dialog', { name: 'Adicionar ao caderno de erros' });
   await dialog.getByLabel('Identificação da questão').fill(reference);
+  await button(dialog, 'Próximo passo').click();
   if (explanation) await dialog.getByPlaceholder(/Explique com suas palavras/).fill(explanation);
+  await button(dialog, 'Próximo passo').click();
   await dialog.getByRole('textbox', { name: 'Data do erro' }).fill('16/11/2026');
-  await button(dialog, 'Salvar no caderno').click();
+  await expect(dialog.getByRole('textbox', { name: 'Próxima data de revisão' })).toBeDisabled();
+  await button(dialog, 'Próximo passo').click();
+  await button(dialog, 'Concluir').click();
   await expect(dialog).toHaveCount(0);
 }
 
@@ -51,6 +55,7 @@ test('gera e persiste cartões apenas para a anotação selecionada', async ({ w
   });
 
   const dialog = await editNote(page, 'Anotação de busca E2E');
+  await dialog.getByRole('button', { name: /Flashcards/ }).click();
   await button(dialog, 'Novo flashcard').click();
   const manual = page.getByRole('dialog', { name: 'Criar flashcard' });
   await manual.getByLabel('Enunciado').fill(manualStatement);
@@ -79,10 +84,12 @@ test('gera e persiste cartões apenas para a anotação selecionada', async ({ w
   await page.getByTestId('contest-card-default').click();
   await navigate(page, 'Caderno de erros');
   const reopened = await editNote(page, 'Anotação de busca E2E');
+  await reopened.getByRole('button', { name: /Flashcards/ }).click();
   await expect(reopened.getByText('Flashcards relacionados (3)')).toBeVisible();
   await expect(reopened.getByText('Gerado por IA')).toHaveCount(2);
   await button(reopened, 'Cancelar').click();
   const other = await editNote(page, 'Outra anotação E2E');
+  await other.getByRole('button', { name: /Flashcards/ }).click();
   await expect(other.getByText('Flashcards relacionados (0)')).toBeVisible();
 });
 
@@ -90,6 +97,7 @@ test('exige uma explicação e permite tentar de novo após falha do provedor', 
   await navigate(page, 'Caderno de erros');
   await createNote(page, 'Anotação sem explicação E2E', '');
   const dialog = await editNote(page, 'Anotação sem explicação E2E');
+  await dialog.getByRole('button', { name: /Flashcards/ }).click();
   const generate = button(dialog, 'Gerar flashcards com IA');
   await expect(generate).toBeDisabled();
 
@@ -98,7 +106,9 @@ test('exige uma explicação e permite tentar de novo após falha do provedor', 
     { times: 1 },
   );
   const draft = 'Busca binária exige ordenação.';
+  await dialog.getByRole('button', { name: /Explicação/ }).click();
   await dialog.getByPlaceholder(/Explique com suas palavras/).fill(draft);
+  await dialog.getByRole('button', { name: /Flashcards/ }).click();
   await generate.click();
   await expect(dialog.getByText('O Gemini não conseguiu gerar os flashcards.')).toBeVisible();
   await expect(dialog.getByText('Flashcards relacionados (0)')).toBeVisible();

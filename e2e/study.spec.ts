@@ -269,7 +269,10 @@ test('confirma duplicata intencional e vincula aprendizado ao lançamento', asyn
   await expect(addNote).toHaveCount(2);
   await addNote.first().click();
   await dialog.getByLabel('Identificação da questão').fill('Prova de outubro Q7');
-  await button(dialog, 'Salvar no caderno').click();
+  await button(dialog, 'Próximo passo').click();
+  await button(dialog, 'Próximo passo').click();
+  await button(dialog, 'Próximo passo').click();
+  await button(dialog, 'Concluir').click();
   await button(page, 'Ver/Editar anotação no Caderno de Erros').click();
   await expect(dialog.getByLabel('Identificação da questão')).toHaveValue('Prova de outubro Q7');
 });

@@ -1,6 +1,8 @@
 import { useState, useMemo, useEffect } from 'react';
-import { PageHeader, Alert, Card, DisciplineDot } from '../components/ui/Display';
+import { History } from 'lucide-react';
+import { PageHeader, Alert, DisciplineDot } from '../components/ui/Display';
 import { Button } from '../components/ui/Button';
+import { Dialog } from '../components/ui/Dialog';
 import {
   useDisciplines,
   useReviews,
@@ -30,6 +32,7 @@ export function ReviewsScreen() {
 
   const [ready, setReady] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [historyLimit, setHistoryLimit] = useState(HISTORY_PAGE_SIZE);
   const setActionSuccess = useSuccessToast();
 
@@ -67,11 +70,26 @@ export function ReviewsScreen() {
     }
   };
 
+  const closeHistory = () => {
+    setHistoryOpen(false);
+    setHistoryLimit(HISTORY_PAGE_SIZE);
+  };
+
   return (
     <div className="page-stack">
       <PageHeader
         title="Revisões espaçadas"
         description="Revise no intervalo ideal para fixar o conteúdo na memória de longo prazo."
+        actions={
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<History className="size-4" />}
+            onClick={() => setHistoryOpen(true)}
+          >
+            Histórico de revisões
+          </Button>
+        }
       />
 
       {actionError && (
@@ -94,11 +112,26 @@ export function ReviewsScreen() {
         )}
       </div>
 
-      <Card title="Histórico de revisões">
+      <Dialog
+        open={historyOpen}
+        onClose={closeHistory}
+        title="Histórico de revisões"
+        description={
+          history.length > 0
+            ? `${history.length} ${history.length === 1 ? 'revisão concluída' : 'revisões concluídas'}.`
+            : 'Consulte aqui as revisões espaçadas que você já finalizou.'
+        }
+        size="lg"
+        footer={
+          <Button variant="secondary" onClick={closeHistory}>
+            Fechar
+          </Button>
+        }
+      >
         {history.length === 0 ? (
-          <p className="text-sm text-fg-muted">As revisões concluídas aparecerão aqui.</p>
+          <p className="py-4 text-center text-sm text-fg-muted">As revisões concluídas aparecerão aqui.</p>
         ) : (
-          <>
+          <div className="space-y-4">
             <ul className="space-y-2">
               {history.slice(0, historyLimit).map(({ review, completedAt }) => {
                 const discipline = discMap.get(review.disciplineId);
@@ -130,13 +163,13 @@ export function ReviewsScreen() {
               })}
             </ul>
             {history.length > historyLimit && (
-              <Button size="sm" className="mt-4" onClick={() => setHistoryLimit(limit => limit + HISTORY_PAGE_SIZE)}>
+              <Button size="sm" onClick={() => setHistoryLimit(limit => limit + HISTORY_PAGE_SIZE)}>
                 Mostrar mais revisões
               </Button>
             )}
-          </>
+          </div>
         )}
-      </Card>
+      </Dialog>
     </div>
   );
 }

@@ -135,6 +135,7 @@ export interface ErrorNoteInput {
   nextReviewDate: DateKey | null;
   mockExamId?: string | null;
   mockExamTitle?: string | null;
+  flashcards?: ErrorFlashcard[];
 }
 
 function validateErrorNote(input: ErrorNoteInput): void {
@@ -192,7 +193,8 @@ async function saveErrorNoteRecord(input: ErrorNoteInput, options: { id?: string
   const settings = await getSettings();
   return db.transaction('rw', db.errorNotes, db.reviews, async () => {
     const now = nowIso();
-    const base = { ...input, sourceReference: input.sourceReference.trim(), explanation: input.explanation.trim() };
+    const { flashcards, ...restInput } = input;
+    const base = { ...restInput, sourceReference: restInput.sourceReference.trim(), explanation: restInput.explanation.trim() };
     if (options.id) {
       const current = await db.errorNotes.get(options.id);
       if (!current) throw new ValidationError('Anotação não encontrada.');
@@ -268,7 +270,13 @@ async function saveErrorNoteRecord(input: ErrorNoteInput, options: { id?: string
       await db.errorNotes.put(updated);
       return updated;
     }
-    const note: ErrorNote = { id: createId(), ...base, createdAt: now, updatedAt: now };
+    const note: ErrorNote = {
+      id: createId(),
+      ...base,
+      ...(flashcards?.length ? { flashcards } : {}),
+      createdAt: now,
+      updatedAt: now,
+    };
     if (options.scheduleReviews && note.status !== 'dominado') {
       const reviewTitle = buildErrorNoteReviewTitle(note);
       const tasks = buildReviewTasks({ disciplineId: note.disciplineId, topicId: note.topicId, errorNoteId: note.id, title: reviewTitle }, note.errorDate, settings.reviewIntervals);
@@ -634,10 +642,12 @@ function normalizeStatement(statement: string): string {
   return statement.normalize('NFC').trim().toLocaleLowerCase('pt-BR').replace(/\s+/g, ' ').replace(/[.!?]+$/, '');
 }
 
-export async function generateFlashcardsForErrorNote(noteId: string, explanation: string, signal: AbortSignal): Promise<number> {
-  const note = db.errorNotes.getSync(noteId);
-  if (!note) throw new ValidationError('Erro não encontrado no caderno.');
-  const existingStatements = (note.flashcards ?? []).map((card) => card.statement.slice(0, 600));
+export async function requestErrorNoteFlashcards(
+  explanation: string,
+  existingCards: ErrorFlashcard[],
+  signal: AbortSignal,
+): Promise<ErrorFlashcard[]> {
+  const existingStatements = existingCards.map((card) => card.statement.slice(0, 600));
   if (existingStatements.length >= MAX_FLASHCARDS_PER_ERROR_NOTE) {
     throw new ValidationError('Esta anotação atingiu o limite de flashcards.');
   }
@@ -657,9 +667,6 @@ export async function generateFlashcardsForErrorNote(noteId: string, explanation
     throw new ValidationError('A conta ou o concurso mudou durante a geração.');
   }
 
-  const currentNote = db.errorNotes.getSync(noteId);
-  if (!currentNote) throw new ValidationError('Erro não encontrado no caderno.');
-  const existingCards = currentNote.flashcards ?? [];
   const seen = new Set(existingCards.map((card) => normalizeStatement(card.statement)));
   const createdAt = nowIso();
   const newCards: ErrorFlashcard[] = [];
@@ -671,15 +678,37 @@ export async function generateFlashcardsForErrorNote(noteId: string, explanation
     newCards.push({ ...card, id: createId(), createdAt, generatedByAi: true });
   }
 
-  if (newCards.length === 0) return 0;
   if (existingCards.length + newCards.length > MAX_FLASHCARDS_PER_ERROR_NOTE) {
     throw new ValidationError('O lote gerado ultrapassa o limite de flashcards desta anotação.');
   }
-  await db.errorNotes.update(noteId, {
-    flashcards: [...existingCards, ...newCards],
-    updatedAt: createdAt,
+  return newCards;
+}
+
+export async function generateFlashcardsForErrorNote(noteId: string, explanation: string, signal: AbortSignal): Promise<number> {
+  const note = db.errorNotes.getSync(noteId);
+  if (!note) throw new ValidationError('Erro não encontrado no caderno.');
+  const newCards = await requestErrorNoteFlashcards(explanation, note.flashcards ?? [], signal);
+  if (newCards.length === 0) return 0;
+
+  const currentNote = db.errorNotes.getSync(noteId);
+  if (!currentNote) throw new ValidationError('Erro não encontrado no caderno.');
+  const existingCards = currentNote.flashcards ?? [];
+  const seen = new Set(existingCards.map((card) => normalizeStatement(card.statement)));
+  const uniqueNew = newCards.filter((card) => {
+    const key = normalizeStatement(card.statement);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
   });
-  return newCards.length;
+  if (uniqueNew.length === 0) return 0;
+  if (existingCards.length + uniqueNew.length > MAX_FLASHCARDS_PER_ERROR_NOTE) {
+    throw new ValidationError('O lote gerado ultrapassa o limite de flashcards desta anotação.');
+  }
+  await db.errorNotes.update(noteId, {
+    flashcards: [...existingCards, ...uniqueNew],
+    updatedAt: uniqueNew[0].createdAt,
+  });
+  return uniqueNew.length;
 }
 
 /** Atualiza um flashcard existente vinculado a um erro. */

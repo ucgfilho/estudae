@@ -5,10 +5,13 @@ test('registra um erro, cria flashcard, responde à revisão e exclui a anotaç�
   await button(page, 'Adicionar erro').click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Identificação da questão').fill('Avaliação E2E');
+  await button(dialog, 'Próximo passo').click();
   await dialog.getByPlaceholder(/Explique com suas palavras/).fill('Concordância do verbo com o sujeito.');
+  await button(dialog, 'Próximo passo').click();
   const yesterday = new Date(Date.now() - 86_400_000);
   await dialog.getByRole('textbox', { name: 'Data do erro' }).fill(yesterday.toLocaleDateString('pt-BR', { timeZone: 'America/Bahia' }));
-  await button(dialog, 'Salvar no caderno').click();
+  await button(dialog, 'Próximo passo').click();
+  await button(dialog, 'Concluir').click();
   await page.getByLabel('Buscar no caderno').fill('Avaliação E2E');
   await page.getByText('Avaliação E2E', { exact: true }).click();
   await button(page, 'Criar flashcard').click();
@@ -27,7 +30,12 @@ test('registra um erro, cria flashcard, responde à revisão e exclui a anotaç�
   await button(page, 'Certo').click();
   await expect(page.getByText('Você acertou!')).toBeVisible();
   await button(page, 'Finalizar revisão de erros').click();
-  await expect(page.getByText(/0 acertos · 1 erro/)).toBeVisible();
+  await expect(page.getByText(/0 acertos · 1 erro/)).toHaveCount(0);
+  await button(page, 'Histórico de revisões').click();
+  const historyDialog = page.getByRole('dialog', { name: 'Histórico de revisões' });
+  await expect(historyDialog.getByText(/0 acertos · 1 erro/)).toBeVisible();
+  await button(historyDialog, 'Fechar').last().click();
+  await expect(historyDialog).toHaveCount(0);
   await navigate(page, 'Caderno de erros');
   await page.getByText('Avaliação E2E', { exact: true }).click();
   await button(page, 'Excluir anotação').click();
@@ -42,16 +50,22 @@ test('mantém a próxima rodada na fila e credita XP apenas após concluir as re
   for (let question = 1; question <= 5; question++) {
     await button(page, 'Adicionar erro').click();
     await dialog.getByLabel('Identificação da questão').fill(`Prova · questão ${question}`);
+    await button(dialog, 'Próximo passo').click();
+    await button(dialog, 'Próximo passo').click();
     await dialog.getByRole('textbox', { name: 'Data do erro' }).fill('16/11/2026');
-    await button(dialog, 'Salvar no caderno').click();
+    await button(dialog, 'Próximo passo').click();
+    await button(dialog, 'Concluir').click();
     await expect(dialog).toHaveCount(0);
   }
 
   await navigate(page, 'Revisões');
   const complete = button(page, 'Concluir sem flashcard');
   for (let count = 0; count < 5; count++) await complete.click();
-  await expect(page.locator('time[datetime="2026-11-17"]')).toHaveCount(5);
   await expect(complete).toHaveCount(0);
+  await button(page, 'Histórico de revisões').click();
+  const historyDialog = page.getByRole('dialog', { name: 'Histórico de revisões' });
+  await expect(historyDialog.locator('time[datetime="2026-11-17"]')).toHaveCount(5);
+  await button(historyDialog, 'Fechar').last().click();
 
   await page.clock.setFixedTime(new Date('2026-11-23T15:00:00Z'));
   await page.goto('/');
@@ -59,7 +73,9 @@ test('mantém a próxima rodada na fila e credita XP apenas após concluir as re
   await navigate(page, 'Revisões');
   await expect(complete).toBeVisible();
   await expect(page.getByText('Revisão 1 de 5', { exact: true })).toBeVisible();
-  await expect(page.locator('time[datetime="2026-11-23"]')).toHaveCount(0);
+  await button(page, 'Histórico de revisões').click();
+  await expect(historyDialog.locator('time[datetime="2026-11-23"]')).toHaveCount(0);
+  await button(historyDialog, 'Fechar').last().click();
 
   await navigate(page, 'Visão geral');
   const rankPanel = page.locator('summary').filter({ hasText: 'Patente, constância e regras de XP' });
@@ -72,8 +88,10 @@ test('mantém a próxima rodada na fila e credita XP apenas após concluir as re
 
   await navigate(page, 'Revisões');
   for (let count = 0; count < 5; count++) await complete.click();
-  await expect(page.locator('time[datetime="2026-11-23"]')).toHaveCount(5);
   await expect(complete).toHaveCount(0);
+  await button(page, 'Histórico de revisões').click();
+  await expect(historyDialog.locator('time[datetime="2026-11-23"]')).toHaveCount(5);
+  await button(historyDialog, 'Fechar').last().click();
 
   await navigate(page, 'Visão geral');
   await rankPanel.click();

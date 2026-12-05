@@ -18,6 +18,7 @@ describe('ErrorNoteModal - Dropdown de simulados', () => {
   it('preserva a explicação em andamento quando os dados do caderno são atualizados', async () => {
     const { rerender } = render(<ErrorNoteModal open onClose={() => {}} />);
 
+    await userEvent.click(screen.getByRole('button', { name: 'Próximo passo' }));
     const explanation = screen.getByPlaceholderText(/explique com suas palavras/i);
     await userEvent.type(explanation, 'Explicação em andamento');
 
@@ -34,6 +35,7 @@ describe('ErrorNoteModal - Dropdown de simulados', () => {
 
     rerender(<ErrorNoteModal open={false} onClose={() => {}} />);
     rerender(<ErrorNoteModal open onClose={() => {}} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Próximo passo' }));
     expect(screen.getByPlaceholderText(/explique com suas palavras/i)).toHaveValue('');
   });
 
@@ -235,9 +237,89 @@ describe('ErrorNoteModal - Dropdown de simulados', () => {
       </ToastProvider>,
     );
 
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Histórico de revisões' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Histórico de revisões/i })).toBeInTheDocument();
 
     expect(await screen.findByText('Enunciado flashcard 1')).toBeInTheDocument();
+  });
+
+  it('shows revision history inside a modal only when clicking Histórico de revisões', async () => {
+    const today = todayKey();
+    const disciplines = await db.disciplines.toArray();
+    await db.reviews.add({
+      id: 'done-rev-1',
+      disciplineId: disciplines[0].id,
+      topicId: null,
+      errorNoteId: null,
+      title: 'Revisão concluída de teste',
+      dueDate: today,
+      intervalDays: 7,
+      status: 'concluida',
+      completedAt: new Date().toISOString(),
+      createdAt: new Date().toISOString(),
+    });
+
+    render(
+      <ToastProvider>
+        <ReviewsScreen />
+      </ToastProvider>,
+    );
+
+    expect(screen.queryByText('Revisão concluída de teste')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Histórico de revisões/i }));
+    const dialog = await screen.findByRole('dialog', { name: 'Histórico de revisões' });
+    expect(dialog).toBeInTheDocument();
+    expect(await screen.findByText('Revisão concluída de teste')).toBeInTheDocument();
+  });
+
+  it('walks through the 4-step wizard on creation, locks next review date when auto-schedule is checked, and saves draft flashcards', async () => {
+    render(<ErrorNoteModal open={true} onClose={() => {}} />);
+
+    // Step 1: Classificação
+    await userEvent.type(screen.getByLabelText(/Identificação da questão/i), 'CESPE 2026 Q12');
+    await userEvent.click(screen.getByRole('button', { name: 'Próximo passo' }));
+
+    // Step 2: Explicação
+    await userEvent.type(
+      screen.getByPlaceholderText(/explique com suas palavras/i),
+      'Conceito fundamental do passo 2.',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Próximo passo' }));
+
+    // Step 3: Datas (auto-schedule checked by default -> next review date area locked)
+    const nextReviewInput = screen.getByLabelText('Próxima data de revisão');
+    expect(nextReviewInput).toBeDisabled();
+    expect(nextReviewInput.closest('[inert]')).not.toBeNull();
+
+    await userEvent.click(screen.getByLabelText(/Agendar revisões espaçadas automaticamente/i));
+    expect(nextReviewInput).toBeEnabled();
+    expect(nextReviewInput.closest('[inert]')).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Próximo passo' }));
+
+    // Step 4: Flashcards relacionados (draft mode on creation)
+    expect(screen.getByText('Flashcards relacionados (0)')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Novo flashcard/i }));
+    await userEvent.type(screen.getByPlaceholderText(/Escreva a assertiva/i), 'Assertiva rascunho');
+    await userEvent.click(screen.getByLabelText(/Certo/i));
+    await userEvent.type(screen.getByPlaceholderText(/Adicione a justificativa/i), 'Justificativa rascunho');
+    await userEvent.click(screen.getByRole('button', { name: /Salvar flashcard/i }));
+
+    expect(await screen.findByText('Flashcards relacionados (1)')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Criar flashcard' })).not.toBeInTheDocument();
+    });
+    expect(screen.getByText('Assertiva rascunho')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Concluir' }));
+
+    await waitFor(async () => {
+      const notes = await db.errorNotes.toArray();
+      expect(notes).toHaveLength(1);
+      expect(notes[0].sourceReference).toBe('CESPE 2026 Q12');
+      expect(notes[0].flashcards).toHaveLength(1);
+      expect(notes[0].flashcards?.[0].statement).toBe('Assertiva rascunho');
+    });
   });
 
   it('lists related flashcards inside ErrorNoteModal when editing and allows editing a flashcard', async () => {
@@ -270,6 +352,10 @@ describe('ErrorNoteModal - Dropdown de simulados', () => {
     render(
       <ErrorNoteModal open={true} onClose={() => {}} noteToEdit={latestNote} />,
     );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Próximo passo' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Próximo passo' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Próximo passo' }));
 
     expect(await screen.findByText('Flashcards relacionados (1)')).toBeInTheDocument();
     expect(screen.getByText('Enunciado original')).toBeInTheDocument();

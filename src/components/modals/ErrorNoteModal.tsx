@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef, type FormEvent } from 'react';
-import { Edit2, Layers, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { Check, Edit2, Layers, Lock, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { Dialog } from '../ui/Dialog';
 import { Button, IconButton } from '../ui/Button';
 import { Alert, Badge } from '../ui/Display';
@@ -7,7 +7,12 @@ import { Field, Input, Select, Checkbox } from '../ui/Form';
 import { RichTextEditor } from '../ui/RichText';
 import { useDisciplines, useTopics, useErrorNotes, useMockExams } from '../../hooks/useData';
 import { useFlashcardAiGeneration } from '../../hooks/useFlashcardAiGeneration';
-import { deleteFlashcard, saveErrorNote, type ErrorNoteInput } from '../../services/performance';
+import {
+  deleteFlashcard,
+  saveErrorNote,
+  type ErrorNoteInput,
+  type FlashcardInput,
+} from '../../services/performance';
 import {
   ERROR_TYPE_LABELS,
   ERROR_STATUS_LABELS,
@@ -16,8 +21,8 @@ import {
   type ErrorType,
   type ErrorStatus,
 } from '../../db/types';
-import { formatDate, todayKey } from '../../lib/dates';
-import { errorMessage } from '../../lib/utils';
+import { formatDate, isValidDateKey, todayKey } from '../../lib/dates';
+import { cn, createId, errorMessage, nowIso } from '../../lib/utils';
 import { DateInput } from '../ui/DateInput';
 import { FlashcardModal } from './FlashcardModal';
 
@@ -33,6 +38,13 @@ interface ErrorNoteModalProps {
   mockExam?: { id: string; title: string } | null;
   onSaved?: (saved: ErrorNote) => void;
 }
+
+const STEPS = [
+  { id: 'details', label: 'Classificação' },
+  { id: 'explanation', label: 'Explicação' },
+  { id: 'dates', label: 'Datas' },
+  { id: 'flashcards', label: 'Flashcards' },
+] as const;
 
 export function ErrorNoteModal({
   open,
@@ -80,7 +92,6 @@ export function ErrorNoteModal({
       });
     }
     return list.sort((a, b) => {
-      // Submetidos primeiro, depois por data mais recente
       if (Boolean(a.submittedAt) !== Boolean(b.submittedAt)) {
         return a.submittedAt ? -1 : 1;
       }
@@ -90,6 +101,8 @@ export function ErrorNoteModal({
     });
   }, [mockExams, mockExam]);
 
+  const [step, setStep] = useState(0);
+  const [maxStep, setMaxStep] = useState(0);
   const [disciplineId, setDisciplineId] = useState(defaultDisciplineId || '');
   const [topicId, setTopicId] = useState(defaultTopicId || '');
   const [selectedMockExamId, setSelectedMockExamId] = useState('');
@@ -100,17 +113,28 @@ export function ErrorNoteModal({
   const [status, setStatus] = useState<ErrorStatus>('revisar');
   const [nextReviewDate, setNextReviewDate] = useState('');
   const [scheduleReviews, setScheduleReviews] = useState(true);
+  const [draftFlashcards, setDraftFlashcards] = useState<ErrorFlashcard[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [flashcardModalOpen, setFlashcardModalOpen] = useState(false);
   const [cardToEdit, setCardToEdit] = useState<ErrorFlashcard | null>(null);
+
   const {
     generating,
     error: generationError,
     setError: setGenerationError,
     generatedCount,
     generate: generateFlashcards,
-  } = useFlashcardAiGeneration(open, effectiveNote?.id);
+  } = useFlashcardAiGeneration(
+    open,
+    effectiveNote?.id,
+    effectiveNote
+      ? undefined
+      : {
+          existingCards: draftFlashcards,
+          onCardsGenerated: (cards) => setDraftFlashcards((prev) => [...prev, ...cards]),
+        },
+  );
 
   const handleGenerateFlashcards = async () => {
     await generateFlashcards(explanation);
@@ -128,6 +152,9 @@ export function ErrorNoteModal({
     // As consultas do banco continuam atualizando enquanto o usuário escreve.
     if (initializedForm.current === formKey) return;
     initializedForm.current = formKey;
+
+    setStep(0);
+    setMaxStep(effectiveNote ? STEPS.length - 1 : 0);
 
     if (effectiveNote) {
       setDisciplineId(effectiveNote.disciplineId);
@@ -154,6 +181,7 @@ export function ErrorNoteModal({
       setStatus(effectiveNote.status);
       setNextReviewDate(effectiveNote.nextReviewDate || '');
       setScheduleReviews(false);
+      setDraftFlashcards([]);
     } else {
       setDisciplineId(defaultDisciplineId || (disciplines[0]?.id ?? ''));
       setTopicId(defaultTopicId || '');
@@ -165,17 +193,18 @@ export function ErrorNoteModal({
       setStatus('revisar');
       setNextReviewDate('');
       setScheduleReviews(true);
+      setDraftFlashcards([]);
     }
     setError(null);
   }, [open, formKey, effectiveNote, defaultDate, defaultDisciplineId, defaultTopicId, disciplines, mockExam?.id]);
 
   const filteredTopics = topics.filter(
-    (t) => t.disciplineId === disciplineId && t.active && !t.parentTopicId
+    (t) => t.disciplineId === disciplineId && t.active && !t.parentTopicId,
   );
 
   const selectedExam = useMemo(
     () => availableExams.find((e) => e.id === selectedMockExamId) ?? null,
-    [availableExams, selectedMockExamId]
+    [availableExams, selectedMockExamId],
   );
 
   const handleExamChange = (newExamId: string) => {
@@ -186,13 +215,95 @@ export function ErrorNoteModal({
     }
   };
 
+  const validateStep = (targetStep: number): boolean => {
+    setError(null);
+    if (targetStep === 0) {
+      if (!disciplineId) {
+        setError('Selecione uma disciplina.');
+        return false;
+      }
+      if (selectedExam && !questionReference.trim()) {
+        setError('Informe o número da questão desta prova (ex: questão 54).');
+        return false;
+      }
+    }
+    if (targetStep === 2) {
+      if (!isValidDateKey(errorDate)) {
+        setError('Informe uma data de erro válida.');
+        return false;
+      }
+      if (!scheduleReviews && nextReviewDate.trim() && !isValidDateKey(nextReviewDate.trim())) {
+        setError('Informe uma data de revisão válida.');
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const goToStep = (nextStep: number) => {
+    if (nextStep === step || generating) return;
+    if (nextStep > step) {
+      for (let s = step; s < nextStep; s++) {
+        if (!validateStep(s)) return;
+      }
+    } else {
+      setError(null);
+    }
+    setStep(nextStep);
+    setMaxStep((prev) => Math.max(prev, nextStep));
+  };
+
+  const handleNext = () => {
+    if (!validateStep(step)) return;
+    const next = Math.min(STEPS.length - 1, step + 1);
+    setStep(next);
+    setMaxStep((prev) => Math.max(prev, next));
+  };
+
+  const handleBack = () => {
+    setError(null);
+    setStep((prev) => Math.max(0, prev - 1));
+  };
+
+  const handleDraftSave = (input: FlashcardInput, existingCardId?: string): ErrorFlashcard => {
+    if (existingCardId) {
+      let updated: ErrorFlashcard | undefined;
+      setDraftFlashcards((prev) =>
+        prev.map((card) => {
+          if (card.id !== existingCardId) return card;
+          updated = { ...card, ...input };
+          return updated;
+        }),
+      );
+      return updated ?? { id: existingCardId, ...input, createdAt: nowIso() };
+    }
+    const created: ErrorFlashcard = { id: createId(), ...input, createdAt: nowIso() };
+    setDraftFlashcards((prev) => [...prev, created]);
+    return created;
+  };
+
+  const handleDeleteCard = async (cardId: string) => {
+    if (effectiveNote) {
+      await deleteFlashcard(effectiveNote.id, cardId);
+    } else {
+      setDraftFlashcards((prev) => prev.filter((c) => c.id !== cardId));
+    }
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (generating) return;
+
+    if (step < STEPS.length - 1) {
+      handleNext();
+      return;
+    }
+
     setError(null);
 
     if (!disciplineId) {
       setError('Selecione uma disciplina.');
+      setStep(0);
       return;
     }
 
@@ -213,6 +324,22 @@ export function ErrorNoteModal({
 
     if (selectedExam && !effectiveQuestionRef) {
       setError('Informe o número da questão desta prova (ex: questão 54).');
+      setStep(0);
+      return;
+    }
+
+    if (!isValidDateKey(errorDate)) {
+      setError('Informe uma data de erro válida.');
+      setStep(2);
+      return;
+    }
+
+    const autoSchedule = !effectiveNote && scheduleReviews;
+    const effectiveNextReview = autoSchedule ? null : nextReviewDate.trim() || null;
+
+    if (effectiveNextReview && !isValidDateKey(effectiveNextReview)) {
+      setError('Informe uma data de revisão válida.');
+      setStep(2);
       return;
     }
 
@@ -229,16 +356,17 @@ export function ErrorNoteModal({
       explanation: explanation.trim(),
       errorDate,
       status,
-      nextReviewDate: nextReviewDate.trim() || null,
+      nextReviewDate: effectiveNextReview,
       mockExamId: selectedExam ? selectedExam.id : null,
       mockExamTitle: selectedExam ? selectedExam.title : null,
+      ...(!effectiveNote && draftFlashcards.length > 0 ? { flashcards: draftFlashcards } : {}),
     };
 
     setLoading(true);
     try {
       const saved = await saveErrorNote(input, {
         id: effectiveNote?.id,
-        scheduleReviews: !effectiveNote && scheduleReviews,
+        scheduleReviews: autoSchedule,
       });
       onSaved?.(saved);
       onClose();
@@ -249,6 +377,9 @@ export function ErrorNoteModal({
     }
   };
 
+  const activeFlashcards = effectiveNote ? effectiveNote.flashcards ?? [] : draftFlashcards;
+  const isLastStep = step === STEPS.length - 1;
+
   return (
     <Dialog
       open={open}
@@ -256,152 +387,276 @@ export function ErrorNoteModal({
       title={effectiveNote ? 'Editar anotação de erro' : 'Adicionar ao caderno de erros'}
       description={
         selectedExam
-          ? `Vinculado à prova "${selectedExam.title}".`
-          : 'Registre o erro para agendar revisões espaçadas na tela de revisões.'
+          ? `Vinculado à prova "${selectedExam.title}" · Passo ${step + 1} de ${STEPS.length}`
+          : `Passo ${step + 1} de ${STEPS.length} · ${STEPS[step].label}`
       }
       size="md"
       footer={
         <>
+          {step > 0 && (
+            <Button
+              variant="ghost"
+              onClick={handleBack}
+              disabled={loading || generating}
+              className="mr-auto"
+            >
+              Voltar
+            </Button>
+          )}
           <Button variant="secondary" onClick={onClose} disabled={loading}>
             Cancelar
           </Button>
-          <Button variant="primary" type="submit" form="error-note-form" loading={loading} disabled={generating}>
-            {effectiveNote ? 'Salvar alterações' : 'Salvar no caderno'}
-          </Button>
+          {!isLastStep ? (
+            <Button
+              key="next-step"
+              variant="primary"
+              type="button"
+              onClick={handleNext}
+              disabled={loading || generating}
+            >
+              Próximo passo
+            </Button>
+          ) : (
+            <Button
+              key="submit-note"
+              variant="primary"
+              type="submit"
+              form="error-note-form"
+              loading={loading}
+              disabled={generating}
+            >
+              Concluir
+            </Button>
+          )}
         </>
       }
     >
-      <form id="error-note-form" onSubmit={handleSubmit} className="space-y-4">
+      <form id="error-note-form" onSubmit={handleSubmit} className="space-y-5">
+        <nav aria-label="Etapas do cadastro" className="grid grid-cols-4 gap-1.5 rounded-xl bg-surface-muted/40 p-1.5">
+          {STEPS.map((s, idx) => {
+            const active = idx === step;
+            const completed = idx < step;
+            const reachable = effectiveNote ? true : idx <= maxStep + 1 && idx <= step + 1;
+
+            return (
+              <button
+                key={s.id}
+                type="button"
+                aria-current={active ? 'step' : undefined}
+                disabled={!reachable || loading || generating}
+                onClick={() => goToStep(idx)}
+                className={cn(
+                  'flex min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium transition-colors',
+                  active
+                    ? 'bg-surface text-fg shadow-xs'
+                    : completed
+                      ? 'text-primary hover:bg-surface/60'
+                      : 'text-fg-muted hover:bg-surface/40',
+                  (!reachable || loading || generating) && 'cursor-not-allowed opacity-50 hover:bg-transparent',
+                )}
+              >
+                <span
+                  className={cn(
+                    'inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold',
+                    active
+                      ? 'bg-brand text-primary-fg'
+                      : completed
+                        ? 'bg-primary-soft text-primary'
+                        : 'bg-surface-muted text-fg-muted',
+                  )}
+                >
+                  {completed ? <Check className="size-3" /> : idx + 1}
+                </span>
+                <span className="truncate max-sm:hidden">{s.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
         {error && (
           <Alert tone="danger" onClose={() => setError(null)}>
             {error}
           </Alert>
         )}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Disciplina" required>
-            <Select
-              value={disciplineId}
-              onChange={(e) => {
-                setDisciplineId(e.target.value);
-                setTopicId('');
-              }}
-              required
-            >
-              <option value="" disabled>Selecione uma disciplina</option>
-              {disciplines.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
+        {step === 0 && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Disciplina" required>
+                <Select
+                  value={disciplineId}
+                  onChange={(e) => {
+                    setDisciplineId(e.target.value);
+                    setTopicId('');
+                  }}
+                  required
+                >
+                  <option value="" disabled>Selecione uma disciplina</option>
+                  {disciplines.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
 
-          <Field label="Tópico" hint="Opcional">
-            <Select
-              searchPlaceholder="Pesquisar tópico…"
-              value={topicId}
-              onChange={(e) => setTopicId(e.target.value)}
-              disabled={!disciplineId || filteredTopics.length === 0}
-            >
-              <option value="">Geral / Sem tópico</option>
-              {filteredTopics.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.title}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        </div>
+              <Field label="Tópico" hint="Opcional">
+                <Select
+                  searchPlaceholder="Pesquisar tópico…"
+                  value={topicId}
+                  onChange={(e) => setTopicId(e.target.value)}
+                  disabled={!disciplineId || filteredTopics.length === 0}
+                >
+                  <option value="">Geral / Sem tópico</option>
+                  {filteredTopics.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.title}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Motivo do erro">
-            <Select value={errorType} onChange={(e) => setErrorType(e.target.value as ErrorType)}>
-              {(Object.keys(ERROR_TYPE_LABELS) as ErrorType[]).map((type) => (
-                <option key={type} value={type}>
-                  {ERROR_TYPE_LABELS[type]}
-                </option>
-              ))}
-            </Select>
-          </Field>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Motivo do erro">
+                <Select value={errorType} onChange={(e) => setErrorType(e.target.value as ErrorType)}>
+                  {(Object.keys(ERROR_TYPE_LABELS) as ErrorType[]).map((type) => (
+                    <option key={type} value={type}>
+                      {ERROR_TYPE_LABELS[type]}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
 
-          <Field label="Status">
-            <Select value={status} onChange={(e) => setStatus(e.target.value as ErrorStatus)}>
-              {(Object.keys(ERROR_STATUS_LABELS) as ErrorStatus[]).map((st) => (
-                <option key={st} value={st}>
-                  {ERROR_STATUS_LABELS[st]}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        </div>
+              <Field label="Status">
+                <Select value={status} onChange={(e) => setStatus(e.target.value as ErrorStatus)}>
+                  {(Object.keys(ERROR_STATUS_LABELS) as ErrorStatus[]).map((st) => (
+                    <option key={st} value={st}>
+                      {ERROR_STATUS_LABELS[st]}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field
+                label="Simulado de referência (Prova)"
+                hint={availableExams.length > 0 ? 'Escolha de qual prova é esta questão' : 'Nenhum simulado cadastrado'}
+              >
+                <Select
+                  value={selectedMockExamId}
+                  onChange={(e) => handleExamChange(e.target.value)}
+                >
+                  <option value="">Nenhum (questão avulsa / outro concurso)</option>
+                  {availableExams.map((exam) => (
+                    <option key={exam.id} value={exam.id}>
+                      {exam.title}{exam.date ? ` · ${formatDate(exam.date)}` : ''}{!exam.submittedAt ? ' (em andamento)' : ''}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+
+              <Field
+                label="Identificação da questão"
+                required={Boolean(selectedExam)}
+                hint={selectedExam ? 'Ex: questão 54 (ou apenas 54)' : 'Ex: Q12345 QConcursos, CESPE 2024'}
+              >
+                <Input
+                  type="text"
+                  placeholder={selectedExam ? 'Ex: questão 54' : 'Ex: CESPE 2024 BNB Q45'}
+                  value={questionReference}
+                  onChange={(e) => setQuestionReference(e.target.value)}
+                  required={Boolean(selectedExam)}
+                />
+              </Field>
+            </div>
+          </div>
+        )}
+
+        {step === 1 && (
           <Field
-            label="Simulado de referência (Prova)"
-            hint={availableExams.length > 0 ? 'Escolha de qual prova é esta questão' : 'Nenhum simulado cadastrado'}
+            label="Explicação correta / Resumo do aprendizado"
+            hint="Opcional: qual era a pegadinha ou conceito fundamental que causou o erro?"
           >
-            <Select
-              value={selectedMockExamId}
-              onChange={(e) => handleExamChange(e.target.value)}
+            <RichTextEditor
+              rows={8}
+              placeholder="Explique com suas palavras o porquê da alternativa correta e o que você aprendeu com o erro..."
+              value={explanation}
+              onChange={setExplanation}
+            />
+          </Field>
+        )}
+
+        {step === 2 && (
+          <div className="space-y-4">
+            <Field label="Data do erro" required>
+              <DateInput
+                value={errorDate}
+                onChange={(e) => setErrorDate(e.target.value)}
+                required
+              />
+            </Field>
+
+            {!effectiveNote && (
+              <div className="rounded-xl bg-surface-muted/35 px-3.5 py-2">
+                <Checkbox
+                  checked={scheduleReviews}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setScheduleReviews(checked);
+                    if (checked) setNextReviewDate('');
+                  }}
+                  label="Agendar revisões espaçadas automaticamente"
+                  description="Calcula as próximas datas (1, 7 e 30 dias após a data do erro, ou conforme configurado)."
+                />
+              </div>
+            )}
+
+            <div
+              aria-disabled={scheduleReviews}
+              className={cn(
+                'rounded-xl p-3.5 transition-opacity',
+                scheduleReviews
+                  ? 'bg-surface-muted/20 cursor-not-allowed select-none opacity-45'
+                  : 'bg-surface-muted/35',
+              )}
             >
-              <option value="">Nenhum (questão avulsa / outro concurso)</option>
-              {availableExams.map((exam) => (
-                <option key={exam.id} value={exam.id}>
-                  {exam.title}{exam.date ? ` · ${formatDate(exam.date)}` : ''}{!exam.submittedAt ? ' (em andamento)' : ''}
-                </option>
-              ))}
-            </Select>
-          </Field>
+              <div inert={scheduleReviews} className={cn(scheduleReviews && 'pointer-events-none')}>
+                {scheduleReviews && (
+                  <div className="mb-2 flex items-center justify-between gap-2 text-xs text-fg-muted">
+                    <span>Área bloqueada porque a revisão automática está ativada.</span>
+                    <Badge tone="neutral" icon={<Lock className="size-3" />}>
+                      Automática
+                    </Badge>
+                  </div>
+                )}
+                <Field
+                  label="Próxima data de revisão"
+                  hint={
+                    scheduleReviews
+                      ? 'Desmarque o agendamento automático para definir manualmente.'
+                      : 'Opcional'
+                  }
+                >
+                  <DateInput
+                    value={nextReviewDate}
+                    onChange={(e) => setNextReviewDate(e.target.value)}
+                    disabled={scheduleReviews}
+                    tabIndex={scheduleReviews ? -1 : undefined}
+                  />
+                </Field>
+              </div>
+            </div>
+          </div>
+        )}
 
-          <Field
-            label="Identificação da questão"
-            required={Boolean(selectedExam)}
-            hint={selectedExam ? 'Ex: questão 54 (ou apenas 54)' : 'Ex: Q12345 QConcursos, CESPE 2024'}
-          >
-            <Input
-              type="text"
-              placeholder={selectedExam ? 'Ex: questão 54' : 'Ex: CESPE 2024 BNB Q45'}
-              value={questionReference}
-              onChange={(e) => setQuestionReference(e.target.value)}
-              required={Boolean(selectedExam)}
-            />
-          </Field>
-        </div>
-
-        <Field label="Explicação correta / Resumo do aprendizado" hint="Opcional: qual era a pegadinha ou conceito fundamental que causou o erro?">
-          <RichTextEditor
-            rows={6}
-            placeholder="Explique com suas palavras o porquê da alternativa correta e o que você aprendeu com o erro..."
-            value={explanation}
-            onChange={setExplanation}
-          />
-        </Field>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Data do erro">
-            <DateInput
-              value={errorDate}
-              onChange={(e) => setErrorDate(e.target.value)}
-              required
-            />
-          </Field>
-
-          <Field label="Próxima data de revisão" hint={scheduleReviews ? 'Calculada automaticamente se repetição ativa' : 'Opcional'}>
-            <DateInput
-              value={nextReviewDate}
-              onChange={(e) => setNextReviewDate(e.target.value)}
-              disabled={scheduleReviews}
-            />
-          </Field>
-        </div>
-
-        {effectiveNote && (
-          <div className="rounded-lg bg-surface-muted/30 p-3 space-y-2.5">
+        {step === 3 && (
+          <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-medium text-fg">
+              <div className="flex items-center gap-2 text-sm font-semibold text-fg">
                 <Layers className="size-4 text-primary" />
-                <span>Flashcards relacionados ({effectiveNote.flashcards?.length ?? 0})</span>
+                <span>Flashcards relacionados ({activeFlashcards.length})</span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Button
@@ -433,14 +688,18 @@ export function ErrorNoteModal({
 
             <p id="flashcard-ai-hint" className="text-xs text-fg-subtle">
               {explanation.trim()
-                ? 'Ao gerar, a explicação acima e os enunciados dos cartões existentes são enviados ao Gemini.'
-                : 'Preencha a explicação do erro para gerar flashcards com IA.'}
+                ? 'Crie manualmente ou gere cartões automaticamente a partir da explicação.'
+                : 'Preencha a explicação no passo anterior para habilitar a geração com IA.'}
             </p>
+
             {generationError && (
-              <Alert tone="danger" onClose={() => setGenerationError(null)}>{generationError}</Alert>
+              <Alert tone="danger" onClose={() => setGenerationError(null)}>
+                {generationError}
+              </Alert>
             )}
+
             {generatedCount !== null && (
-              <p role="status" className="text-xs text-fg">
+              <p role="status" className="text-xs font-medium text-fg">
                 {generatedCount === 0
                   ? 'A IA não encontrou novos pontos para transformar em flashcards.'
                   : generatedCount === 1
@@ -449,14 +708,14 @@ export function ErrorNoteModal({
               </p>
             )}
 
-            {effectiveNote.flashcards && effectiveNote.flashcards.length > 0 ? (
+            {activeFlashcards.length > 0 ? (
               <ul className="space-y-2">
-                {effectiveNote.flashcards.map((card, idx) => (
+                {activeFlashcards.map((card, idx) => (
                   <li
                     key={card.id}
-                    className="flex items-center justify-between gap-2 rounded-lg bg-surface px-3 py-2 text-xs"
+                    className="flex items-center justify-between gap-3 rounded-xl bg-surface-muted/35 px-3.5 py-2.5 text-xs"
                   >
-                    <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="font-semibold text-fg">Flashcard {idx + 1}</span>
                         <Badge tone={card.answer === 'certo' ? 'success' : 'danger'}>
@@ -464,7 +723,7 @@ export function ErrorNoteModal({
                         </Badge>
                         {card.generatedByAi && <Badge tone="info">Gerado por IA</Badge>}
                       </div>
-                      <p className="wrap-anywhere text-fg-muted">{card.statement}</p>
+                      <p className="wrap-anywhere leading-relaxed text-fg-muted">{card.statement}</p>
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
                       <Button
@@ -486,28 +745,17 @@ export function ErrorNoteModal({
                         size="sm"
                         icon={<Trash2 className="size-3.5" />}
                         className="text-fg-muted hover:text-danger"
-                        onClick={() => void deleteFlashcard(effectiveNote.id, card.id)}
+                        onClick={() => void handleDeleteCard(card.id)}
                       />
                     </div>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-xs text-fg-subtle">
-                Nenhum flashcard criado para este erro ainda.
-              </p>
+              <div className="rounded-xl bg-surface-muted/25 px-4 py-6 text-center text-xs text-fg-muted">
+                Nenhum flashcard criado ainda. Você pode adicionar agora ou clicar em Concluir para salvar.
+              </div>
             )}
-          </div>
-        )}
-
-        {!noteToEdit && (
-          <div className="rounded-lg bg-surface-muted/30 p-3">
-            <Checkbox
-              checked={scheduleReviews}
-              onChange={(e) => setScheduleReviews(e.target.checked)}
-              label="Agendar revisões espaçadas automaticamente"
-              description="Cria lembretes de revisão futuros (1, 7 e 30 dias após a data do erro, ou conforme configurado)."
-            />
           </div>
         )}
       </form>
@@ -520,6 +768,11 @@ export function ErrorNoteModal({
         }}
         note={effectiveNote}
         cardToEdit={cardToEdit}
+        onDraftSave={
+          effectiveNote
+            ? undefined
+            : (input, existingId) => handleDraftSave(input, existingId)
+        }
       />
     </Dialog>
   );

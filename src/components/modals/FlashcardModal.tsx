@@ -4,7 +4,7 @@ import { Dialog } from '../ui/Dialog';
 import { Button } from '../ui/Button';
 import { Alert, Badge } from '../ui/Display';
 import { Field, Radio, Textarea } from '../ui/Form';
-import { addFlashcard, updateFlashcard } from '../../services/performance';
+import { addFlashcard, updateFlashcard, type FlashcardInput } from '../../services/performance';
 import { useFlashcardAiGeneration } from '../../hooks/useFlashcardAiGeneration';
 import type { ErrorFlashcard, ErrorNote } from '../../db/types';
 import { errorMessage } from '../../lib/utils';
@@ -16,6 +16,7 @@ interface FlashcardModalProps {
   cardToEdit?: ErrorFlashcard | null;
   showMethodPicker?: boolean;
   onSaved?: (card: ErrorFlashcard) => void;
+  onDraftSave?: (input: FlashcardInput, existingCardId?: string) => ErrorFlashcard | void;
   onAiGenerated?: (count: number) => void;
 }
 
@@ -26,6 +27,7 @@ export function FlashcardModal({
   cardToEdit,
   showMethodPicker = false,
   onSaved,
+  onDraftSave,
   onAiGenerated,
 }: FlashcardModalProps) {
   const canPickMethod = showMethodPicker && !cardToEdit;
@@ -55,10 +57,21 @@ export function FlashcardModal({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!note || !answer) return;
+    if ((!note && !onDraftSave) || !answer) return;
     setError(null);
     setLoading(true);
     try {
+      if (!note && onDraftSave) {
+        const trimmedStatement = statement.trim();
+        const trimmedExplanation = explanation.trim();
+        if (!trimmedStatement) throw new Error('Escreva o enunciado do flashcard.');
+        if (!trimmedExplanation) throw new Error('Escreva a explicação do flashcard.');
+        const saved = onDraftSave({ statement: trimmedStatement, answer, explanation: trimmedExplanation }, cardToEdit?.id);
+        if (saved) onSaved?.(saved);
+        onClose();
+        return;
+      }
+      if (!note) return;
       const saved = cardToEdit
         ? await updateFlashcard(note.id, cardToEdit.id, { statement, answer, explanation })
         : await addFlashcard(note.id, { statement, answer, explanation });
