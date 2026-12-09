@@ -81,18 +81,27 @@ describe('RankCard', () => {
     expect(screen.getByText('Revisão concluída (até 4/dia)')).toBeInTheDocument();
   });
 
-  it('mostra alerta de risco quando hoje possui sessão planejada sem estudo válido e freeze indisponível', () => {
+  it('mostra o desconto no histórico e alerta sobre nova falta sem sessões planejadas', async () => {
+    const user = userEvent.setup();
     const today = '2026-12-05';
     const sessions = [
       makeSession('2026-12-01', 120),
-      makeSession('2026-12-02', 0, 'planejada'), // consome Streak Freeze
+      makeSession('2026-12-02', 120),
       makeSession('2026-12-03', 120),
-      makeSession('2026-12-05', 0, 'planejada'),
     ];
 
-    render(<RankCard sessions={sessions} reviews={[]} settings={{ dailyGoalMinutes: 120 }} today={today} />);
+    const { rerender } = render(<RankCard sessions={sessions} reviews={[]} settings={{ dailyGoalMinutes: 120 }} today={today} />);
 
     expect(screen.getByRole('alert')).toHaveTextContent('Estude pelo menos 30 min hoje para evitar perder 250 XP.');
     expect(screen.getByText(/Volta em \d+ d/)).toBeInTheDocument();
+
+    rerender(<RankCard sessions={sessions} reviews={[]} settings={{ dailyGoalMinutes: 120 }} today="2026-12-06" />);
+    expect(screen.getByText('200 XP')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('evitar perder 200 XP');
+
+    await user.click(screen.getByText('Escada de patentes e histórico'));
+    const penalty = screen.getByText(/Dia sem estudo válido/).closest('li')!;
+    expect(within(penalty).getByText('05/12/2026')).toBeInTheDocument();
+    expect(within(penalty).getByText('−250')).toBeInTheDocument();
   });
 });

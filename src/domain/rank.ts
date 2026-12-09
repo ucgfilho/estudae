@@ -9,9 +9,9 @@
  * Regras (por dia fechado, simulado em ordem cronológica):
  * - Dia estudado (>= 30 min ou meta diária): +100 XP; meta diária cumprida: +50 XP;
  *   cada revisão concluída: +30 XP (máx. 4 por dia).
- * - Ausências consecutivas (em dias com sessão prevista/registrada):
- *   1º dia -250 XP; 2º dia -400 XP; 3º dia -400 XP; 4º dia em diante -400 XP/dia.
- * - XP nunca fica negativo e não acumula dívidas. Hoje só gera ganhos (o dia ainda não fechou).
+ * - Após o primeiro dia válido ou ganho de XP, todo dia fechado sem estudo válido conta como ausência.
+ *   A primeira falta não protegida desconta 250 XP e as seguintes descontam 400 XP/dia.
+ * - XP tem piso zero e não acumula dívidas. A falta de hoje só é apurada ao fechar o dia.
  * - Streak Freeze: protege 1 dia de ausência a cada 30 dias (impede quebra da sequência e penalidade).
  * - Escudo de Patente: ganho a cada 7 dias válidos seguidos (máx. 1); impede 1 perda de patente.
  * - Bônus de Retorno: +50 XP ao concluir uma sessão válida após pelo menos 2 dias consecutivos de ausência.
@@ -114,7 +114,7 @@ export interface RankState {
   /** 0..1 de progresso até a próxima patente. */
   progress: number;
   xpToNext: number;
-  /** XP ganho hoje. */
+  /** Saldo de XP ganho ou perdido hoje. */
   todayXp: number;
   todayValid: boolean;
   /** Sequência atual de dias válidos de estudo (preservada por Streak Freeze). */
@@ -221,15 +221,8 @@ export function computeRank(input: RankInput): RankState {
   const activity = collectActivity(uniqueSessions, input.reviews, today);
   const isValid = (a?: DayActivity) => !!a && (a.minutes >= XP.validMinutes || a.minutes >= goalMin);
 
-  const daysWithSessions = new Set<DateKey>();
-  for (const s of uniqueSessions) {
-    if (s.date && isValidDateKey(s.date)) daysWithSessions.add(s.date);
-    const studyDate = sessionStudyDate(s);
-    if (studyDate && isValidDateKey(studyDate)) daysWithSessions.add(studyDate);
-  }
-  const hasSessionOnDay = (day: DateKey) => daysWithSessions.has(day);
-
   let xp = 0;
+  let hasStarted = false;
   let missStreak = 0;
   let absentDays = 0;
   let studyRun = 0;
@@ -248,11 +241,18 @@ export function computeRank(input: RankInput): RankState {
 
   const freezeFree = (day: DateKey) => lastFreeze === null || daysBetween(lastFreeze, day) >= XP.freezeCooldownDays;
 
+  const absenceLoss = (consecutiveMisses: number) => {
+    const penalty = missPenalty(consecutiveMisses);
+    const floor = shield ? RANKS[rankIndexForXp(xp)].minXp : 0;
+    return { loss: Math.min(penalty, xp - floor), usesShield: floor > 0 && xp - penalty < floor };
+  };
+
   const apply = (date: DateKey, type: RankEventType, delta: number, label: string) => {
     const before = rankIndexForXp(xp);
     const next = Math.max(0, xp + delta);
     const effective = next - xp;
     xp = next;
+    if (effective > 0) hasStarted = true;
     const after = rankIndexForXp(xp);
     let finalLabel = label;
 
@@ -332,6 +332,7 @@ export function computeRank(input: RankInput): RankState {
     }
 
     if (valid) {
+      hasStarted = true;
       if (absentDays >= XP.returnBonusMinMisses) {
         const bonusEff = apply(day, 'recovery', XP.returnBonus, `Bônus de retorno após ${absentDays} ausências`);
         if (day === today) todayXp += bonusEff;
@@ -351,7 +352,7 @@ export function computeRank(input: RankInput): RankState {
         shield = true;
         apply(day, 'shield-earned', 0, `${XP.shieldEveryStudyDays} dias seguidos: Escudo de Patente conquistado`);
       }
-    } else if (closed && hasSessionOnDay(day) && (studyRun > 0 || xp > 0 || absentDays > 0)) {
+    } else if (closed && hasStarted) {
       absentDays++;
       const n = missStreak + 1;
       if (n === 1 && freezeFree(day)) {
@@ -377,18 +378,13 @@ export function computeRank(input: RankInput): RankState {
       streakFreezes = [];
       missStreak = n;
 
-      const penalty = missPenalty(n);
-      if (penalty > 0) {
-        const before = rankIndexForXp(xp);
-        let hit = penalty;
-        if (shield && before > 0 && rankIndexForXp(Math.max(0, xp - penalty)) < before) {
-          // Escudo: segura a patente (XP cai só até o piso da patente atual).
-          hit = Math.max(0, xp - RANKS[before].minXp);
-          shield = false;
-          apply(day, 'shield-used', 0, `Escudo de Patente impediu perda de ${RANKS[before].name}`);
-        }
-        apply(day, 'penalty', -hit, `Dia sem estudar (${n}ª ausência seguida)`);
+      const { loss, usesShield } = absenceLoss(n);
+      if (usesShield) {
+        shield = false;
+        const protectedRank = RANKS[rankIndexForXp(xp)];
+        apply(day, 'shield-used', 0, `Escudo de Patente impediu perda de ${protectedRank.name}`);
       }
+      apply(day, 'penalty', -loss, `Dia sem estudo válido (${n}ª falta não protegida)`);
     }
   }
 
@@ -432,10 +428,7 @@ export function computeRank(input: RankInput): RankState {
       streakHistory: fullStreakHistory,
       missStreak,
       absentDays,
-      atRiskPenalty:
-        todayValid || frozen || !hasSessionOnDay(today) || xp === 0 || events.length === 0
-          ? 0
-          : missPenalty(wouldBeMiss),
+      atRiskPenalty: todayValid || frozen ? 0 : absenceLoss(wouldBeMiss).loss,
       freezeAvailable: freezeFree(today),
       freezeCooldownLeft: lastFreeze === null ? 0 : Math.max(0, XP.freezeCooldownDays - daysBetween(lastFreeze, today)),
       shield,

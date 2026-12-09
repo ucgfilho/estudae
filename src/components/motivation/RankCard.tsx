@@ -46,12 +46,12 @@ const XP_GAINS = [
 
 const XP_PENALTIES = [
   { label: 'Flashcard errado', value: `−${XP.flashcardMiss} XP` },
-  { label: '1ª falta seguida', value: `−${XP.firstMiss} XP` },
-  { label: '2ª falta seguida em diante', value: `−${XP.nextMisses} XP/dia` },
+  { label: '1ª falta sem proteção', value: `−${XP.firstMiss} XP` },
+  { label: 'Faltas seguidas sem proteção', value: `−${XP.nextMisses} XP/dia` },
 ] as const;
 
 function RankEventRow({ event }: { event: { date: string; type: RankEventType; delta: number; label: string } }) {
-  const st = EVENT_STYLE[event.type];
+  const st = EVENT_STYLE[event.type === 'study' && event.delta < 0 ? 'penalty' : event.type];
   const EIcon = st.icon;
   return (
     <li className="flex items-center gap-2.5 py-2 first:pt-0 last:pb-0 text-xs">
@@ -401,6 +401,9 @@ export function RankCard(input: RankInput) {
 
                 <div className="border-t border-border/50 pt-3">
                   <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-danger">Penalidades</p>
+                  <p className="mb-2 text-xs text-fg-muted">
+                    Depois do primeiro dia válido ou ganho de XP, dias que terminam sem estudo válido contam como falta, mesmo sem sessão planejada.
+                  </p>
                   <ul className="space-y-1.5 text-xs">
                     {XP_PENALTIES.map((rule) => (
                       <li key={rule.label} className="flex items-baseline justify-between gap-3 text-fg-muted">

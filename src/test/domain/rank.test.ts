@@ -178,12 +178,72 @@ describe('patentes e sistema de gamificação', () => {
     expect(s.events.some((e) => e.type === 'penalty')).toBe(false);
   });
 
-  it('não perde XP em dias que não tiverem sessões', () => {
-    const s = run([sess('2026-10-01', 30)], '2026-10-10');
-    expect(s.xp).toBe(100);
-    expect(s.missStreak).toBe(0);
-    expect(s.atRiskPenalty).toBe(0);
-    expect(s.events.some((e) => e.type === 'penalty')).toBe(false);
+  it('desconta cinco dias fechados sem sessões, respeitando o freeze e o escudo', () => {
+    const sessions = Array.from({ length: 14 }, (_, i) => sess(addDays('2026-12-04', i - 13), 120));
+
+    const onFifthDay = run(sessions, '2026-12-09');
+    expect(onFifthDay.xp).toBe(1400);
+    expect(onFifthDay.absentDays).toBe(4);
+    expect(onFifthDay.atRiskPenalty).toBe(400);
+
+    const afterFiveDays = run(sessions, '2026-12-10');
+    expect(afterFiveDays.xp).toBe(1000);
+    expect(afterFiveDays.streak).toBe(0);
+    expect(afterFiveDays.missStreak).toBe(4);
+    expect(afterFiveDays.absentDays).toBe(5);
+    expect(afterFiveDays.shield).toBe(false);
+    expect(afterFiveDays.events.filter(({ type }) => type === 'penalty')).toMatchObject([
+      { date: '2026-12-09', delta: -400 },
+      { date: '2026-12-08', delta: -400 },
+      { date: '2026-12-07', delta: -50 },
+      { date: '2026-12-06', delta: -250 },
+    ]);
+    expect(afterFiveDays.events).toContainEqual(expect.objectContaining({ date: '2026-12-05', type: 'freeze' }));
+    expect(afterFiveDays.lastChange).toMatchObject({ direction: 'down', to: { name: 'Sargento' } });
+    expect(run(sessions, '2026-12-10')).toEqual(afterFiveDays);
+    expect(run(sessions, '2026-12-07').atRiskPenalty).toBe(50);
+
+    const afterReturn = run([...sessions, sess('2026-12-10', 30)], '2026-12-10');
+    expect(afterReturn.xp).toBe(1150);
+    expect(afterReturn.todayXp).toBe(150);
+    expect(afterReturn.absentDays).toBe(0);
+  });
+
+  it('mantém as faltas antes da primeira atividade com XP fora do histórico', () => {
+    const sessions = [planned('2026-12-01'), sess('2026-12-02', 15), sess('2026-12-08', 30)];
+    const state = run(sessions, '2026-12-08');
+
+    expect(state.xp).toBe(100);
+    expect(state.freezeAvailable).toBe(true);
+    expect(state.events).toMatchObject([{ type: 'study', delta: 100 }]);
+  });
+
+  it('aplica erros de flashcard e faltas no mesmo dia quando a revisão não valida o estudo', () => {
+    const studyDays = Array.from({ length: 6 }, (_, i) => sess(addDays('2026-12-01', i), 120));
+    const flashcards: ReviewTask = {
+      ...review('flashcards', '2026-12-08T15:00:00Z'),
+      flashcardStats: { hits: 0, misses: 2 },
+    };
+    const state = run([...studyDays, sess('2026-12-08', 29)], '2026-12-09', [flashcards]);
+
+    expect(state.xp).toBe(610);
+    expect(state.events.slice(0, 2)).toMatchObject([
+      { date: '2026-12-08', type: 'penalty', delta: -250 },
+      { date: '2026-12-08', type: 'study', delta: -40 },
+    ]);
+  });
+
+  it('encerra a sequência após faltas mesmo quando o primeiro dia válido termina com zero XP', () => {
+    const flashcards: ReviewTask = {
+      ...review('flashcards', '2026-12-01T15:00:00Z'),
+      flashcardStats: { hits: 0, misses: 5 },
+    };
+    const state = run([sess('2026-12-01', 30)], '2026-12-04', [flashcards]);
+
+    expect(state.xp).toBe(0);
+    expect(state.streak).toBe(0);
+    expect(state.absentDays).toBe(2);
+    expect(state.recoveryPending).toBe(50);
   });
 
   it('6. utilização do escudo de patente: protege contra queda de patente sem ser consumido indevidamente', () => {
