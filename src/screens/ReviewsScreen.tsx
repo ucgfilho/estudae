@@ -1,6 +1,8 @@
 import { useState, useMemo, useEffect } from 'react';
-import { PageHeader, Alert, Card, DisciplineDot } from '../components/ui/Display';
+import { History } from 'lucide-react';
+import { PageHeader, Alert, DisciplineDot } from '../components/ui/Display';
 import { Button } from '../components/ui/Button';
+import { Dialog } from '../components/ui/Dialog';
 import {
   useDisciplines,
   useReviews,
@@ -30,6 +32,7 @@ export function ReviewsScreen() {
 
   const [ready, setReady] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [historyLimit, setHistoryLimit] = useState(HISTORY_PAGE_SIZE);
   const setActionSuccess = useSuccessToast();
 
@@ -72,6 +75,16 @@ export function ReviewsScreen() {
       <PageHeader
         title="Revisões espaçadas"
         description="Revise no intervalo ideal para fixar o conteúdo na memória de longo prazo."
+        actions={
+          <Button
+            variant="ghost"
+            icon={<History className="size-4" />}
+            aria-haspopup="dialog"
+            onClick={() => setHistoryOpen(true)}
+          >
+            Ver histórico de revisões
+          </Button>
+        }
       />
 
       {actionError && (
@@ -94,7 +107,12 @@ export function ReviewsScreen() {
         )}
       </div>
 
-      <Card title="Histórico de revisões">
+      <Dialog
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        title="Histórico de revisões"
+        size="lg"
+      >
         {history.length === 0 ? (
           <p className="text-sm text-fg-muted">As revisões concluídas aparecerão aqui.</p>
         ) : (
@@ -136,7 +154,7 @@ export function ReviewsScreen() {
             )}
           </>
         )}
-      </Card>
+      </Dialog>
     </div>
   );
 }

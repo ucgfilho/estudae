@@ -20,6 +20,14 @@ test('registra um erro, cria flashcard, responde à revisão e exclui a anotaç�
   await expect(dialog).toHaveCount(0);
   await navigate(page, 'Revisões');
   await expect(page.getByText('O verbo concorda com o sujeito.')).toBeVisible();
+  const historyButton = button(page, 'Ver histórico de revisões');
+  const history = page.getByRole('dialog', { name: 'Histórico de revisões' });
+  await expect(history).toHaveCount(0);
+  await historyButton.click();
+  await expect(history.getByText('As revisões concluídas aparecerão aqui.')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(history).toHaveCount(0);
+  await expect(historyButton).toBeFocused();
   await button(page, 'Errado').click();
   await expect(page.getByText('Você errou')).toBeVisible();
   await button(page, 'Finalizar').click();
@@ -27,7 +35,11 @@ test('registra um erro, cria flashcard, responde à revisão e exclui a anotaç�
   await button(page, 'Certo').click();
   await expect(page.getByText('Você acertou!')).toBeVisible();
   await button(page, 'Finalizar revisão de erros').click();
-  await expect(page.getByText(/0 acertos · 1 erro/)).toBeVisible();
+  await expect(page.getByText(/0 acertos · 1 erro/)).toHaveCount(0);
+  await historyButton.click();
+  await expect(history.getByText(/0 acertos · 1 erro/)).toBeVisible();
+  await button(history, 'Fechar').click();
+  await expect(history).toHaveCount(0);
   await navigate(page, 'Caderno de erros');
   await page.getByText('Avaliação E2E', { exact: true }).click();
   await button(page, 'Excluir anotação').click();
@@ -49,9 +61,12 @@ test('mantém a próxima rodada na fila e credita XP apenas após concluir as re
 
   await navigate(page, 'Revisões');
   const complete = button(page, 'Concluir sem flashcard');
+  const historyButton = button(page, 'Ver histórico de revisões');
+  const history = page.getByRole('dialog', { name: 'Histórico de revisões' });
   for (let count = 0; count < 5; count++) await complete.click();
-  await expect(page.locator('time[datetime="2026-11-17"]')).toHaveCount(5);
   await expect(complete).toHaveCount(0);
+  await historyButton.click();
+  await expect(history.locator('time[datetime="2026-11-17"]')).toHaveCount(5);
 
   await page.clock.setFixedTime(new Date('2026-11-23T15:00:00Z'));
   await page.goto('/');
@@ -59,7 +74,10 @@ test('mantém a próxima rodada na fila e credita XP apenas após concluir as re
   await navigate(page, 'Revisões');
   await expect(complete).toBeVisible();
   await expect(page.getByText('Revisão 1 de 5', { exact: true })).toBeVisible();
-  await expect(page.locator('time[datetime="2026-11-23"]')).toHaveCount(0);
+  await historyButton.click();
+  await expect(history.locator('time[datetime="2026-11-23"]')).toHaveCount(0);
+  await button(history, 'Fechar').click();
+  await expect(history).toHaveCount(0);
 
   await navigate(page, 'Visão geral');
   const rankPanel = page.locator('summary').filter({ hasText: 'Patente, constância e regras de XP' });
@@ -72,8 +90,11 @@ test('mantém a próxima rodada na fila e credita XP apenas após concluir as re
 
   await navigate(page, 'Revisões');
   for (let count = 0; count < 5; count++) await complete.click();
-  await expect(page.locator('time[datetime="2026-11-23"]')).toHaveCount(5);
   await expect(complete).toHaveCount(0);
+  await historyButton.click();
+  await expect(history.locator('time[datetime="2026-11-23"]')).toHaveCount(5);
+  await button(history, 'Fechar').click();
+  await expect(history).toHaveCount(0);
 
   await navigate(page, 'Visão geral');
   await rankPanel.click();
