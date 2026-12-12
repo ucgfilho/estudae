@@ -29,6 +29,7 @@ import {
   filterQuestionLogs,
   accuracyByDiscipline,
 } from '../domain/metrics';
+import { buildDisciplineTopicOptions } from '../domain/questions';
 import { deleteQuestionLog } from '../services/performance';
 import { formatDate, addDays } from '../lib/dates';
 import { formatInteger, formatPercent, EMPTY_VALUE } from '../lib/format';
@@ -298,13 +299,11 @@ export function QuestionsScreen() {
                 disabled={!filterDisciplineId}
               >
                 <option value="">Todos os tópicos</option>
-                {topics
-                  .filter((t) => t.disciplineId === filterDisciplineId && !t.parentTopicId)
-                  .map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.title}
-                    </option>
-                  ))}
+                {buildDisciplineTopicOptions(topics, filterDisciplineId, { activeOnly: false }).map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label}
+                  </option>
+                ))}
               </Select>
             </Field>
 

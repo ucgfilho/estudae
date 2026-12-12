@@ -1,6 +1,6 @@
 /** Validação do registro de questões. */
 import { isValidDateKey } from '../lib/dates';
-import type { QuestionLog } from '../db/types';
+import type { QuestionLog, Topic } from '../db/types';
 
 export interface QuestionFormValues {
   date: string;
@@ -168,4 +168,61 @@ export function questionLogToForm(log: QuestionLog): QuestionFormValues {
     durationMinutes: log.durationMinutes === null ? '' : String(log.durationMinutes),
     notes: log.notes,
   };
+}
+
+export interface DisciplineTopicOption {
+  id: string;
+  label: string;
+  isSubtopic: boolean;
+}
+
+/**
+ * Monta a lista ordenada de tópicos e subtópicos de uma disciplina para seletores.
+ * Cada subtópico é posicionado logo abaixo do respectivo tópico-pai.
+ */
+export function buildDisciplineTopicOptions(
+  topics: readonly Topic[],
+  disciplineId: string,
+  options: { activeOnly?: boolean } = {},
+): DisciplineTopicOption[] {
+  if (!disciplineId) return [];
+  const { activeOnly = true } = options;
+  const scoped = topics.filter(
+    (t) => t.disciplineId === disciplineId && (!activeOnly || t.active),
+  );
+  const parents = scoped
+    .filter((t) => !t.parentTopicId)
+    .sort((a, b) => a.order - b.order);
+
+  const subtopicsByParent = new Map<string, Topic[]>();
+  for (const t of scoped) {
+    if (!t.parentTopicId) continue;
+    const list = subtopicsByParent.get(t.parentTopicId) ?? [];
+    list.push(t);
+    subtopicsByParent.set(t.parentTopicId, list);
+  }
+  for (const list of subtopicsByParent.values()) {
+    list.sort((a, b) => a.order - b.order);
+  }
+
+  const result: DisciplineTopicOption[] = [];
+  const includedIds = new Set<string>();
+
+  for (const parent of parents) {
+    result.push({ id: parent.id, label: parent.title, isSubtopic: false });
+    includedIds.add(parent.id);
+    for (const sub of subtopicsByParent.get(parent.id) ?? []) {
+      result.push({ id: sub.id, label: `↳ ${sub.title}`, isSubtopic: true });
+      includedIds.add(sub.id);
+    }
+  }
+
+  const orphans = scoped
+    .filter((t) => !includedIds.has(t.id))
+    .sort((a, b) => a.order - b.order);
+  for (const orphan of orphans) {
+    result.push({ id: orphan.id, label: `↳ ${orphan.title}`, isSubtopic: true });
+  }
+
+  return result;
 }

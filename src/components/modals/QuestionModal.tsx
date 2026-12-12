@@ -8,6 +8,7 @@ import {
   validateQuestionForm,
   emptyQuestionForm,
   questionLogToForm,
+  buildDisciplineTopicOptions,
   type QuestionFormValues,
 } from '../../domain/questions';
 import { saveQuestionLog, DuplicateLogError } from '../../services/performance';
@@ -75,9 +76,7 @@ export function QuestionModal({
     setAttempted(false);
   }, [open, logToEdit, defaultDate, defaultDisciplineId, defaultTopicId, disciplines]);
 
-  const filteredTopics = topics.filter(
-    (t) => t.disciplineId === form.disciplineId && t.active && !t.parentTopicId
-  );
+  const topicOptions = buildDisciplineTopicOptions(topics, form.disciplineId);
 
   const validation = validateQuestionForm(form);
   // Erros de contagem só aparecem depois que o usuário digita algo ou tenta salvar.
@@ -199,12 +198,12 @@ export function QuestionModal({
               searchPlaceholder="Pesquisar tópico…"
               value={form.topicId}
               onChange={(e) => setForm({ ...form, topicId: e.target.value })}
-              disabled={!form.disciplineId || filteredTopics.length === 0}
+              disabled={!form.disciplineId || topicOptions.length === 0}
             >
               <option value="">Geral / Sem tópico</option>
-              {filteredTopics.map((t) => (
+              {topicOptions.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.title}
+                  {t.label}
                 </option>
               ))}
             </Select>

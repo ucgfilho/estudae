@@ -2,9 +2,10 @@ import { describe, it, expect } from 'vitest';
 import {
   validateQuestionForm,
   findDuplicateLog,
+  buildDisciplineTopicOptions,
   type QuestionFormValues,
 } from '../../domain/questions';
-import type { QuestionLog } from '../../db/types';
+import type { QuestionLog, Topic } from '../../db/types';
 
 describe('domain/questions - validation rules', () => {
   it('validates non-negative integer values', () => {
@@ -144,5 +145,45 @@ describe('domain/questions - validation rules', () => {
       source: 'FCC 2024',
     };
     expect(findDuplicateLog(differentCandidate, existing)).toBeNull();
+  });
+
+  it('builds ordered discipline options including topics and subtopics', () => {
+    const makeTopic = (overrides: Partial<Topic> & { id: string; title: string }): Topic => ({
+      disciplineId: 'portugues',
+      parentTopicId: null,
+      status: 'nao-iniciado',
+      notes: '',
+      order: 0,
+      active: true,
+      createdAt: '',
+      updatedAt: '',
+      ...overrides,
+    });
+
+    const topics: Topic[] = [
+      makeTopic({ id: 't2', title: 'Sintaxe', order: 2 }),
+      makeTopic({ id: 't1-sub2', title: 'Crase', parentTopicId: 't1', order: 2 }),
+      makeTopic({ id: 't1', title: 'Morfologia', order: 1 }),
+      makeTopic({ id: 't1-sub1', title: 'Classes de palavras', parentTopicId: 't1', order: 1 }),
+      makeTopic({ id: 't1-sub-inactive', title: 'Inativo', parentTopicId: 't1', order: 3, active: false }),
+      makeTopic({ id: 'other-disc', disciplineId: 'direito', title: 'Direito Administrativo', order: 1 }),
+    ];
+
+    expect(buildDisciplineTopicOptions(topics, 'portugues')).toEqual([
+      { id: 't1', label: 'Morfologia', isSubtopic: false },
+      { id: 't1-sub1', label: '↳ Classes de palavras', isSubtopic: true },
+      { id: 't1-sub2', label: '↳ Crase', isSubtopic: true },
+      { id: 't2', label: 'Sintaxe', isSubtopic: false },
+    ]);
+
+    expect(buildDisciplineTopicOptions(topics, 'portugues', { activeOnly: false })).toEqual([
+      { id: 't1', label: 'Morfologia', isSubtopic: false },
+      { id: 't1-sub1', label: '↳ Classes de palavras', isSubtopic: true },
+      { id: 't1-sub2', label: '↳ Crase', isSubtopic: true },
+      { id: 't1-sub-inactive', label: '↳ Inativo', isSubtopic: true },
+      { id: 't2', label: 'Sintaxe', isSubtopic: false },
+    ]);
+
+    expect(buildDisciplineTopicOptions(topics, '')).toEqual([]);
   });
 });
