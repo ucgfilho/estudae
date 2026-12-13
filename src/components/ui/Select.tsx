@@ -107,6 +107,7 @@ export function Select({
   required = false,
   id: customId,
   name,
+  title,
   'aria-label': ariaLabel,
   'aria-invalid': ariaInvalid,
   'aria-describedby': ariaDescribedBy,
@@ -380,6 +381,7 @@ export function Select({
         aria-label={ariaLabel}
         aria-describedby={ariaDescribedBy}
         aria-invalid={ariaInvalid}
+        title={title ?? displayText}
         disabled={disabled}
         onClick={() => {
           if (disabled) return;
@@ -396,7 +398,7 @@ export function Select({
       >
         <span
           className={cn(
-            'min-w-0 whitespace-normal wrap-anywhere mr-2',
+            'min-w-0 flex-1 truncate mr-2',
             isPlaceholderSelected ? 'text-field-hint font-normal' : cn('font-medium', valueClassName?.(currentValue) ?? 'text-fg')
           )}
         >

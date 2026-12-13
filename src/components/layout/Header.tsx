@@ -78,7 +78,10 @@ export function Header({
 
           <div className={cn('min-w-0 lg:hidden', timer && 'max-sm:hidden')}>
             <p className="text-sm font-bold leading-tight">estudaê</p>
-            <p className="max-w-32 wrap-anywhere text-xs text-fg-muted sm:max-w-48">
+            <p
+              className="max-w-32 truncate text-xs text-fg-muted sm:max-w-48"
+              title={activeContest?.name ?? 'Seu espaço de estudos'}
+            >
               {activeContest?.name ?? 'Seu espaço de estudos'}
             </p>
           </div>

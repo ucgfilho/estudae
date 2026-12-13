@@ -127,19 +127,22 @@ export function ContestSearchSelect({
             <div className="min-w-0">
               {selectedTemplate ? (
                 <>
-                  <div className="font-semibold text-fg wrap-anywhere text-xs sm:text-sm">
+                  <div className="font-semibold text-fg truncate text-xs sm:text-sm" title={selectedTemplate.name}>
                     {selectedTemplate.name}
                   </div>
-                  <div className="text-[11px] text-fg-muted wrap-anywhere">
+                  <div className="text-[11px] text-fg-muted truncate" title={`${selectedTemplate.role} · Banca ${selectedTemplate.banca}`}>
                     {selectedTemplate.role} · Banca {selectedTemplate.banca}
                   </div>
                 </>
               ) : (
                 <>
-                  <div className="font-medium text-fg text-xs sm:text-sm">
+                  <div className="font-medium text-fg truncate text-xs sm:text-sm" title="Selecione ou pesquise o seu concurso...">
                     Selecione ou pesquise o seu concurso...
                   </div>
-                  <div className="text-[11px] text-fg-subtle wrap-anywhere">
+                  <div
+                    className="text-[11px] text-fg-subtle truncate"
+                    title="Bancários, TI, Policiais, Fiscais, Tribunais, Administrativos ou Personalizado"
+                  >
                     Bancários, TI, Policiais, Fiscais, Tribunais, Administrativos ou Personalizado
                   </div>
                 </>

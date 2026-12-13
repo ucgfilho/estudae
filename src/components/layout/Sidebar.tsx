@@ -154,14 +154,14 @@ export function Sidebar({
                       idx > 0 && 'mt-3 pt-2',
                     )}
                   >
-                    <span className="sidebar-label block truncate">{item.section}</span>
+                    <span className="sidebar-label block truncate" title={item.section}>{item.section}</span>
                   </div>
                 )}
                 <NavLink
                   to={item.to}
                   onClick={onCloseMobile}
                   aria-label={item.label}
-                  title={collapsed ? item.label : undefined}
+                  title={item.label}
                   end={item.to === '/'}
                   className={({ isActive }) =>
                     cn(
@@ -228,15 +228,26 @@ export function Sidebar({
               className="group flex w-full cursor-pointer items-center overflow-hidden rounded-lg bg-surface-muted/40 p-2.5 text-left transition-colors hover:bg-surface-muted lg:px-[7px]"
             >
               <div className="sidebar-label min-w-0 flex-1 lg:whitespace-nowrap">
-                <div className="text-xs font-semibold text-fg group-hover:text-primary transition-colors max-lg:wrap-anywhere lg:truncate">
+                <div
+                  className="text-xs font-semibold text-fg group-hover:text-primary transition-colors max-lg:wrap-anywhere lg:truncate"
+                  title={activeContest ? activeContest.name : 'Concurso ativo'}
+                >
                   {activeContest ? activeContest.name : 'Concurso ativo'}
                 </div>
-                <div className="text-[11px] text-fg-subtle max-lg:wrap-anywhere lg:truncate mt-0.5">
+                <div
+                  className="text-[11px] text-fg-subtle max-lg:wrap-anywhere lg:truncate mt-0.5"
+                  title={activeContest ? activeContest.role : 'Analista de Sistemas — Desenvolvimento'}
+                >
                   {activeContest ? activeContest.role : 'Analista de Sistemas — Desenvolvimento'}
                 </div>
-                {!timeGoalsDisabled && <div className="mt-1 text-[11px] text-fg-muted lg:truncate tabular-nums">
-                  {dailyGoal > 0 ? `Meta: ${dailyGoal} min/dia · ` : ''}{weeklyGoal} min/sem
-                </div>}
+                {!timeGoalsDisabled && (
+                  <div
+                    className="mt-1 text-[11px] text-fg-muted lg:truncate tabular-nums"
+                    title={`${dailyGoal > 0 ? `Meta: ${dailyGoal} min/dia · ` : ''}${weeklyGoal} min/sem`}
+                  >
+                    {dailyGoal > 0 ? `Meta: ${dailyGoal} min/dia · ` : ''}{weeklyGoal} min/sem
+                  </div>
+                )}
               </div>
               <div className="flex size-7 items-center justify-center rounded-md bg-surface text-fg-muted group-hover:text-primary transition-colors shrink-0 max-lg:ml-2">
                 <ArrowLeftRight className="size-3.5" aria-hidden="true" />
@@ -247,10 +258,16 @@ export function Sidebar({
 
         {!onSwitchContestScreen && (
           <div className="sidebar-label p-3 text-[11px] text-fg-subtle">
-            <div className="font-semibold text-fg lg:truncate">
+            <div
+              className="font-semibold text-fg lg:truncate"
+              title={activeContest ? activeContest.name : 'Concurso ativo'}
+            >
               {activeContest ? activeContest.name : 'Concurso ativo'}
             </div>
-            <div className="max-lg:wrap-anywhere lg:truncate">
+            <div
+              className="max-lg:wrap-anywhere lg:truncate"
+              title={activeContest ? activeContest.role : 'Analista de Sistemas — Desenvolvimento'}
+            >
               {activeContest ? activeContest.role : 'Analista de Sistemas — Desenvolvimento'}
             </div>
             {!timeGoalsDisabled && <div className="mt-1 text-fg-muted tabular-nums">{dailyGoal > 0 ? `Meta: ${dailyGoal} min/dia · ` : ''}{weeklyGoal} min/sem</div>}
