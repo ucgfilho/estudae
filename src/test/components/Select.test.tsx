@@ -124,6 +124,22 @@ describe('Custom Select Component (UI-UX Pro Max)', () => {
     // Option 3 has the highlighted style and does not get snapped back to Option 1
     expect(option3).toHaveClass('bg-surface-muted');
   });
+
+  it('truncates selected text on a single line and exposes full text via title tooltip', () => {
+    const longLabel = 'Raciocínio Lógico e Quantitativo';
+    render(
+      <Select value="rlq" onChange={vi.fn()}>
+        <option value="rlq">{longLabel}</option>
+      </Select>
+    );
+
+    const trigger = screen.getByRole('combobox');
+    expect(trigger).toHaveAttribute('title', longLabel);
+
+    const textSpan = screen.getByText(longLabel, { selector: 'span' });
+    expect(textSpan).toHaveClass('truncate');
+    expect(textSpan).not.toHaveClass('whitespace-normal');
+  });
 });
 
 describe('Custom Checkbox and Radio Components', () => {

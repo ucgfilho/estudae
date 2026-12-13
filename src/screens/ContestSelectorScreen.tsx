@@ -132,11 +132,11 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
               data-testid="selector-profile-button"
               disabled={initializing}
               onClick={() => setProfileOpen(true)}
-              title="Editar perfil"
+              title={`Editar perfil (${authUser.name})`}
               className="inline-flex control-height items-center gap-2 rounded-lg bg-surface px-2.5 text-xs font-medium text-fg transition cursor-pointer"
             >
               <Avatar name={authUser.name || authUser.email} src={authUser.avatarUrl} size="sm" />
-              <span className="hidden sm:inline-block max-w-36 wrap-anywhere font-semibold text-fg">
+              <span className="hidden sm:inline-block max-w-36 truncate font-semibold text-fg">
                 {authUser.name}
               </span>
               <Pencil className="size-3 text-fg-subtle shrink-0" />

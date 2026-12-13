@@ -284,6 +284,7 @@ export function DisciplinesScreen() {
                 key={d.id}
                 type="button"
                 aria-pressed={isSelected}
+                title={d.name}
                 onClick={() => setSelectedDisciplineId(d.id)}
                 className={cn(
                   'flex w-max max-w-[180px] shrink-0 items-center gap-2 rounded-lg px-3 py-2 max-lg:min-h-11 text-xs font-medium transition-all',
@@ -293,7 +294,7 @@ export function DisciplinesScreen() {
                 )}
               >
                 <DisciplineDot color={d.color} className="size-2" />
-                <span className="wrap-anywhere">{d.name}</span>
+                <span className="min-w-0 truncate">{d.name}</span>
               </button>
             );
           })}
