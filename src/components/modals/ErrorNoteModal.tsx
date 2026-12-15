@@ -17,6 +17,7 @@ import {
   type ErrorStatus,
 } from '../../db/types';
 import { formatDate, todayKey } from '../../lib/dates';
+import { buildDisciplineTopicOptions } from '../../domain/questions';
 import { errorMessage } from '../../lib/utils';
 import { DateInput } from '../ui/DateInput';
 import { FlashcardModal } from './FlashcardModal';
@@ -169,8 +170,9 @@ export function ErrorNoteModal({
     setError(null);
   }, [open, formKey, effectiveNote, defaultDate, defaultDisciplineId, defaultTopicId, disciplines, mockExam?.id]);
 
-  const filteredTopics = topics.filter(
-    (t) => t.disciplineId === disciplineId && t.active && !t.parentTopicId
+  const topicOptions = useMemo(
+    () => buildDisciplineTopicOptions(topics, disciplineId),
+    [topics, disciplineId],
   );
 
   const selectedExam = useMemo(
@@ -302,12 +304,12 @@ export function ErrorNoteModal({
               searchPlaceholder="Pesquisar tópico…"
               value={topicId}
               onChange={(e) => setTopicId(e.target.value)}
-              disabled={!disciplineId || filteredTopics.length === 0}
+              disabled={!disciplineId || topicOptions.length === 0}
             >
               <option value="">Geral / Sem tópico</option>
-              {filteredTopics.map((t) => (
+              {topicOptions.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.title}
+                  {t.label}
                 </option>
               ))}
             </Select>

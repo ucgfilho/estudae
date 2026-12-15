@@ -286,4 +286,49 @@ describe('ErrorNoteModal - Dropdown de simulados', () => {
       expect(updated?.flashcards?.[0].statement).toBe('Enunciado editado');
     });
   });
+
+  it('exhibe subtópicos no seletor de tópicos e permite selecioná-los', async () => {
+    const now = new Date().toISOString();
+    const disciplines = await db.disciplines.toArray();
+    const disciplineId = disciplines[0].id;
+
+    await db.topics.bulkPut([
+      {
+        id: 'parent-topic-err',
+        disciplineId,
+        title: 'Tópico Pai Erro',
+        parentTopicId: null,
+        status: 'em-andamento',
+        notes: '',
+        order: 999,
+        active: true,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: 'subtopic-err',
+        disciplineId,
+        title: 'Subtópico Erro',
+        parentTopicId: 'parent-topic-err',
+        status: 'nao-iniciado',
+        notes: '',
+        order: 0,
+        active: true,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ]);
+
+    render(<ErrorNoteModal open={true} onClose={() => {}} defaultDisciplineId={disciplineId} />);
+
+    const topicSelect = await screen.findByLabelText(/Tópico/i);
+    await userEvent.click(topicSelect);
+
+    expect(screen.getByRole('option', { name: 'Tópico Pai Erro' })).toBeInTheDocument();
+    const subtopicOption = screen.getByRole('option', { name: '↳ Subtópico Erro' });
+    expect(subtopicOption).toBeInTheDocument();
+
+    await userEvent.click(subtopicOption);
+    expect(topicSelect).toHaveTextContent('↳ Subtópico Erro');
+  });
 });
