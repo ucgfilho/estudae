@@ -15,8 +15,9 @@ const toneClasses: Record<Tone, string> = {
 };
 
 export function Badge({ tone = 'neutral', icon, children, className }: { tone?: Tone; icon?: ReactNode; children: ReactNode; className?: string }) {
+  const hasCustomDisplay = Boolean(className && /\b(hidden|flex|inline-flex|block|inline-block|grid|inline-grid)\b/.test(className));
   return (
-    <span className={cn('inline-flex min-w-0 max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium leading-5 wrap-anywhere', toneClasses[tone], className)}>
+    <span className={cn(!hasCustomDisplay && 'inline-flex', 'min-w-0 max-w-full items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium leading-5 wrap-break-word', toneClasses[tone], className)}>
       {icon}
       {children}
     </span>
@@ -237,8 +238,8 @@ export function Alert({
 
 export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
   return (
-    <header className="flex flex-wrap items-start justify-between gap-4">
-      <div className="min-w-0 flex-1 basis-72 space-y-2">
+    <header className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
+      <div className="min-w-0 flex-1 basis-72 space-y-1.5 sm:space-y-2">
         <h1 className="text-2xl sm:text-[1.75rem] font-bold tracking-tight text-fg leading-tight">{title}</h1>
         {description && <p className="max-w-prose text-sm text-fg-muted leading-relaxed">{description}</p>}
       </div>
@@ -290,8 +291,16 @@ interface SegmentedOption<T extends string> {
 
 /** Grupo de opções exclusivas (botões com aria-pressed). */
 export function Segmented<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: SegmentedOption<T>[]; label: string }) {
+  const useCompactGrid = options.length >= 4;
   return (
-    <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap gap-1 rounded-xl bg-surface-muted p-1 max-sm:w-full">
+    <div
+      role="group"
+      aria-label={label}
+      className={cn(
+        'inline-flex max-w-full flex-wrap gap-1 rounded-xl bg-surface-muted p-1 max-sm:w-full',
+        useCompactGrid && 'max-[28rem]:grid max-[28rem]:grid-cols-2',
+      )}
+    >
       {options.map((o) => (
         <button
           key={o.value}
@@ -299,8 +308,8 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'min-h-8 max-lg:min-h-11 max-sm:min-w-0 max-sm:flex-1 max-sm:whitespace-normal rounded-lg px-3 whitespace-nowrap text-sm font-medium transition-colors',
-            value === o.value ? 'bg-surface text-fg shadow-sm' : 'text-fg-muted hover:text-fg',
+            'min-h-8 max-lg:min-h-11 max-sm:min-w-0 max-sm:flex-1 max-sm:whitespace-normal rounded-lg px-3 py-1.5 whitespace-nowrap text-sm font-medium leading-tight transition-colors',
+            value === o.value ? 'bg-surface text-fg shadow-sm font-semibold' : 'text-fg-muted hover:text-fg',
           )}
         >
           {o.label}

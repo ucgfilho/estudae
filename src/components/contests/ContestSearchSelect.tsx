@@ -127,23 +127,23 @@ export function ContestSearchSelect({
             <div className="min-w-0">
               {selectedTemplate ? (
                 <>
-                  <div className="font-semibold text-fg truncate text-xs sm:text-sm" title={selectedTemplate.name}>
+                  <div className="font-semibold text-fg line-clamp-2 sm:truncate text-xs sm:text-sm" title={selectedTemplate.name}>
                     {selectedTemplate.name}
                   </div>
-                  <div className="text-[11px] text-fg-muted truncate" title={`${selectedTemplate.role} · Banca ${selectedTemplate.banca}`}>
+                  <div className="text-[11px] text-fg-muted line-clamp-1" title={`${selectedTemplate.role} · Banca ${selectedTemplate.banca}`}>
                     {selectedTemplate.role} · Banca {selectedTemplate.banca}
                   </div>
                 </>
               ) : (
                 <>
-                  <div className="font-medium text-fg truncate text-xs sm:text-sm" title="Selecione ou pesquise o seu concurso...">
+                  <div className="font-medium text-fg line-clamp-1 text-xs sm:text-sm" title="Selecione ou pesquise o seu concurso...">
                     Selecione ou pesquise o seu concurso...
                   </div>
                   <div
-                    className="text-[11px] text-fg-subtle truncate"
+                    className="text-[11px] text-fg-subtle line-clamp-1"
                     title="Bancários, TI, Policiais, Fiscais, Tribunais, Administrativos ou Personalizado"
                   >
-                    Bancários, TI, Policiais, Fiscais, Tribunais, Administrativos ou Personalizado
+                    Bancários, TI, Policiais, Fiscais, Tribunais ou Personalizado
                   </div>
                 </>
               )}
@@ -176,9 +176,9 @@ export function ContestSearchSelect({
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Pesquisar concurso, órgão, cargo ou banca (ex: BB, PF, Receita, BNB)..."
+                  placeholder="Pesquisar concurso, cargo ou banca..."
                   data-testid="contest-search-input"
-                  className="input-base h-9 max-lg:h-11 pl-9 pr-9 text-xs"
+                  className="input-base control-height pl-9 pr-11 text-sm"
                 />
                 {query && (
                   <button
@@ -209,7 +209,7 @@ export function ContestSearchSelect({
                       }
                       setOpen(false);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 max-lg:py-2.5 max-lg:min-h-10 text-xs font-medium text-primary-fg hover:bg-primary-hover"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 max-lg:py-2.5 max-lg:min-h-11 text-xs font-medium text-primary-fg hover:bg-primary-hover"
                   >
                     <Sparkles className="size-3.5" />
                     Usar &ldquo;{query.trim()}&rdquo; como Concurso Personalizado
@@ -268,9 +268,9 @@ export function ContestSearchSelect({
       </div>
 
       {value === 'custom' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 animate-fade-in">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 animate-fade-in">
           <div>
-            <label className="block text-[11px] font-medium text-fg mb-1">
+            <label className="block text-xs font-medium text-fg mb-1.5">
               Nome do Concurso / Órgão <span className="text-danger">*</span>
             </label>
             <input
@@ -278,11 +278,11 @@ export function ContestSearchSelect({
               value={customName}
               onChange={(e) => onCustomNameChange?.(e.target.value)}
               placeholder="Ex: Petrobras, Sefaz-CE, MP-SP..."
-              className="field-feedback w-full h-9 max-lg:h-11 rounded-lg px-3 text-xs text-fg"
+              className="input-base control-height text-sm"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-medium text-fg mb-1">
+            <label className="block text-xs font-medium text-fg mb-1.5">
               Cargo / Área Pretendida
             </label>
             <input
@@ -290,7 +290,7 @@ export function ContestSearchSelect({
               value={customRole}
               onChange={(e) => onCustomRoleChange?.(e.target.value)}
               placeholder="Ex: Analista de Sistemas, Auditor..."
-              className="field-feedback w-full h-9 max-lg:h-11 rounded-lg px-3 text-xs text-fg"
+              className="input-base control-height text-sm"
             />
           </div>
         </div>

@@ -2,6 +2,7 @@
   --auth-gold: #ffca82;
   --auth-motion: 280ms var(--ease-emphasized);
   min-height: 100svh;
+  min-height: 100dvh;
   background: #f8f7f4;
 }
 
@@ -28,7 +29,7 @@
 .auth-hero-content {
   width: min(100%, 50rem);
   margin-inline: auto;
-  padding: 1.5rem clamp(1.5rem, 4.5vw, 5rem) 1.875rem;
+  padding: max(1.5rem, env(safe-area-inset-top)) clamp(1.25rem, 4.5vw, 5rem) 1.875rem;
 }
 
 .auth-brand {
@@ -148,12 +149,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 0.375rem;
   min-height: 2.75rem;
-  padding: 0.375rem 0.25rem;
+  padding: 0.5rem 0.375rem;
   border-radius: 0.625rem;
   color: var(--fg-muted);
   font-size: 0.8125rem;
+  line-height: 1.2;
   font-weight: 700;
 }
 
@@ -312,7 +314,7 @@
   transition-delay: 0ms;
 }
 
-@container (min-width: 23rem) {
+@container (min-width: 28rem) {
   .auth-password-row[data-presence='mounted'] {
     grid-template-columns: minmax(0, 1fr) minmax(0, 0fr);
     column-gap: 0;

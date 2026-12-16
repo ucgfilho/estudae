@@ -94,30 +94,59 @@ export function ExamResult({ exam, disciplines, accuracyGoal }: ExamResultProps)
         </div>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <figure className="h-64" aria-label="Gráfico de acertos, erros e questões em branco">
+          <figure className="h-64 min-w-0" aria-label="Gráfico de acertos, erros e questões em branco">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={pieData} dataKey="value" nameKey="name" innerRadius={45} outerRadius={72} paddingAngle={2} label={({ name, value }) => `${name}: ${value}`}>
+                <Pie
+                  data={pieData}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="46%"
+                  innerRadius={44}
+                  outerRadius={72}
+                  paddingAngle={2}
+                  animationDuration={250}
+                >
                   {pieData.map((d) => (
                     <Cell key={d.name} fill={d.color} />
                   ))}
                 </Pie>
                 <Tooltip />
-                <Legend />
+                <Legend
+                  formatter={(value) => {
+                    const item = pieData.find((d) => d.name === String(value));
+                    return item ? `${value}: ${item.value}` : String(value);
+                  }}
+                />
               </PieChart>
             </ResponsiveContainer>
           </figure>
-          <figure className="h-64" aria-label={groups.length > 0 ? 'Desempenho por disciplina' : 'Desempenho por trecho da prova'}>
+          <figure
+            className="min-w-0"
+            style={{ height: Math.max(256, barData.length * 42 + 64) }}
+            aria-label={groups.length > 0 ? 'Desempenho por disciplina' : 'Desempenho por trecho da prova'}
+          >
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={barData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                <YAxis allowDecimals={false} width={36} tick={{ fontSize: 11 }} />
+              <BarChart data={barData} layout="vertical" margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  width={116}
+                  interval={0}
+                  tick={{ fontSize: 11 }}
+                  tickFormatter={(value: unknown) => {
+                    const text = String(value);
+                    return text.length > 19 ? `${text.slice(0, 18)}…` : text;
+                  }}
+                />
                 <Tooltip />
                 <Legend />
-                <Bar dataKey="Acertos" stackId="a" fill={COLORS.correct} />
-                <Bar dataKey="Erros" stackId="a" fill={COLORS.wrong} />
-                <Bar dataKey="Em branco" stackId="a" fill={COLORS.blank} />
+                <Bar dataKey="Acertos" stackId="a" fill={COLORS.correct} animationDuration={250} />
+                <Bar dataKey="Erros" stackId="a" fill={COLORS.wrong} animationDuration={250} />
+                <Bar dataKey="Em branco" stackId="a" fill={COLORS.blank} radius={[0, 4, 4, 0]} animationDuration={250} />
               </BarChart>
             </ResponsiveContainer>
           </figure>
@@ -131,13 +160,13 @@ export function ExamResult({ exam, disciplines, accuracyGoal }: ExamResultProps)
             <span className="inline-flex items-center gap-1"><Minus className="size-3.5" aria-hidden /> Em branco</span>
             <span className="inline-flex items-center gap-1"><CircleMinus className="size-3.5" aria-hidden /> Anulada</span>
           </p>
-          <ul className="flex flex-wrap gap-1.5">
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] gap-1.5">
             {results.map((r) => (
               <li
                 key={r.number}
                 title={`Questão ${r.number}: gabarito ${fmtAnswer(r.correctAnswer)}, marcada ${r.marked ? fmtAnswer(r.marked) : 'em branco'}`}
                 className={cn(
-                  'flex h-11 min-w-14 flex-col items-center justify-center rounded-md px-1.5 text-[11px] leading-tight tabular-nums',
+                  'flex h-11 w-full flex-col items-center justify-center rounded-md px-1.5 text-[11px] leading-tight tabular-nums',
                   r.outcome === 'correct' && 'bg-success/10 text-success',
                   r.outcome === 'wrong' && 'bg-danger/10 text-danger',
                   r.outcome === 'blank' && 'bg-surface-muted text-fg-muted',

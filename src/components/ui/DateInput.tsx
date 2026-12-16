@@ -46,7 +46,7 @@ export function DateInput({ className, disabled, min, max, value, onChange, onBl
   const popRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState(() => startOfMonth(todayKey()));
-  const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number }>({ left: 0 });
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number; width: number }>({ left: 0, width: 280 });
   const presence = usePresence(open, 120);
 
   const [text, setText] = useState(() => toDisplay(value ?? ''));
@@ -65,12 +65,15 @@ export function DateInput({ className, disabled, min, max, value, onChange, onBl
   const place = useCallback(() => {
     const rect = wrapRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const width = 280;
-    const up = window.innerHeight - rect.bottom < 330 && rect.top > window.innerHeight - rect.bottom;
+    const isMobileOrTablet = window.innerWidth < 1024;
+    const width = Math.min(window.innerWidth - 16, isMobileOrTablet ? 336 : 292);
+    const estHeight = isMobileOrTablet ? 404 : 330;
+    const up = window.innerHeight - rect.bottom < estHeight && rect.top > window.innerHeight - rect.bottom;
     setPos({
       top: up ? undefined : rect.bottom + 4,
       bottom: up ? window.innerHeight - rect.top + 4 : undefined,
       left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
+      width,
     });
   }, []);
 
@@ -167,9 +170,9 @@ export function DateInput({ className, disabled, min, max, value, onChange, onBl
             role="dialog"
             aria-label="Calendário"
             data-state={presence.state}
-            style={{ position: 'fixed', top: pos.top, bottom: pos.bottom, left: pos.left, width: 280 }}
+            style={{ position: 'fixed', top: pos.top, bottom: pos.bottom, left: pos.left, width: pos.width }}
             className={cn(
-              'z-[60] rounded-xl bg-surface p-3 text-fg shadow-xl shadow-black/30',
+              'z-[60] max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain rounded-xl bg-surface p-3 max-lg:p-2.5 text-fg shadow-xl shadow-black/30 ring-1 ring-border in-data-[theme=dark]:ring-border-strong/50',
               presence.state === 'open' ? 'animate-popover-in' : 'animate-popover-out pointer-events-none',
             )}
           >
@@ -178,7 +181,7 @@ export function DateInput({ className, disabled, min, max, value, onChange, onBl
                 type="button"
                 aria-label="Mês anterior"
                 onClick={() => setView((v) => addMonths(v, -1))}
-                className="rounded p-1.5 max-lg:p-2.5 text-fg-muted hover:bg-surface-muted"
+                className="inline-flex size-8 max-lg:size-11 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-muted"
               >
                 <ChevronLeft className="size-4" />
               </button>
@@ -187,7 +190,7 @@ export function DateInput({ className, disabled, min, max, value, onChange, onBl
                 type="button"
                 aria-label="Próximo mês"
                 onClick={() => setView((v) => addMonths(v, 1))}
-                className="rounded p-1.5 max-lg:p-2.5 text-fg-muted hover:bg-surface-muted"
+                className="inline-flex size-8 max-lg:size-11 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-muted"
               >
                 <ChevronRight className="size-4" />
               </button>
@@ -209,7 +212,7 @@ export function DateInput({ className, disabled, min, max, value, onChange, onBl
                     aria-label={k}
                     aria-pressed={isSel}
                     className={cn(
-                      'h-8 max-lg:h-9 max-lg:text-sm rounded-md text-xs transition-colors disabled:opacity-30',
+                      'h-8 max-lg:h-11 max-lg:text-sm rounded-md text-xs transition-colors disabled:opacity-30',
                       isSel
                         ? 'bg-brand font-semibold text-primary-fg'
                         : isSameMonth(k, view)
@@ -223,11 +226,11 @@ export function DateInput({ className, disabled, min, max, value, onChange, onBl
                 );
               })}
             </div>
-            <div className="mt-2 flex justify-between pt-2 text-xs">
-              <button type="button" onClick={() => pick(today)} className="font-medium text-primary hover:underline max-lg:px-2 max-lg:py-2 max-lg:text-sm">
+            <div className="mt-2 flex items-center justify-between pt-1 text-xs">
+              <button type="button" onClick={() => pick(today)} className="inline-flex items-center rounded-lg font-medium text-primary hover:underline max-lg:min-h-11 max-lg:px-3 max-lg:text-sm">
                 Hoje
               </button>
-              <button type="button" onClick={() => setOpen(false)} className="text-fg-muted hover:underline max-lg:px-2 max-lg:py-2 max-lg:text-sm">
+              <button type="button" onClick={() => setOpen(false)} className="inline-flex items-center rounded-lg text-fg-muted hover:underline max-lg:min-h-11 max-lg:px-3 max-lg:text-sm">
                 Fechar
               </button>
             </div>

@@ -166,7 +166,7 @@ export function CelebrationLayer() {
         onFocus={() => setHovered(true)}
         onBlur={() => setHovered(false)}
         className={cn(
-          'fixed inset-x-4 bottom-4 z-50 rounded-xl p-4 shadow-lg sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-96',
+          'fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 rounded-xl p-4 shadow-lg sm:inset-x-auto sm:right-6 lg:bottom-6 sm:w-96',
           enabled && 'animate-celebrate-in',
           isBig ? 'bg-success-soft' : isInfo ? 'bg-info-soft' : 'bg-primary-soft',
         )}

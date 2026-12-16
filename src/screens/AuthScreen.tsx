@@ -343,7 +343,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                     inert={!isRegister || undefined}
                   >
                     <div className="auth-confirm-inner">
-                      <div className="auth-confirm-item pt-4 @min-[23rem]:pt-0">
+                      <div className="auth-confirm-item pt-4 @min-[28rem]:pt-0">
                         <Field label="Confirmar senha" required={isRegister}>
                           <InputWithIcon
                             type="password"

@@ -111,12 +111,12 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
       <div className="contest-selector-glow contest-selector-glow-primary" aria-hidden="true" />
       <div className="contest-selector-glow contest-selector-glow-secondary" aria-hidden="true" />
       {/* Topo com Logo estudaê e botão Sair */}
-      <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 sm:px-8 sm:py-6">
-        <div className="flex min-w-0 items-center gap-3 max-sm:gap-2">
-          <BnbLogo className="size-10 shrink-0 rounded-xl shadow-md" />
-          <div>
-            <div className="text-lg sm:text-xl font-bold tracking-tight text-fg flex items-center gap-1.5">
-              <span>estudaê</span>
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 sm:px-8 sm:py-6">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+          <BnbLogo className="size-9 sm:size-10 shrink-0 rounded-xl shadow-md" />
+          <div className="min-w-0">
+            <div className="text-base sm:text-xl font-bold tracking-tight text-fg whitespace-nowrap">
+              estudaê
             </div>
             <div className="text-[11px] text-fg-muted max-sm:hidden">
               Seus concursos e ciclos de estudo
@@ -124,7 +124,7 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
           </div>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           <ThemeToggle />
           {authUser && (
             <button
@@ -133,13 +133,14 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
               disabled={initializing}
               onClick={() => setProfileOpen(true)}
               title={`Editar perfil (${authUser.name})`}
-              className="inline-flex control-height items-center gap-2 rounded-lg bg-surface px-2.5 text-xs font-medium text-fg transition cursor-pointer"
+              aria-label={`Editar perfil (${authUser.name})`}
+              className="inline-flex control-height min-w-11 items-center justify-center gap-2 rounded-lg bg-surface px-2 sm:px-2.5 text-xs font-medium text-fg transition cursor-pointer"
             >
               <Avatar name={authUser.name || authUser.email} src={authUser.avatarUrl} size="sm" />
               <span className="hidden sm:inline-block max-w-36 truncate font-semibold text-fg">
                 {authUser.name}
               </span>
-              <Pencil className="size-3 text-fg-subtle shrink-0" />
+              <Pencil className="hidden min-[380px]:block size-3 text-fg-subtle shrink-0" />
             </button>
           )}
           <button
@@ -147,9 +148,9 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
             onClick={() => {
               void logoutUser().catch(() => toast.error('Não foi possível encerrar a sessão. Tente novamente.'));
             }}
-            className="inline-flex control-height items-center gap-1.5 rounded-lg bg-surface px-3 text-xs font-medium text-fg-muted hover:text-danger transition cursor-pointer"
+            className="inline-flex control-height min-w-11 items-center justify-center gap-1.5 rounded-lg bg-surface px-2.5 sm:px-3 text-xs font-medium text-fg-muted hover:text-danger transition cursor-pointer"
           >
-            <LogOut className="size-3.5" />
+            <LogOut className="size-3.5 shrink-0" />
             <span>Sair</span>
           </button>
         </div>
@@ -202,7 +203,8 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
                     type="button"
                     onClick={(e) => handleDelete(e, contest)}
                     title="Excluir concurso"
-                    className="absolute top-2.5 right-2.5 size-7 max-lg:size-9 rounded-full bg-danger/10 text-danger hover:bg-danger hover:text-status-fg flex items-center justify-center transition"
+                    aria-label={`Excluir concurso ${contest.name}`}
+                    className="absolute top-2 right-2 size-8 max-lg:size-11 rounded-full bg-danger/10 text-danger hover:bg-danger hover:text-status-fg flex items-center justify-center transition"
                   >
                     <Trash2 className="size-3.5 max-lg:size-4" />
                   </button>
@@ -286,7 +288,7 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
         )}
       </main>
 
-      <footer className="relative z-10 py-4 text-center text-[11px] text-fg-subtle">
+      <footer className="relative z-10 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-[11px] leading-relaxed text-fg-subtle">
         estudaê · Ciclos contínuos de estudos a partir do seu edital verticalizado
       </footer>
 

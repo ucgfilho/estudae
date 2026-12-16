@@ -112,7 +112,7 @@ export function ExamSetup({ disciplines, onCreated }: ExamSetupProps) {
 
         <Disclosure
           className="rounded-lg bg-surface-muted px-3 py-2"
-          summaryClassName="flex items-center justify-between gap-2 text-sm font-medium text-fg-muted max-lg:py-1.5"
+          summaryClassName="flex max-lg:min-h-11 items-center justify-between gap-2 text-sm font-medium text-fg-muted max-lg:py-1.5"
           summary={
             <>
               <span>Prefere colar ou corrigir o gabarito em texto?</span>
@@ -156,8 +156,8 @@ export function ExamSetup({ disciplines, onCreated }: ExamSetupProps) {
           </div>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Nome do simulado" required>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Field label="Nome do simulado" required className="sm:col-span-2 lg:col-span-1">
             <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Simulado BNB 01" />
           </Field>
           <Field label="Data do simulado" hint="Adiciona 3h no seu calendário" required>
@@ -175,7 +175,7 @@ export function ExamSetup({ disciplines, onCreated }: ExamSetupProps) {
         {keyOk && parsed && (
           <Disclosure
             className="rounded-lg bg-surface-muted px-3 py-2"
-            summaryClassName="flex items-center justify-between gap-2 text-sm font-medium text-fg-muted max-lg:py-1.5"
+            summaryClassName="flex max-lg:min-h-11 items-center justify-between gap-2 text-sm font-medium text-fg-muted max-lg:py-1.5"
             summary={
               <>
                 <span>Opcional: informar as disciplinas por faixa de questões</span>

@@ -177,7 +177,8 @@ export function Select({
     const openUp = spaceBelow < 220 && spaceAbove > spaceBelow;
 
     let left = rect.left;
-    const width = Math.max(rect.width, 160);
+    const minWidth = viewportWidth < 1024 ? Math.min(viewportWidth - 16, 220) : 160;
+    const width = Math.min(viewportWidth - 16, Math.max(rect.width, minWidth));
     if (left + width > viewportWidth - 8) {
       left = Math.max(8, viewportWidth - 8 - width);
     }

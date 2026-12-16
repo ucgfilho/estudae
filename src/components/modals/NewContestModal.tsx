@@ -2,6 +2,8 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { Dialog } from '../ui/Dialog';
 import { Button } from '../ui/Button';
 import { Alert } from '../ui/Display';
+import { Field, Input } from '../ui/Form';
+import { DateInput } from '../ui/DateInput';
 import { EditalUploadBox } from '../contests/EditalUploadBox';
 import { createAndActivateContest, type UserContestProfile } from '../../services/contests';
 import { errorMessage } from '../../lib/utils';
@@ -96,24 +98,27 @@ export function NewContestModal({ open, onClose, onCreated }: NewContestModalPro
 
         {step === 1 && (
           <div className="space-y-4">
-            <label className="block space-y-1 text-sm font-medium">
-              <span>Nome do concurso</span>
-              <input
+            <Field label="Nome do concurso" required>
+              <Input
                 value={customName}
                 onChange={(event) => setCustomName(event.target.value)}
-                className="input-base"
-                required
+                placeholder="Ex.: Receita Federal, Sefaz, Petrobras..."
               />
-            </label>
+            </Field>
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block space-y-1 text-sm font-medium">
-                <span>Cargo (opcional)</span>
-                <input value={customRole} onChange={(event) => setCustomRole(event.target.value)} className="input-base" />
-              </label>
-              <label className="block space-y-1 text-sm font-medium">
-                <span>Data prevista da prova (opcional)</span>
-                <input type="date" value={examDate} onChange={(event) => setExamDate(event.target.value)} className="input-base" />
-              </label>
+              <Field label="Cargo (opcional)">
+                <Input
+                  value={customRole}
+                  onChange={(event) => setCustomRole(event.target.value)}
+                  placeholder="Ex.: Analista de Sistemas"
+                />
+              </Field>
+              <Field label="Data prevista da prova (opcional)">
+                <DateInput
+                  value={examDate}
+                  onChange={(event) => setExamDate(event.target.value)}
+                />
+              </Field>
             </div>
           </div>
         )}

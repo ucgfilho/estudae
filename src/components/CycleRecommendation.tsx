@@ -146,7 +146,7 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
   }
   return <div className="@container space-y-5">
     {due > 0 && <Alert tone="warning" title="Reserve um momento para revisar">
-      <Link to="/revisoes" className="underline">{due === 1 ? '1 revisão para fazer' : `${due} revisões para fazer`}</Link>. Depois, continue seu ciclo daqui.
+      <Link to="/revisoes" className="font-medium underline">{due === 1 ? '1 revisão para fazer' : `${due} revisões para fazer`}</Link>. Depois, continue seu ciclo daqui.
     </Alert>}
     {error && <Alert tone="danger" title="Não foi possível iniciar">{error}</Alert>}
     {!next ? <Card title={technical + general > 0 ? 'Nenhum tópico pendente no ciclo' : 'Seu ciclo começa com uma disciplina'}>
@@ -185,8 +185,8 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
                 <legend className="text-sm font-medium text-fg">Tempo de estudo</legend>
                 <p className="mt-1 text-xs text-fg-muted">Escolha quanto tempo você tem agora.</p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  {[25, 45, 60].map(value => <button type="button" key={value} aria-pressed={Number(minutes || next.minutes) === value} onClick={() => setMinutes(String(value))} className={`control-height rounded-lg px-3 text-sm font-medium transition-colors ${Number(minutes || next.minutes) === value ? 'bg-primary-soft text-primary' : 'bg-field text-fg-muted hover:bg-surface-muted'}`}>{value} min</button>)}
-                  <div className="flex items-center gap-2"><Input aria-label="Duração personalizada em minutos" type="number" min={1} max={720} className="w-24" value={minutes} placeholder={String(next.minutes)} onChange={e => setMinutes(e.target.value)} /><span className="text-xs text-fg-muted">min</span></div>
+                  {[25, 45, 60].map(value => <button type="button" key={value} aria-pressed={Number(minutes || next.minutes) === value} onClick={() => setMinutes(String(value))} className={`control-height max-sm:flex-1 rounded-lg px-2.5 sm:px-3 text-sm font-medium transition-colors ${Number(minutes || next.minutes) === value ? 'bg-primary-soft text-primary' : 'bg-field text-fg-muted hover:bg-surface-muted'}`}>{value} min</button>)}
+                  <div className="flex max-sm:w-full items-center gap-2"><Input aria-label="Duração personalizada em minutos" type="number" min={1} max={720} className="w-24 max-sm:flex-1" value={minutes} placeholder={String(next.minutes)} onChange={e => setMinutes(e.target.value)} /><span className="text-xs text-fg-muted">min</span></div>
                 </div>
               </fieldset>
             )}
@@ -245,7 +245,7 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
           tabIndex={0}
           className={expanded
             ? 'grid gap-4 sm:grid-cols-2 xl:grid-cols-4'
-            : 'grid grid-flow-col auto-cols-[minmax(13rem,1fr)] gap-4 overflow-x-auto overscroll-x-contain snap-x snap-proximity rounded-lg pb-3'}
+            : 'grid grid-flow-col auto-cols-[minmax(min(14.5rem,calc(100%-2rem)),1fr)] gap-4 overflow-x-auto overscroll-x-contain snap-x snap-proximity rounded-lg pb-3'}
         >
           {entries.map((entry, idx) => {
             const entryKey = entry.kind === 'manual' ? `manual-${entry.session.id}` : `cycle-${entry.activity.position}`;
@@ -304,7 +304,7 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
         </ol>}
       </div>
       <Button
-        className="mt-5"
+        className="mt-5 max-sm:w-full"
         variant="subtle"
         aria-controls="cycle-queue"
         aria-expanded={expanded}

@@ -60,33 +60,35 @@ export function Dialog({ open, onClose, title, description, children, footer, si
         'max-h-[calc(100dvh-2rem)]',
         sizes[size],
         // Smartphones: folha inferior (bottom sheet) ocupando toda a largura.
-        'max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:max-h-[92dvh]',
+        'max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-t-2xl max-sm:rounded-b-none max-sm:max-h-[92dvh] [@media(max-height:480px)]:max-h-[96dvh]',
       )}
     >
       {render && (
-        <div className="flex max-h-[calc(100dvh-2rem)] max-sm:max-h-[92dvh] flex-col">
-          <span aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong sm:hidden" />
-          <div className="flex shrink-0 items-start justify-between gap-3 rounded-t-xl border-b border-border in-data-[theme=dark]:border-b-0 bg-surface-header px-(--panel-padding) py-3 max-sm:pt-2">
-            <div className="min-w-0 self-center wrap-anywhere">
-              <h2 id={titleId} className="section-title">
-                {title}
-              </h2>
-              {description && (
-                <div id={descId} className="mt-1 text-sm leading-relaxed text-fg-muted">
-                  {description}
-                </div>
-              )}
+        <div className="flex max-h-[calc(100dvh-2rem)] max-sm:max-h-[92dvh] [@media(max-height:480px)]:max-h-[96dvh] flex-col">
+          <div className="shrink-0 rounded-t-xl max-sm:rounded-t-2xl border-b border-border in-data-[theme=dark]:border-b-0 bg-surface-header px-(--panel-padding) py-3 max-sm:pt-2 [@media(max-height:480px)]:py-2">
+            <span aria-hidden className="mx-auto mb-2 block h-1 w-10 rounded-full bg-border-strong sm:hidden" />
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 self-center wrap-break-word">
+                <h2 id={titleId} className="section-title">
+                  {title}
+                </h2>
+                {description && (
+                  <div id={descId} className="mt-1 text-sm leading-relaxed text-fg-muted">
+                    {description}
+                  </div>
+                )}
+              </div>
+              <IconButton
+                label="Fechar"
+                icon={<X className="size-4" />}
+                onClick={onClose}
+                size="sm"
+              />
             </div>
-            <IconButton
-              label="Fechar"
-              icon={<X className="size-4" />}
-              onClick={onClose}
-              size="sm"
-            />
           </div>
           <div className={cn('panel-padding min-h-0 overflow-y-auto overscroll-contain', !footer && 'max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]')}>{children}</div>
           {footer && (
-            <div className="flex shrink-0 flex-wrap justify-end gap-2 rounded-b-xl border-t border-border in-data-[theme=dark]:border-t-0 bg-surface-header px-(--panel-padding) py-4 max-sm:rounded-b-none max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))] max-sm:[&>*]:flex-auto">
+            <div className="flex shrink-0 flex-wrap justify-end gap-2 rounded-b-xl border-t border-border in-data-[theme=dark]:border-t-0 bg-surface-header px-(--panel-padding) py-3.5 max-sm:rounded-b-none max-sm:pb-[calc(0.875rem+env(safe-area-inset-bottom))] [@media(max-height:480px)]:py-2 max-sm:[&>*]:flex-auto">
               {footer}
             </div>
           )}

@@ -356,6 +356,7 @@ export function SettingsScreen() {
             <Button
               variant="secondary"
               size="sm"
+              className="max-sm:w-full"
               icon={<Download className="size-4" />}
               onClick={handleExportBackup}
             >
@@ -370,7 +371,7 @@ export function SettingsScreen() {
                 Importa um arquivo JSON previamente salvo. Os dados serão validados antes de qualquer sobrescrita.
               </p>
             </div>
-            <div>
+            <div className="max-sm:w-full">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -381,6 +382,7 @@ export function SettingsScreen() {
               <Button
                 variant="secondary"
                 size="sm"
+                className="max-sm:w-full"
                 icon={<Upload className="size-4" />}
                 onClick={() => fileInputRef.current?.click()}
               >
@@ -391,7 +393,7 @@ export function SettingsScreen() {
 
           <Disclosure
             className="rounded-lg bg-danger-soft/5 p-4"
-            summaryClassName="text-xs font-semibold text-danger flex items-center justify-between gap-2"
+            summaryClassName="min-h-11 text-xs font-semibold text-danger flex items-center justify-between gap-2"
             summary={
               <>
                 <span>Excluir dados ou conta</span>
@@ -416,7 +418,7 @@ export function SettingsScreen() {
                   size="sm"
                   icon={<RotateCcw className="size-4 text-danger" />}
                   onClick={() => setResetConfirmOpen(true)}
-                  className="text-danger hover:bg-danger-soft/30"
+                  className="max-sm:w-full text-danger hover:bg-danger-soft/30"
                 >
                   Reiniciar plataforma
                 </Button>
@@ -436,7 +438,7 @@ export function SettingsScreen() {
                   size="sm"
                   icon={<Trash2 className="size-4 text-danger" />}
                   onClick={() => setDeleteAccountConfirmOpen(true)}
-                  className="text-danger hover:bg-danger-soft/30"
+                  className="max-sm:w-full text-danger hover:bg-danger-soft/30"
                 >
                   Excluir conta e dados
                 </Button>

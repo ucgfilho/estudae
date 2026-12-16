@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Coffee, Minimize2, Pause, Play, Square } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { DisciplineDot } from '../ui/Display';
@@ -61,24 +62,24 @@ export function FocusMode({ timer, elapsed, disciplineName, disciplineColor, top
     };
   }, [onExit]);
 
-  return (
+  return createPortal(
     <div
       ref={ref}
       role="dialog"
       aria-modal="true"
       aria-label="Modo foco"
-      className="fixed inset-0 z-50 flex flex-col overflow-y-auto overscroll-contain bg-surface px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-10"
+      className="fixed inset-0 z-60 flex flex-col overflow-y-auto overscroll-contain bg-surface pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))] sm:px-10"
     >
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-medium text-fg-muted">Modo foco</p>
-        <Button variant="ghost" icon={<Minimize2 className="size-4" aria-hidden />} onClick={onExit}>
+        <Button variant="ghost" size="sm" icon={<Minimize2 className="size-4" aria-hidden />} onClick={onExit}>
           Sair do modo foco
         </Button>
       </header>
 
-      <div className="mx-auto my-auto flex w-full max-w-2xl flex-col items-center gap-7 py-8 text-center sm:gap-9">
+      <div className="mx-auto my-auto flex w-full max-w-2xl flex-col items-center gap-6 py-6 text-center sm:gap-9 sm:py-8 [@media(max-height:480px)]:gap-3 [@media(max-height:480px)]:py-2">
         <div className="max-w-md space-y-1">
-          <p className="mb-3 text-xs font-medium text-fg-muted">{running ? 'Em foco' : 'Sessão pausada'}</p>
+          <p className="mb-2 text-xs font-medium text-fg-muted [@media(max-height:480px)]:mb-1">{running ? 'Em foco' : 'Sessão pausada'}</p>
           <h2 className="flex items-center justify-center gap-2 text-base font-semibold text-fg sm:text-lg">
             <DisciplineDot color={disciplineColor} />
             {disciplineName}
@@ -91,21 +92,28 @@ export function FocusMode({ timer, elapsed, disciplineName, disciplineColor, top
 
         <StudyTimerDisplay elapsed={elapsed} planned={planned} showGoal={showTimeGoal} />
 
-        <div className="flex flex-wrap items-center justify-center gap-2">
+        <div className="flex w-full max-w-sm flex-wrap items-center justify-center gap-2.5 sm:w-auto sm:max-w-none">
           <Button
             data-autofocus
             variant="primary"
+            className="max-sm:flex-1 max-sm:min-w-32"
             icon={running ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
             onClick={running ? onPause : onResume}
           >
             {running ? 'Pausar' : 'Continuar'}
           </Button>
-          <Button variant="secondary" icon={<Square className="size-4" aria-hidden />} onClick={onFinish} loading={loading}>
+          <Button
+            variant="secondary"
+            className="max-sm:flex-1 max-sm:min-w-40"
+            icon={<Square className="size-4" aria-hidden />}
+            onClick={onFinish}
+            loading={loading}
+          >
             Finalizar e salvar
           </Button>
         </div>
 
-        <p className="min-h-5 text-sm font-medium text-fg-muted" aria-live="polite">
+        <p className="min-h-5 text-sm font-medium text-fg-muted [@media(max-height:480px)]:min-h-0" aria-live="polite">
           {reached ? (
             <span className="inline-flex items-center gap-1.5 text-success">
               <Coffee className="size-4" aria-hidden /> Meta atingida. Faça uma pausa de 5 min antes do próximo bloco.
@@ -120,6 +128,7 @@ export function FocusMode({ timer, elapsed, disciplineName, disciplineColor, top
         <kbd className="rounded bg-surface-muted px-1.5 py-0.5 text-[10px]">Espaço</kbd> pausa/retoma ·{' '}
         <kbd className="rounded bg-surface-muted px-1.5 py-0.5 text-[10px]">Esc</kbd> sai do modo foco
       </p>
-    </div>
+    </div>,
+    document.body,
   );
 }

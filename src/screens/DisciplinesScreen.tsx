@@ -334,26 +334,26 @@ export function DisciplinesScreen() {
 
           {/* Topics Search and Filter Bar */}
           {disciplineTopics.length > 0 && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="relative flex-1 max-w-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+              <div className="relative w-full sm:flex-1 sm:max-w-md">
                 <Input
                   type="text"
                   placeholder="Buscar tópico por palavra-chave..."
                   value={topicSearch}
                   onChange={(e) => setTopicSearch(e.target.value)}
-                  className="pr-9"
+                  className="pr-11"
                 />
                 {topicSearch ? (
                   <button
                     type="button"
                     onClick={() => setTopicSearch('')}
-                    className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-fg-subtle hover:text-fg"
+                    className="absolute inset-y-0 right-0 flex w-9 max-lg:w-11 items-center justify-center text-fg-subtle hover:text-fg"
                     aria-label="Limpar busca"
                   >
                     <X className="size-4" />
                   </button>
                 ) : (
-                  <span className="pointer-events-none absolute inset-y-0 right-0 flex w-9 items-center justify-center text-fg-subtle">
+                  <span className="pointer-events-none absolute inset-y-0 right-0 flex w-9 max-lg:w-11 items-center justify-center text-fg-subtle">
                     <Search className="size-4" />
                   </span>
                 )}
@@ -382,9 +382,9 @@ export function DisciplinesScreen() {
                     )}
                   >
                     {/* Main Topic Row */}
-                    <div className="flex flex-col justify-between gap-3 p-3.5 @min-[39rem]:flex-row @min-[39rem]:items-center">
-                      <div className="flex items-center gap-2 min-w-0 flex-1">
-                        <span title="Arrastar para reordenar" className="cursor-grab touch-none" data-drag-handle>
+                    <div className="flex flex-col justify-between gap-3 px-3 py-3 sm:p-3.5 @min-[46rem]:flex-row @min-[46rem]:items-center">
+                      <div className="flex items-start sm:items-center gap-2 min-w-0 flex-1">
+                        <span title="Arrastar para reordenar" className="cursor-grab touch-none max-sm:mt-1" data-drag-handle>
                           <GripVertical className="size-4 text-fg-subtle shrink-0" />
                         </span>
 
@@ -393,7 +393,7 @@ export function DisciplinesScreen() {
                             type="button"
                             onClick={() => toggleExpand(topic.id)}
                             aria-expanded={isExpanded}
-                            className="p-1 max-lg:size-9 inline-flex items-center justify-center rounded hover:bg-surface-muted text-fg-subtle shrink-0"
+                            className="size-7 max-lg:size-11 inline-flex items-center justify-center rounded-lg hover:bg-surface-muted text-fg-subtle shrink-0 max-sm:-my-1.5"
                             title={isExpanded ? 'Recolher subtópicos' : 'Expandir subtópicos'}
                           >
                             <ChevronRight
@@ -405,7 +405,7 @@ export function DisciplinesScreen() {
                             />
                           </button>
                         ) : (
-                          <span className="size-6 shrink-0 max-lg:size-9" aria-hidden />
+                          <span className="hidden @min-[46rem]:inline-block size-7 shrink-0" aria-hidden />
                         )}
 
                         <div className="min-w-0 flex-1">
@@ -423,8 +423,8 @@ export function DisciplinesScreen() {
                       </div>
 
                       {/* Topic Actions */}
-                      <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 @min-[39rem]:shrink-0 @min-[39rem]:flex-nowrap">
-                        <div className="min-w-32 flex-1 @min-[39rem]:w-32">
+                      <div className="flex min-w-0 flex-col gap-2 @min-[28rem]:flex-row @min-[28rem]:items-center @min-[28rem]:justify-between @min-[46rem]:shrink-0 @min-[46rem]:flex-nowrap @min-[46rem]:justify-end">
+                        <div className="w-full @min-[28rem]:w-44 @min-[46rem]:w-40">
                           <Select
                             size="sm"
                             valueClassName={topicStatusColor}
@@ -440,7 +440,7 @@ export function DisciplinesScreen() {
                           </Select>
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-end gap-1">
+                        <div className="flex w-full items-center justify-between @min-[28rem]:w-auto @min-[28rem]:justify-end @min-[28rem]:gap-1">
                           <IconButton
                             label="Adicionar subtópico"
                             icon={<Plus className="size-3.5" />}
@@ -500,18 +500,18 @@ export function DisciplinesScreen() {
                             key={sub.id}
                             data-sort-id={sub.id}
                             onPointerDown={(e) => handleSortPointerDown(e, sub.id, `sub-${topic.id}`)}
-                            className="flex flex-col justify-between gap-2 rounded-lg bg-surface p-2.5 text-xs @min-[39rem]:flex-row @min-[39rem]:items-center"
+                            className="flex flex-col justify-between gap-2.5 rounded-lg bg-surface p-2.5 sm:p-3 text-xs @min-[46rem]:flex-row @min-[46rem]:items-center"
                           >
                             <div className="flex flex-wrap items-center gap-2 min-w-0">
-                              <span className="touch-none" data-drag-handle><GripVertical className="size-3 text-fg-subtle cursor-grab shrink-0" /></span>
+                              <span className="touch-none" data-drag-handle><GripVertical className="size-3.5 text-fg-subtle cursor-grab shrink-0" /></span>
                               <span className="font-medium text-fg wrap-anywhere">{sub.title}</span>
                               <Badge tone="neutral" className={cn('text-[10px]', topicStatusColor(sub.status))}>
                                 {TOPIC_STATUS_LABELS[sub.status]}
                               </Badge>
                             </div>
 
-                            <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 @min-[39rem]:shrink-0 @min-[39rem]:flex-nowrap">
-                              <div className="min-w-32 flex-1 @min-[39rem]:w-32">
+                            <div className="flex min-w-0 flex-col gap-2 @min-[26rem]:flex-row @min-[26rem]:items-center @min-[26rem]:justify-between @min-[46rem]:shrink-0 @min-[46rem]:flex-nowrap @min-[46rem]:justify-end">
+                              <div className="w-full @min-[26rem]:w-40 @min-[46rem]:w-40">
                                 <Select
                                   size="sm"
                                   valueClassName={topicStatusColor}
@@ -527,7 +527,7 @@ export function DisciplinesScreen() {
                                 </Select>
                               </div>
 
-                              <div className="flex flex-wrap items-center justify-end gap-1">
+                              <div className="flex items-center justify-end gap-1">
                                 <IconButton
                                   label="Mover para cima"
                                   icon={<ArrowUp className="size-3" />}
