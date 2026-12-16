@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react';
 import { AuthScreen } from './screens/AuthScreen';
 import { ContestSelectorScreen } from './screens/ContestSelectorScreen';
 import { db, ensureSeed } from './db/db';
@@ -104,45 +104,38 @@ export function App() {
     };
   }, [activeSessionId, showContestSelector]);
 
+  let screen: ReactNode;
   if (!session) {
-    return (
-      <ToastProvider>
-        <AuthScreen
-          onAuthenticated={() => {
-            setSession(getAuthSession());
-            setShowContestSelector(true);
-          }}
-        />
-      </ToastProvider>
+    screen = (
+      <AuthScreen
+        onAuthenticated={() => {
+          setSession(getAuthSession());
+          setShowContestSelector(true);
+        }}
+      />
     );
-  }
-
-  if (showContestSelector) {
-    return (
-      <ToastProvider>
-        <ContestSelectorScreen
-          initializing={!initialized}
-          onSelectContest={() => setShowContestSelector(false)}
-        />
-      </ToastProvider>
+  } else if (showContestSelector) {
+    screen = (
+      <ContestSelectorScreen
+        initializing={!initialized}
+        onSelectContest={() => setShowContestSelector(false)}
+      />
     );
-  }
-
-  if (!initialized) {
-    return (
+  } else if (!initialized) {
+    screen = (
       <div className="flex h-dvh items-center justify-center bg-canvas text-fg">
         <LoadingState label="Carregando ambiente de estudos do estudaê..." />
       </div>
     );
-  }
-
-  return (
-    <ToastProvider>
+  } else {
+    screen = (
       <Suspense fallback={<LoadingState label="Carregando painel de estudos..." />}>
         <StudyWorkspace onSwitchContestScreen={() => setShowContestSelector(true)} />
       </Suspense>
-    </ToastProvider>
-  );
+    );
+  }
+
+  return <ToastProvider>{screen}</ToastProvider>;
 }
 
 export default App;
