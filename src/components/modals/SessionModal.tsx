@@ -4,7 +4,7 @@ import { Button } from '../ui/Button';
 import { Alert } from '../ui/Display';
 import { Field, Input, Select, Textarea } from '../ui/Form';
 import { useDisciplines, useTopics } from '../../hooks/useData';
-import { availableTopics } from '../../domain/schedule';
+import { buildDisciplineTopicOptions } from '../../domain/questions';
 import { createSession, updateSession, type SessionInput } from '../../services/sessions';
 import type { StudySession } from '../../db/types';
 import { todayKey } from '../../lib/dates';
@@ -73,7 +73,7 @@ export function SessionModal({
     setError(null);
   }, [open, sessionToEdit, defaultDate, defaultDisciplineId, disciplines]);
 
-  const filteredTopics = availableTopics(topics, disciplineId);
+  const topicOptions = buildDisciplineTopicOptions(topics, disciplineId);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -176,12 +176,12 @@ export function SessionModal({
               searchPlaceholder="Pesquisar tópico…"
               value={topicId}
               onChange={(e) => setTopicId(e.target.value)}
-              disabled={!disciplineId || filteredTopics.length === 0}
+              disabled={!disciplineId || topicOptions.length === 0}
             >
               <option value="">Nenhum tópico selecionado</option>
-              {filteredTopics.map((t) => (
+              {topicOptions.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.title}
+                  {t.label}
                 </option>
               ))}
             </Select>

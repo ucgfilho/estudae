@@ -7,6 +7,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { Dialog } from '../ui/Dialog';
+import { buildDisciplineTopicOptions } from '../../domain/questions';
 import { Button } from '../ui/Button';
 import { Alert, Badge } from '../ui/Display';
 import { Field, Input, Select } from '../ui/Form';
@@ -54,9 +55,7 @@ export function CreateReviewModal({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const filteredTopics = topics.filter(
-    (t) => t.disciplineId === disciplineId && t.active && !t.parentTopicId
-  );
+  const topicOptions = buildDisciplineTopicOptions(topics, disciplineId);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -133,12 +132,12 @@ export function CreateReviewModal({
             searchPlaceholder="Pesquisar tópico…"
             value={topicId}
             onChange={(e) => setTopicId(e.target.value)}
-            disabled={!disciplineId || filteredTopics.length === 0}
+            disabled={!disciplineId || topicOptions.length === 0}
           >
             <option value="">Geral / Sem tópico</option>
-            {filteredTopics.map((t) => (
+            {topicOptions.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.title}
+                {t.label}
               </option>
             ))}
           </Select>

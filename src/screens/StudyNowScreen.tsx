@@ -41,7 +41,7 @@ import {
 } from '../services/timer';
 import { elapsedSeconds, hasReachedGoal } from '../domain/timer';
 import { studyStreak } from '../domain/metrics';
-import { availableTopics } from '../domain/schedule';
+import { buildDisciplineTopicOptions } from '../domain/questions';
 import { dailyProgress, nextPendingToday } from '../domain/motivation';
 import { formatMinutes } from '../lib/format';
 import type { StudySession } from '../db/types';
@@ -105,8 +105,8 @@ export function StudyNowScreen() {
     ? topicMap.get(activeTimer.topicId)?.title ?? 'Tópico'
     : null;
 
-  const filteredTopics = useMemo(() => {
-    return availableTopics(topics, adHocDisciplineId);
+  const topicOptions = useMemo(() => {
+    return buildDisciplineTopicOptions(topics, adHocDisciplineId);
   }, [topics, adHocDisciplineId]);
 
   // Preselect today's planned session if available
@@ -585,16 +585,16 @@ export function StudyNowScreen() {
                     id="study-topic"
                     value={adHocTopicId}
                     onChange={(e) => setAdHocTopicId(e.target.value)}
-                    disabled={filteredTopics.length === 0}
+                    disabled={topicOptions.length === 0}
                   >
                     <option value="">Geral / Sem tópico específico</option>
-                    {filteredTopics.map((t) => (
+                    {topicOptions.map((t) => (
                       <option key={t.id} value={t.id}>
-                        {t.title}
+                        {t.label}
                       </option>
                     ))}
                   </Select>
-                  {filteredTopics.length === 0 && adHocDisciplineId && (
+                  {topicOptions.length === 0 && adHocDisciplineId && (
                     <p className="text-xs text-fg-subtle">
                       Nenhum tópico cadastrado nesta disciplina.{' '}
                       <button
