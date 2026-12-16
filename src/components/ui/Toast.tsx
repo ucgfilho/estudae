@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CheckCircle2, X, XCircle } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
@@ -18,26 +18,50 @@ interface ToastApi {
 
 const ToastContext = createContext<ToastApi | null>(null);
 
-const DURATION_MS = 5000;
+export const TOAST_DURATION_MS = 5000;
+export const TOAST_EXIT_MS = 160;
 
-/** Provedor global de popups "fecháveis" de confirmação de ações. */
+/** Provedor global de notificações em fila FIFO, exibindo uma mensagem por vez. */
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [queue, setQueue] = useState<ToastItem[]>([]);
   const nextId = useRef(1);
 
+  const activeToast = queue[0] ?? null;
+  const activeId = activeToast?.id ?? null;
+  const activeClosing = Boolean(activeToast?.closing);
+
   const dismiss = useCallback((id: number) => {
-    setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, closing: true } : t)));
-    setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 160);
+    setQueue((prev) => {
+      let changed = false;
+      const next = prev.map((t) => {
+        if (t.id !== id || t.closing) return t;
+        changed = true;
+        return { ...t, closing: true };
+      });
+      return changed ? next : prev;
+    });
   }, []);
 
-  const push = useCallback(
-    (tone: ToastTone, message: string) => {
-      const id = nextId.current++;
-      setToasts((prev) => [...prev.slice(-3), { id, tone, message }]);
-      setTimeout(() => dismiss(id), DURATION_MS);
-    },
-    [dismiss],
-  );
+  const push = useCallback((tone: ToastTone, message: string) => {
+    const id = nextId.current++;
+    setQueue((prev) => [...prev, { id, tone, message }]);
+  }, []);
+
+  useEffect(() => {
+    if (activeId === null) return;
+
+    if (activeClosing) {
+      const exitTimer = window.setTimeout(() => {
+        setQueue((prev) => prev.filter((t) => t.id !== activeId));
+      }, TOAST_EXIT_MS);
+      return () => window.clearTimeout(exitTimer);
+    }
+
+    const autoDismissTimer = window.setTimeout(() => {
+      dismiss(activeId);
+    }, TOAST_DURATION_MS);
+    return () => window.clearTimeout(autoDismissTimer);
+  }, [activeId, activeClosing, dismiss]);
 
   const api = useMemo<ToastApi>(
     () => ({ success: (m) => push('success', m), error: (m) => push('danger', m) }),
@@ -48,35 +72,35 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={api}>
       {children}
       <div
-        className="pointer-events-none fixed bottom-4 right-4 max-lg:top-[calc(4rem+env(safe-area-inset-top))] max-lg:bottom-auto max-lg:inset-x-3 max-lg:mx-auto max-lg:w-auto max-lg:max-w-md z-[100] flex w-[min(24rem,calc(100vw-2rem))] flex-col-reverse max-lg:flex-col gap-2"
+        className="pointer-events-none fixed bottom-4 right-4 max-lg:top-[calc(4rem+env(safe-area-inset-top))] max-lg:bottom-auto max-lg:inset-x-3 max-lg:mx-auto max-lg:w-auto max-lg:max-w-md z-[100] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2"
         aria-live="polite"
       >
-        {toasts.map((t) => (
+        {activeToast && (
           <div
-            key={t.id}
-            role={t.tone === 'danger' ? 'alert' : 'status'}
+            key={activeToast.id}
+            role={activeToast.tone === 'danger' ? 'alert' : 'status'}
             className={cn(
-              t.closing ? 'animate-toast-out' : 'animate-toast-in',
+              activeToast.closing ? 'animate-toast-out' : 'animate-toast-in',
               'pointer-events-auto flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm text-fg shadow-lg ring-1 ring-border/60 in-data-[theme=dark]:ring-border transition-all duration-300 ease-out',
-              t.tone === 'success' ? 'bg-success-soft' : 'bg-danger-soft',
+              activeToast.tone === 'success' ? 'bg-success-soft' : 'bg-danger-soft',
             )}
           >
-            {t.tone === 'success' ? (
+            {activeToast.tone === 'success' ? (
               <CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden />
             ) : (
               <XCircle className="size-4 shrink-0 text-danger" aria-hidden />
             )}
-            <p className="min-w-0 flex-1 leading-snug">{t.message}</p>
+            <p className="min-w-0 flex-1 leading-snug">{activeToast.message}</p>
             <button
               type="button"
-              onClick={() => dismiss(t.id)}
+              onClick={() => dismiss(activeToast.id)}
               aria-label="Fechar notificação"
               className="inline-flex size-7 max-lg:size-11 max-lg:-my-1.5 max-lg:-mr-2 shrink-0 items-center justify-center rounded-lg text-fg-subtle hover:bg-black/5 hover:text-fg"
             >
               <X className="size-4" />
             </button>
           </div>
-        ))}
+        )}
       </div>
     </ToastContext.Provider>
   );
