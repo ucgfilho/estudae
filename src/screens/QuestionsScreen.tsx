@@ -373,8 +373,8 @@ export function QuestionsScreen() {
       >
         {filteredLogs.length > 0 ? (
           <>
-            {/* Mobile Card List (< md) */}
-            <div className="md:hidden space-y-2.5">
+            {/* Mobile & Tablet Card List (< lg) */}
+            <div className="lg:hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
               {filteredLogs.map((log) => {
                 const d = discMap.get(log.disciplineId);
                 const t = log.topicId ? topicMap.get(log.topicId) : null;
@@ -384,15 +384,15 @@ export function QuestionsScreen() {
                 return (
                   <div
                     key={log.id}
-                    className="rounded-xl bg-surface p-3.5 space-y-2.5 text-xs"
+                    className="flex flex-col justify-between rounded-xl bg-surface-muted/45 ring-1 ring-border/80 in-data-[theme=dark]:bg-surface-muted/60 in-data-[theme=dark]:ring-0 p-3.5 space-y-3 text-xs"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 font-semibold text-sm text-fg">
                           {d && <DisciplineDot color={d.color} />}
-                          <span className="wrap-anywhere">{d?.name ?? '—'}</span>
+                          <span className="wrap-break-word">{d?.name ?? '—'}</span>
                         </div>
-                        {t && <div className="mt-0.5 text-xs text-fg-subtle wrap-anywhere">{t.title}</div>}
+                        {t && <div className="mt-1 text-xs leading-relaxed text-fg-subtle wrap-break-word">{t.title}</div>}
                       </div>
                       <div className="flex flex-col items-end gap-1 shrink-0">
                         <span className="text-[11px] font-medium text-fg-subtle tabular-nums">
@@ -414,7 +414,7 @@ export function QuestionsScreen() {
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 rounded-lg bg-surface-muted/40 px-2.5 py-2 tabular-nums">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg bg-surface px-3 py-2 tabular-nums">
                       <span>
                         Total: <strong className="text-fg">{log.total}</strong>
                       </span>
@@ -433,12 +433,12 @@ export function QuestionsScreen() {
                         </>
                       )}
                       {notesByLogId.has(log.id) && (
-                        <span className="ml-auto size-1.5 shrink-0 rounded-full bg-primary" role="img" aria-label="Anotação registrada no Caderno de Erros" title="Anotação registrada no Caderno de Erros" />
+                        <span className="ml-auto size-2 shrink-0 rounded-full bg-primary" role="img" aria-label="Anotação registrada no Caderno de Erros" title="Anotação registrada no Caderno de Erros" />
                       )}
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 pt-1">
-                      <span className="text-fg-muted wrap-anywhere">
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <span className="min-w-0 flex-1 text-fg-muted wrap-break-word">
                         {log.source ? `Fonte: ${log.source}` : 'Sem banca/fonte'}
                       </span>
                       <div className="inline-flex shrink-0 items-center justify-end gap-1">
@@ -483,8 +483,8 @@ export function QuestionsScreen() {
               })}
             </div>
 
-            {/* Desktop Table (md+) */}
-            <div className="hidden md:block overflow-x-auto">
+            {/* Desktop Table (lg+) */}
+            <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-left text-sm">
               <thead className="bg-surface-muted/40 text-xs font-semibold text-fg-muted">
                 <tr>

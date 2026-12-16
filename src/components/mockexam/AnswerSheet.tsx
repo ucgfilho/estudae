@@ -28,12 +28,12 @@ function QuestionRow({
   return (
     <div
       className={cn(
-        'flex items-center gap-2 sm:gap-3 rounded-lg px-2.5 sm:px-3 py-2 transition-colors',
+        'flex items-center gap-2 sm:gap-3 rounded-lg px-2 sm:px-3 py-2 transition-colors',
         current ? 'bg-primary-soft' : 'bg-surface-muted',
       )}
     >
-      <span className="w-6 sm:w-8 shrink-0 text-right text-sm font-semibold tabular-nums text-fg">{number}</span>
-      <div role="radiogroup" aria-label={`Questão ${number}`} className={cn('min-w-0 flex-1 gap-1.5 sm:gap-2', trueFalse ? 'flex flex-wrap' : 'grid max-w-60 auto-cols-fr grid-flow-col')}>
+      <span className="min-w-5 sm:w-8 shrink-0 text-right text-sm font-semibold tabular-nums text-fg">{number}</span>
+      <div role="radiogroup" aria-label={`Questão ${number}`} className={cn('min-w-0 flex-1 gap-1 sm:gap-2', trueFalse ? 'flex flex-wrap' : 'grid max-w-72 auto-cols-fr grid-flow-col')}>
         {letters.map((letter) => {
           const labelText = optionLabel(letter, exam.optionCount);
           const ariaLabel = trueFalse
@@ -55,8 +55,8 @@ function QuestionRow({
                 aria-hidden
                 className={cn(
                   trueFalse
-                    ? 'flex h-10 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors'
-                    : 'flex h-10 w-full max-w-10 items-center justify-center rounded-full text-sm font-semibold transition-colors',
+                    ? 'flex h-10 max-lg:h-11 items-center justify-center gap-1.5 rounded-full px-3.5 max-lg:px-4 text-sm font-semibold transition-colors'
+                    : 'flex h-10 max-lg:h-11 w-full max-w-10 max-lg:max-w-11 items-center justify-center rounded-full text-sm font-semibold transition-colors',
                   'bg-surface text-fg-muted hover:bg-surface-muted',
                   'peer-checked:bg-brand peer-checked:text-primary-fg',
 
@@ -160,7 +160,7 @@ export function AnswerSheet({ exam, disciplines }: { exam: MockExam; disciplines
         {error && <Alert tone="danger" onClose={() => setError(null)}>{error}</Alert>}
 
         <div className="flex flex-wrap items-center gap-3 pt-4">
-          <Button variant="primary" icon={<Send className="size-4" />} loading={sending} onClick={requestSubmit}>
+          <Button variant="primary" className="max-sm:w-full" icon={<Send className="size-4" />} loading={sending} onClick={requestSubmit}>
             Enviar respostas
           </Button>
           {blanks > 0 && <span className="text-xs text-fg-muted">{blanks} questão(ões) ficarão em branco.</span>}

@@ -297,7 +297,7 @@ export function StudyNowScreen() {
               </Button>
             </div>
 
-            <div className="mx-auto flex max-w-2xl flex-col items-center gap-6 px-1 py-8 text-center sm:gap-7 sm:py-12">
+            <div className="mx-auto flex max-w-2xl flex-col items-center gap-5 px-1 py-6 text-center sm:gap-7 sm:py-12 [@media(max-height:500px)]:gap-4 [@media(max-height:500px)]:py-4">
               <div className="max-w-md space-y-1">
                 <h2 className="flex items-center justify-center gap-2 text-base font-semibold text-fg">
                   <DisciplineDot color={timerDisciplineColor} />
@@ -325,9 +325,10 @@ export function StudyNowScreen() {
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-center gap-2">
+              <div className="flex w-full max-w-md flex-wrap items-center justify-center gap-2 sm:w-auto sm:max-w-none">
                 <Button
                   variant="primary"
+                  className="max-sm:flex-1 max-sm:min-w-32"
                   icon={running ? <Pause className="size-4" /> : <Play className="size-4" />}
                   onClick={running ? handlePause : handleResume}
                 >
@@ -336,6 +337,7 @@ export function StudyNowScreen() {
 
                 <Button
                   variant="secondary"
+                  className="max-sm:flex-1 max-sm:min-w-40"
                   icon={<Square className="size-4" />}
                   onClick={handleFinish}
                   loading={loading}
@@ -349,7 +351,7 @@ export function StudyNowScreen() {
                   icon={<Trash2 className="size-4" />}
                   onClick={() => setDiscardConfirmOpen(true)}
                   disabled={loading}
-                  className="text-fg-muted hover:text-danger"
+                  className="max-sm:w-full text-fg-muted hover:text-danger"
                 >
                   Descartar
                 </Button>
@@ -573,7 +575,7 @@ export function StudyNowScreen() {
                     <button
                       type="button"
                       onClick={() => setTopicModalOpen(true)}
-                      className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 max-lg:min-h-9 max-lg:px-2"
+                      className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 max-lg:min-h-11 max-lg:px-2"
                     >
                       <Plus className="size-3" /> Criar tópico
                     </button>
@@ -598,7 +600,7 @@ export function StudyNowScreen() {
                       <button
                         type="button"
                         onClick={() => setTopicModalOpen(true)}
-                        className="text-primary hover:underline max-lg:py-1.5 inline-block"
+                        className="inline-flex max-lg:min-h-11 items-center font-medium text-primary hover:underline"
                       >
                         Adicionar tópico
                       </button>

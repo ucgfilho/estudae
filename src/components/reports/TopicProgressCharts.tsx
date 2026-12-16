@@ -51,12 +51,12 @@ export function TopicProgressCharts({ data }: { data: ReturnType<typeof topicPro
                   <p className="text-sm text-fg-muted">
                     Atual <strong className="tabular-nums text-fg">{formatPercent(current)}</strong>
                   </p>
-                  <div className="h-72 w-full">
+                  <div className="h-60 sm:h-72 w-full min-w-0">
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                      <LineChart data={chartData} margin={{ top: 10, right: 8, left: -4, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                        <XAxis dataKey="label" tickLine={false} tick={{ fontSize: 11 }} />
-                        <YAxis domain={[0, 100]} unit="%" tickLine={false} width={52} tick={{ fontSize: 11 }} />
+                        <XAxis dataKey="label" tickLine={false} minTickGap={16} tick={{ fontSize: 11 }} />
+                        <YAxis domain={[0, 100]} unit="%" tickLine={false} width={44} tick={{ fontSize: 11 }} />
                         <Tooltip
                           formatter={(value, name) => [formatPercent(Number(value)), name]}
                           labelFormatter={(period, entries) => {

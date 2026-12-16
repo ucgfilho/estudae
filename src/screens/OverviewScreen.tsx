@@ -56,7 +56,7 @@ import { resolveReviewDisplayTitle } from '../services/performance';
 import { errorMessage } from '../lib/utils';
 import { useSuccessToast } from '../components/ui/Toast';
 
-const reportActionClass = 'flex w-fit min-h-9 items-center gap-1 rounded text-xs font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 max-lg:px-2';
+const reportActionClass = 'inline-flex w-fit min-h-9 max-lg:min-h-11 items-center gap-1 rounded text-xs font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 max-lg:px-2';
 
 function TopicProgressLink({ metric }: { metric: keyof typeof TOPIC_PROGRESS_REPORTS }) {
   const { id, label } = TOPIC_PROGRESS_REPORTS[metric];
@@ -232,7 +232,7 @@ export function OverviewScreen() {
             <button
               type="button"
               onClick={() => navigate('/revisoes')}
-              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline max-lg:min-h-9 max-lg:px-2"
+              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline max-lg:min-h-11 max-lg:px-2"
             >
               Ir para revisões <ArrowRight className="size-3" aria-hidden="true" />
             </button>
@@ -278,7 +278,7 @@ export function OverviewScreen() {
                     <Button
                       variant="secondary"
                       size="sm"
-                      className="shrink-0 max-sm:self-end text-primary"
+                      className="shrink-0 max-sm:w-full text-primary"
                       onClick={openReviewNote}
                     >
                       Ver revisão
@@ -319,7 +319,7 @@ export function OverviewScreen() {
             <button
               type="button"
               onClick={() => navigate('/calendario')}
-              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline max-lg:min-h-9 max-lg:px-2"
+              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline max-lg:min-h-11 max-lg:px-2"
             >
               Abrir calendário <ArrowRight className="size-3" aria-hidden="true" />
             </button>
@@ -348,7 +348,7 @@ export function OverviewScreen() {
                     <Button
                       variant="secondary"
                       size="sm"
-                      className="max-sm:self-end"
+                      className="max-sm:w-full"
                       onClick={() => void handleStartBlock(s.id)}
                     >
                       Iniciar
@@ -368,7 +368,7 @@ export function OverviewScreen() {
               <button
                 type="button"
                 onClick={() => navigate('/calendario')}
-                className="shrink-0 text-xs font-medium text-fg-muted hover:text-fg max-lg:py-2"
+                className="inline-flex shrink-0 items-center text-xs font-medium text-fg-muted hover:text-fg max-lg:min-h-11 max-lg:px-2"
               >
                 Ver agenda
               </button>
@@ -441,7 +441,7 @@ export function OverviewScreen() {
       {/* Gamificação em expansão progressiva para não competir com a execução do dia */}
       <Disclosure
         className="rounded-xl bg-surface"
-        summaryClassName="flex items-center justify-between gap-2 px-4 py-3 text-sm font-medium text-fg-muted hover:text-fg"
+        summaryClassName="flex min-h-12 items-center justify-between gap-2 px-4 py-3 text-sm font-medium text-fg-muted hover:text-fg"
         summary={
           <>
             <span className="flex items-center gap-2">

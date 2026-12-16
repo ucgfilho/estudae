@@ -48,7 +48,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={api}>
       {children}
       <div
-        className="pointer-events-none fixed bottom-4 right-4 max-lg:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] max-lg:right-3 z-[100] flex w-[min(24rem,calc(100vw-2rem))] flex-col-reverse gap-2"
+        className="pointer-events-none fixed bottom-4 right-4 max-lg:top-[calc(4rem+env(safe-area-inset-top))] max-lg:bottom-auto max-lg:inset-x-3 max-lg:mx-auto max-lg:w-auto max-lg:max-w-md z-[100] flex w-[min(24rem,calc(100vw-2rem))] flex-col-reverse max-lg:flex-col gap-2"
         aria-live="polite"
       >
         {toasts.map((t) => (
@@ -57,21 +57,21 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             role={t.tone === 'danger' ? 'alert' : 'status'}
             className={cn(
               t.closing ? 'animate-toast-out' : 'animate-toast-in',
-              'pointer-events-auto flex items-start gap-2.5 rounded-xl p-3 text-sm text-fg shadow-lg transition-all duration-300 ease-out',
+              'pointer-events-auto flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm text-fg shadow-lg ring-1 ring-border/60 in-data-[theme=dark]:ring-border transition-all duration-300 ease-out',
               t.tone === 'success' ? 'bg-success-soft' : 'bg-danger-soft',
             )}
           >
             {t.tone === 'success' ? (
-              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
+              <CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden />
             ) : (
-              <XCircle className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
+              <XCircle className="size-4 shrink-0 text-danger" aria-hidden />
             )}
-            <p className="flex-1 leading-snug">{t.message}</p>
+            <p className="min-w-0 flex-1 leading-snug">{t.message}</p>
             <button
               type="button"
               onClick={() => dismiss(t.id)}
               aria-label="Fechar notificação"
-              className="rounded p-0.5 max-lg:p-2 max-lg:-m-1.5 text-fg-subtle hover:bg-surface-muted hover:text-fg"
+              className="inline-flex size-7 max-lg:size-11 max-lg:-my-1.5 max-lg:-mr-2 shrink-0 items-center justify-center rounded-lg text-fg-subtle hover:bg-black/5 hover:text-fg"
             >
               <X className="size-4" />
             </button>

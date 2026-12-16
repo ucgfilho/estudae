@@ -72,23 +72,23 @@ export function Header({
 
   return (
     <>
-      <header className="sticky top-0 z-20 flex min-h-14 py-1 max-lg:min-h-[calc(3.5rem+env(safe-area-inset-top))] max-lg:pt-[calc(0.25rem+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-2 navigation-chrome bg-surface px-3 sm:px-6">
+      <header className="sticky top-0 z-20 flex min-h-14 py-1 max-lg:min-h-[calc(3.5rem+env(safe-area-inset-top))] max-lg:pt-[calc(0.25rem+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-2 navigation-chrome bg-surface pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))]">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <BnbLogo className={cn('size-7 shrink-0 lg:hidden rounded-lg', timer && 'max-sm:hidden')} />
+          <BnbLogo className="size-7 shrink-0 lg:hidden rounded-lg" />
 
-          <div className={cn('min-w-0 lg:hidden', timer && 'max-sm:hidden')}>
-            <p className="text-sm font-bold leading-tight">estudaê</p>
+          <div className={cn('min-w-0 lg:hidden', timer && 'max-[24rem]:hidden')}>
+            <p className="text-sm font-bold leading-tight whitespace-nowrap">estudaê</p>
             <p
-              className="max-w-32 truncate text-xs text-fg-muted sm:max-w-48"
+              className="max-w-36 truncate text-xs text-fg-muted sm:max-w-52"
               title={activeContest?.name ?? 'Seu espaço de estudos'}
             >
               {activeContest?.name ?? 'Seu espaço de estudos'}
             </p>
           </div>
 
-          <div className="hidden md:flex items-center gap-2">
+          <div className="hidden md:flex min-w-0 items-center gap-2">
             <CalendarDays className="size-4 shrink-0 text-fg-subtle" />
-            <span className="text-xs sm:text-sm font-medium text-fg capitalize">
+            <span className="truncate text-xs sm:text-sm font-medium text-fg capitalize">
               {formatLongDate(today)}
             </span>
           </div>
@@ -96,7 +96,7 @@ export function Header({
           {examDaysLeft !== null && (
             <Badge
               tone={examDaysLeft <= 14 ? 'danger' : examDaysLeft <= 30 ? 'warning' : 'primary'}
-              className="hidden xl:inline-flex"
+              className="hidden xl:inline-flex shrink-0 whitespace-nowrap"
             >
               {examDaysLeft > 0
                 ? `${examDaysLeft} dias até a prova`
@@ -113,7 +113,7 @@ export function Header({
             <button
               type="button"
               onClick={() => navigate('/estudar-agora')}
-              className="inline-flex control-height items-center gap-1.5 sm:gap-2 rounded-lg bg-primary-soft px-2 text-xs font-semibold text-primary transition-colors hover:brightness-95"
+              className="inline-flex control-height items-center gap-1.5 sm:gap-2 rounded-lg bg-primary-soft px-2.5 text-xs font-semibold text-primary transition-colors hover:brightness-95"
               title="Sessão de estudo em andamento — Clique para abrir o cronômetro"
             >
               <TimerIcon className="size-3.5" aria-hidden="true" />
@@ -130,7 +130,7 @@ export function Header({
               data-testid="header-profile-button"
               onClick={() => setProfileOpen(true)}
               title={`Editar perfil (${authUser.name} · Patente: ${rankState.rank.name} · ${rankState.xp} XP)`}
-              className="inline-flex control-height items-center gap-2 rounded-lg bg-surface hover:bg-surface-muted px-2.5 max-sm:px-2 py-1.5 text-xs font-medium text-fg transition-colors cursor-pointer"
+              className="inline-flex control-height min-w-11 items-center justify-center gap-2 rounded-lg bg-surface hover:bg-surface-muted px-2.5 max-sm:px-2 py-1.5 text-xs font-medium text-fg transition-colors cursor-pointer"
               aria-label="Editar perfil"
             >
               <span

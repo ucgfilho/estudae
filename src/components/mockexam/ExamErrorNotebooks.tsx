@@ -163,7 +163,7 @@ export function ExamErrorNotebooks({ exam, disciplines }: { exam: MockExam; disc
                 <BookOpen className="size-3.5" />
                 <span>Cadernos vinculados a esta prova ({associatedNotes.length})</span>
               </h4>
-              <Link to="/erros" className="text-xs text-primary hover:underline font-medium max-lg:py-1">
+              <Link to="/erros" className="inline-flex min-h-9 max-lg:min-h-11 items-center text-xs text-primary hover:underline font-medium">
                 Ver todos na seção Caderno de Erros →
               </Link>
             </div>

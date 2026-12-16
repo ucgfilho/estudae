@@ -216,8 +216,8 @@ export function ReportsScreen() {
 
       {preferenceError && <p role="alert" className="text-sm text-danger">{preferenceError}</p>}
       {/* Granularity & Time Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 pb-3">
+        <div className="flex flex-col min-[28rem]:flex-row min-[28rem]:items-center gap-1.5 min-[28rem]:gap-2">
           <span className="text-xs font-medium text-fg-muted">Agrupamento:</span>
           <Segmented
             label="Agrupamento do relatório"
@@ -233,7 +233,7 @@ export function ReportsScreen() {
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col min-[28rem]:flex-row min-[28rem]:items-center gap-1.5 min-[28rem]:gap-2">
           <span className="text-xs font-medium text-fg-muted">Período:</span>
           <Segmented
             label="Período do relatório"
@@ -254,17 +254,17 @@ export function ReportsScreen() {
       <div className="grid gap-6 @min-[52rem]:grid-cols-2 @min-[52rem]:gap-y-0">
         {/* Chart 1: Planned vs Done Time */}
         <Card
-          className="@min-[52rem]:row-span-2 @min-[52rem]:grid @min-[52rem]:grid-rows-subgrid"
+          className="min-w-0 @min-[52rem]:row-span-2 @min-[52rem]:grid @min-[52rem]:grid-rows-subgrid"
           title="Tempo planejado e realizado"
           description="Compare o tempo planejado e o estudado, em minutos."
         >
           {studyData.some((d) => d.studiedMinutes > 0 || d.plannedMinutes > 0) ? (
-            <div className="h-72 w-full">
+            <div className="h-60 sm:h-72 w-full min-w-0">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={studyData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <BarChart data={studyData} margin={{ top: 10, right: 8, left: -4, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="label" tickLine={false} tick={{ fontSize: 11 }} />
-                  <YAxis tickLine={false} width={44} tick={{ fontSize: 11 }} />
+                  <XAxis dataKey="label" tickLine={false} minTickGap={16} tick={{ fontSize: 11 }} />
+                  <YAxis tickLine={false} width={40} tick={{ fontSize: 11 }} />
                   <Tooltip formatter={(value) => [`${value} min`, '']} />
                   <Legend />
                   <Bar
@@ -298,17 +298,17 @@ export function ReportsScreen() {
 
         {/* Chart 2: Accuracy Evolution */}
         <Card
-          className="@min-[52rem]:row-span-2 @min-[52rem]:grid @min-[52rem]:grid-rows-subgrid"
+          className="min-w-0 @min-[52rem]:row-span-2 @min-[52rem]:grid @min-[52rem]:grid-rows-subgrid"
           title="Evolução da taxa de acerto"
           description="Acompanhe a taxa de acerto no período selecionado."
         >
           {accuracyData.length > 0 ? (
-            <div className="h-72 w-full">
+            <div className="h-60 sm:h-72 w-full min-w-0">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={accuracyData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <LineChart data={accuracyData} margin={{ top: 10, right: 8, left: -4, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="label" tickLine={false} tick={{ fontSize: 11 }} />
-                  <YAxis domain={[0, 100]} unit="%" tickLine={false} width={52} tick={{ fontSize: 11 }} />
+                  <XAxis dataKey="label" tickLine={false} minTickGap={16} tick={{ fontSize: 11 }} />
+                  <YAxis domain={[0, 100]} unit="%" tickLine={false} width={44} tick={{ fontSize: 11 }} />
                   <Tooltip formatter={(value) => [formatPercent(Number(value)), 'Acerto']} />
                   <Line
                     type="monotone"

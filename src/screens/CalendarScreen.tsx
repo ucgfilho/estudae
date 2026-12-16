@@ -289,12 +289,12 @@ export function CalendarScreen() {
                     key={dayKey}
                     onClick={() => setCurrentDate(dayKey)}
                     className={cn(
-                      'group flex min-w-0 min-h-14 flex-col gap-1 rounded-md p-1 transition-colors md:min-h-26 md:p-1.5 xl:min-h-30 xl:p-2 max-md:cursor-pointer',
+                      'group flex min-w-0 min-h-14 sm:min-h-18 flex-col gap-1 rounded-md p-1 transition-colors lg:min-h-26 lg:p-1.5 xl:min-h-30 xl:p-2 max-lg:cursor-pointer',
                       isToday ? 'bg-primary-soft' : isCurMonth ? 'bg-surface-muted' : 'bg-surface text-fg-subtle',
-                      isSelectedDay && 'max-md:bg-primary-soft'
+                      isSelectedDay && 'max-lg:bg-primary-soft max-lg:ring-1 max-lg:ring-primary/45'
                     )}
                   >
-                    <div className="grid justify-items-center text-xs md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:justify-items-start">
+                    <div className="grid justify-items-center text-xs lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:justify-items-start">
                       <span
                         className={cn(
                           'flex size-6 items-center justify-center rounded-full font-medium',
@@ -309,7 +309,7 @@ export function CalendarScreen() {
                       {studiedMin > 0 && (
                         <span
                           className={cn(
-                            'hidden md:col-span-2 md:row-start-2 md:inline-block wrap-anywhere text-[10px] font-semibold tabular-nums px-1 rounded',
+                            'hidden lg:col-span-2 lg:row-start-2 lg:inline-block wrap-anywhere text-[10px] font-semibold tabular-nums px-1 rounded',
                             !timeGoalsDisabled && studiedMin >= dailyGoal ? 'text-success bg-success-soft' : 'text-fg-subtle'
                           )}
                           title={timeGoalsDisabled ? undefined : `Estudado: ${formatMinutes(studiedMin)} / Meta: ${formatMinutes(dailyGoal)}`}
@@ -322,7 +322,7 @@ export function CalendarScreen() {
                         label={`Adicionar sessão em ${formatDate(dayKey)}`}
                         icon={<Plus className="size-3" />}
                         size="xs"
-                        className="hidden md:col-start-2 md:row-start-1 md:inline-flex opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
+                        className="hidden lg:col-start-2 lg:row-start-1 lg:inline-flex opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
                         onClick={(e) => {
                           e.stopPropagation();
                           openNewSession(dayKey);
@@ -330,9 +330,9 @@ export function CalendarScreen() {
                       />
                     </div>
 
-                    {/* Mobile compact indicators (< md) */}
+                    {/* Mobile & Tablet compact indicators (< lg) */}
                     {daySessions.length > 0 && (
-                      <div className="mt-auto flex md:hidden items-center justify-center gap-0.5 py-0.5 flex-wrap">
+                      <div className="mt-auto flex lg:hidden items-center justify-center gap-0.5 py-0.5 flex-wrap">
                         {daySessions.slice(0, 3).map((s) => {
                           const d = discMap.get(s.disciplineId);
                           const dotColor =
@@ -344,7 +344,7 @@ export function CalendarScreen() {
                           return (
                             <span
                               key={s.id}
-                              className="size-1.5 rounded-full shrink-0"
+                              className="size-1.5 sm:size-2 rounded-full shrink-0"
                               style={{ backgroundColor: dotColor }}
                             />
                           );
@@ -357,8 +357,8 @@ export function CalendarScreen() {
                       </div>
                     )}
 
-                    {/* Desktop day session chips (md+) */}
-                    <div className="hidden md:block space-y-1 overflow-y-auto max-h-24 pr-0.5">
+                    {/* Desktop day session chips (lg+) */}
+                    <div className="hidden lg:block space-y-1 overflow-y-auto max-h-24 pr-0.5">
                       {daySessions.slice(0, 3).map((s) => {
                         return (
                           <button
@@ -369,7 +369,7 @@ export function CalendarScreen() {
                               openSessionDetail(s);
                             }}
                             className={cn(
-                              'w-full text-left rounded px-1.5 py-0.5 text-[11px] wrap-anywhere block transition-all',
+                              'w-full text-left rounded px-1.5 py-0.5 text-[11px] leading-tight line-clamp-2 wrap-anywhere transition-all',
                               s.status === 'concluida'
                                 ? 'bg-success-soft text-success line-through opacity-80'
                                 : s.status === 'perdida'
@@ -394,8 +394,8 @@ export function CalendarScreen() {
             </div>
           </div>
 
-          {/* Mobile Selected Day Agenda (< md) */}
-          <div className="md:hidden">
+          {/* Mobile & Tablet Selected Day Agenda (< lg) */}
+          <div className="lg:hidden">
             <Card
               title={`Dia selecionado: ${formatDate(currentDate)}`}
               description={`${(sessionsByDate.get(currentDate) ?? []).length} sessão(ões) · Estudado: ${formatMinutes(Math.round((secondsByDate.get(currentDate) ?? 0) / 60))}`}
@@ -414,22 +414,23 @@ export function CalendarScreen() {
                 <div className="space-y-2">
                   {(sessionsByDate.get(currentDate) ?? []).map((s) => {
                     const d = discMap.get(s.disciplineId);
+                    const subject = sessionSubject(s);
                     return (
                       <button
                         type="button"
                         key={s.id}
                         onClick={() => openSessionDetail(s)}
-                        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl bg-surface p-3 text-left text-sm cursor-pointer active:bg-surface-muted/60"
+                        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl bg-surface-muted/55 hover:bg-surface-muted p-3 text-left text-sm cursor-pointer active:bg-surface-muted/80 transition-colors"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 font-semibold text-fg">
                             <DisciplineDot color={d?.color ?? '#1E40AF'} />
                             <span className="wrap-anywhere">
-                              {sessionSubject(s)}
+                              {subject}
                             </span>
                           </div>
-                          {s.objective && (
-                            <p className="mt-0.5 text-fg-muted wrap-anywhere">{s.objective}</p>
+                          {s.objective && s.objective !== subject && (
+                            <p className="mt-0.5 text-xs text-fg-muted wrap-anywhere">{s.objective}</p>
                           )}
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
@@ -502,12 +503,13 @@ export function CalendarScreen() {
                   <div className="mt-2 space-y-1.5">
                     {daySessions.map((s) => {
                       const d = discMap.get(s.disciplineId);
+                      const subject = sessionSubject(s);
                       return (
                         <div
                           key={s.id}
                           onClick={() => openSessionDetail(s)}
                           className={cn(
-                            'rounded-lg p-2 text-xs cursor-pointer transition-all hover:shadow-xs',
+                            'flex min-h-11 flex-col justify-center rounded-lg p-2.5 text-xs cursor-pointer transition-all hover:shadow-xs',
                             s.status === 'concluida'
                               ? 'bg-success-soft'
                               : s.status === 'perdida'
@@ -515,18 +517,18 @@ export function CalendarScreen() {
                               : 'bg-surface-muted'
                           )}
                         >
-                          <div className="flex items-center justify-between font-medium">
+                          <div className="flex items-center justify-between gap-2 font-medium">
                             <span className="flex items-center gap-1.5 wrap-anywhere">
                               {d ? (
                                 <DisciplineDot color={d.color} />
                               ) : s.disciplineId === 'simulado' ? (
                                 <DisciplineDot color="#1E40AF" />
                               ) : null}
-                              <span>{sessionSubject(s)}</span>
+                              <span>{subject}</span>
                             </span>
                             <span className="font-semibold text-fg-muted shrink-0">{s.plannedMinutes}m</span>
                           </div>
-                          {s.objective && (
+                          {s.objective && s.objective !== subject && (
                             <p className="mt-1 text-[11px] text-fg-muted wrap-anywhere">{s.objective}</p>
                           )}
                         </div>
@@ -567,7 +569,7 @@ export function CalendarScreen() {
                 return (
                   <div
                     key={s.id}
-                    className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 rounded-xl p-4 bg-surface"
+                    className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 rounded-xl p-4 bg-surface-muted/45"
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -607,11 +609,12 @@ export function CalendarScreen() {
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-2 self-end sm:self-start">
+                    <div className="flex max-sm:w-full shrink-0 items-center gap-2 sm:self-start">
                       {s.status === 'planejada' && (
                         <Button
                           variant="primary"
                           size="sm"
+                          className="max-sm:flex-1"
                           icon={<Play className="size-3.5" />}
                           onClick={() => handleStartTimer(s)}
                         >
@@ -621,6 +624,7 @@ export function CalendarScreen() {
                       <Button
                         variant="secondary"
                         size="sm"
+                        className="max-sm:flex-1"
                         onClick={() => openSessionDetail(s)}
                       >
                         Detalhes
@@ -806,7 +810,7 @@ export function CalendarScreen() {
             {selectedSessionDetail.history?.length > 0 && (
               <Disclosure
                 className="rounded-lg bg-surface-muted/20 p-2.5"
-                summaryClassName="flex items-center justify-between gap-2 text-xs font-medium text-fg-muted"
+                summaryClassName="flex max-lg:min-h-11 items-center justify-between gap-2 text-xs font-medium text-fg-muted"
                 summary={
                   <>
                     <span>Histórico de alterações ({selectedSessionDetail.history.length})</span>

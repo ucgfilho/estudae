@@ -221,12 +221,12 @@ export function FlashcardDeck({ reviews, notes, disciplines, onComplete }: Props
     }
     const mastered = totalCardsAnswered > 0 && (redoMode || missedFlashcards.length === 0);
     if (mastered) return (
-      <div role="status" className={cn('mx-auto max-w-3xl space-y-4 rounded-2xl bg-success-soft/20 p-10 text-center', enabled && 'animate-celebrate-in')}>
+      <div role="status" className={cn('mx-auto max-w-3xl space-y-4 rounded-2xl bg-success-soft/20 p-6 sm:p-10 text-center', enabled && 'animate-celebrate-in')}>
         {enabled && <Confetti burst={1} intensity="big" />}
-        <div className={cn('mx-auto grid size-20 place-items-center rounded-full bg-success-soft text-success', enabled && 'animate-pop')}><Trophy className="size-12" aria-hidden /></div>
+        <div className={cn('mx-auto grid size-16 sm:size-20 place-items-center rounded-full bg-success-soft text-success', enabled && 'animate-pop')}><Trophy className="size-10 sm:size-12" aria-hidden /></div>
         <Badge tone="success">Conquista desbloqueada · Meta de revisão</Badge>
-        <h3 className="text-2xl font-bold text-fg">Revisão do dia concluída!</h3>
-        <p className="text-fg-muted">Você acertou todos os flashcards em revisão. Ótimo trabalho!</p>
+        <h3 className="text-xl sm:text-2xl font-bold text-fg">Revisão do dia concluída!</h3>
+        <p className="text-sm sm:text-base text-fg-muted">Você acertou todos os flashcards em revisão. Ótimo trabalho!</p>
         <p className="text-sm font-semibold text-success">{completedReviewIds.length} revisões concluídas · Todos os desafios superados</p>
       </div>
     );
@@ -235,7 +235,7 @@ export function FlashcardDeck({ reviews, notes, disciplines, onComplete }: Props
 
   // Mantém a mesma face durante a resposta e reinicia a virada na próxima tentativa.
   const attemptIndex = totalCardsAnswered - Number(!!picked);
-  const face = 'absolute inset-0 flex flex-col rounded-2xl p-6 sm:p-8 [backface-visibility:hidden]';
+  const face = '[grid-area:1/1] flex min-h-[clamp(17rem,48svh,24rem)] flex-col justify-between rounded-2xl p-4 sm:p-8 [backface-visibility:hidden]';
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -268,7 +268,7 @@ export function FlashcardDeck({ reviews, notes, disciplines, onComplete }: Props
 
       <div key={`${card?.id ?? review?.id}:${attemptIndex}`} className="animate-fade-in [perspective:1400px]">
         <div
-          className="relative h-[26rem] transition-transform duration-400 ease-emphasized [transform-style:preserve-3d]"
+          className="grid transition-transform duration-400 ease-emphasized [transform-style:preserve-3d]"
           style={{ transform: picked ? 'rotateY(180deg)' : 'none' }}
         >
           <div inert={!!picked} className={cn(face, 'bg-surface')}>
@@ -278,11 +278,11 @@ export function FlashcardDeck({ reviews, notes, disciplines, onComplete }: Props
               <Badge tone="neutral">Ciclo de {current.intervalDays}d</Badge>
               <span className="text-xs text-fg-muted wrap-anywhere">{displayTitle}</span>
             </div>
-            <div className="my-4 min-h-0 flex-1 overflow-y-auto">
+            <div className="my-4 sm:my-5 flex-1">
               {card ? (
-                <FormattedText text={card.statement} className="text-lg leading-relaxed" />
+                <FormattedText text={card.statement} className="text-base sm:text-lg leading-relaxed" />
               ) : (
-                <div className="flex min-h-full flex-col items-center justify-center gap-3 text-center text-sm text-fg-muted">
+                <div className="flex min-h-full flex-col items-center justify-center gap-3 py-4 text-center text-sm text-fg-muted">
                   <Layers className="size-8 text-fg-subtle" />
                   <p>
                     {note
@@ -297,20 +297,22 @@ export function FlashcardDeck({ reviews, notes, disciplines, onComplete }: Props
                 </div>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
               <Button
                 variant="secondary"
+                className="min-h-12"
                 disabled={!card || animating}
                 onClick={() => answer('certo')}
-                icon={<CheckCircle2 className="size-5" />}
+                icon={<CheckCircle2 className="size-5 text-success" />}
               >
                 Certo
               </Button>
               <Button
                 variant="secondary"
+                className="min-h-12"
                 disabled={!card || animating}
                 onClick={() => answer('errado')}
-                icon={<XCircle className="size-5" />}
+                icon={<XCircle className="size-5 text-danger" />}
               >
                 Errado
               </Button>
@@ -326,20 +328,20 @@ export function FlashcardDeck({ reviews, notes, disciplines, onComplete }: Props
             )}
             aria-live="polite"
           >
-            <div className={cn("flex items-center gap-2 text-xl font-bold", correct ? "text-success" : "text-danger")}>
-              {correct ? <CheckCircle2 className="size-6" /> : <XCircle className="size-6" />}
+            <div className={cn("flex items-center gap-2 text-lg sm:text-xl font-bold", correct ? "text-success" : "text-danger")}>
+              {correct ? <CheckCircle2 className="size-6 shrink-0" /> : <XCircle className="size-6 shrink-0" />}
               {correct ? 'Você acertou!' : 'Você errou'}
             </div>
-            <div className="my-4 min-h-0 flex-1 space-y-3 overflow-y-auto">
-              <p className="text-base">
+            <div className="my-4 sm:my-5 flex-1 space-y-3">
+              <p className="text-sm sm:text-base">
                 <strong>Gabarito:</strong> {card?.answer === 'certo' ? 'Certo' : 'Errado'}
               </p>
               <div className="text-sm text-fg-muted">
                 <strong>Definição correta:</strong>
-                <FormattedText text={card?.explanation ?? ''} className="mt-1 text-fg" />
+                <FormattedText text={card?.explanation ?? ''} className="mt-1 text-fg leading-relaxed" />
               </div>
             </div>
-            <Button variant="secondary" disabled={!picked || animating} onClick={() => void advance()}>
+            <Button variant="secondary" className="min-h-12 w-full" disabled={!picked || animating} onClick={() => void advance()}>
               {redoMode
                 ? doneReviews + 1 < currentTotalItems
                   ? 'Próximo erro'

@@ -141,7 +141,7 @@ export function AppLayout({ onSwitchContestScreen }: AppLayoutProps) {
         />
         <main
           id="main-content"
-          className="flex-1 bg-canvas lg:rounded-tl-xl overflow-y-auto overflow-x-hidden overscroll-y-contain px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-20 focus:outline-hidden"
+          className="flex-1 bg-canvas lg:rounded-tl-xl overflow-y-auto overflow-x-hidden overscroll-y-contain px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:pb-[calc(6rem+env(safe-area-inset-bottom))] max-lg:[@media(max-height:480px)]:pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-20 focus:outline-hidden"
           tabIndex={-1}
         >
           <div key={pathname} className="mx-auto w-full min-w-0 max-w-7xl animate-fade-in">
@@ -152,7 +152,7 @@ export function AppLayout({ onSwitchContestScreen }: AppLayoutProps) {
         {/* Barra inferior de acesso rápido em dispositivos Mobile */}
         <nav
           aria-label="Acesso rápido mobile"
-          className="fixed inset-x-0 bottom-0 z-20 flex items-stretch gap-1 bg-surface pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] text-center shadow-[0_-4px_20px_rgb(15_23_42/0.04)] lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-20 flex items-stretch gap-1 border-t border-border/80 in-data-[theme=dark]:border-border bg-surface pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] [@media(max-height:480px)]:pt-1 [@media(max-height:480px)]:pb-[calc(0.25rem+env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] text-center shadow-[0_-4px_20px_rgb(15_23_42/0.06)] lg:hidden"
         >
           {mobileQuickLinks.map((item) => {
             const Icon = item.icon;
@@ -163,13 +163,13 @@ export function AppLayout({ onSwitchContestScreen }: AppLayoutProps) {
                 end={item.to === '/'}
                 className={({ isActive }) =>
                   cn(
-                    'flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-xs font-medium transition-colors active:bg-primary-soft',
+                    'flex min-h-12 [@media(max-height:480px)]:min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-xs font-medium transition-colors active:bg-primary-soft',
                     isActive ? 'text-primary font-semibold bg-primary-soft' : 'text-fg-muted hover:text-fg',
                   )
                 }
               >
-                <Icon className="size-5" aria-hidden="true" />
-                <span className="max-w-full wrap-anywhere">{item.label}</span>
+                <Icon className="size-5 shrink-0" aria-hidden="true" />
+                <span className="max-w-full truncate">{item.label}</span>
               </NavLink>
             );
           })}
@@ -180,12 +180,12 @@ export function AppLayout({ onSwitchContestScreen }: AppLayoutProps) {
             aria-expanded={mobileMenuOpen}
             aria-controls="main-navigation"
             className={cn(
-              'flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-xs font-medium transition-colors hover:text-fg active:bg-primary-soft',
+              'flex min-h-12 [@media(max-height:480px)]:min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-xs font-medium transition-colors hover:text-fg active:bg-primary-soft',
               mobileQuickLinks.some((item) => item.to === pathname) ? 'text-fg-muted' : 'bg-primary-soft text-primary font-semibold',
             )}
           >
-            <Menu className="size-5" aria-hidden="true" />
-            <span className="max-w-full wrap-anywhere">Mais</span>
+            <Menu className="size-5 shrink-0" aria-hidden="true" />
+            <span className="max-w-full truncate">Mais</span>
           </button>
         </nav>
       </div>

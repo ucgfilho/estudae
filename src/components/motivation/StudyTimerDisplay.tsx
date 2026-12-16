@@ -10,11 +10,11 @@ export function StudyTimerDisplay({ elapsed, planned, showGoal = true }: StudyTi
   const progress = planned > 0 ? Math.min(elapsed / planned, 1) : 0;
 
   return (
-    <div className="w-full max-w-2xl space-y-4">
+    <div className="w-full max-w-2xl space-y-3 sm:space-y-4">
       <div
         role="timer"
         aria-label="Tempo de estudo"
-        className="tabular-nums whitespace-nowrap text-[clamp(2.75rem,12vw,7rem)] leading-none font-light tracking-[-0.045em] text-fg"
+        className="tabular-nums whitespace-nowrap text-[clamp(2.5rem,min(12vw,18svh),7rem)] leading-none font-light tracking-[-0.045em] text-fg"
       >
         {formatClock(elapsed)}
       </div>

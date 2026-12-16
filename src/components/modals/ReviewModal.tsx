@@ -314,7 +314,7 @@ export function PostponeReviewModal({
                   type="button"
                   onClick={() => handlePresetClick(p.days)}
                   className={cn(
-                    'rounded-lg px-2.5 py-1 max-lg:px-3 max-lg:py-2 max-lg:min-h-9 text-xs font-medium transition-all cursor-pointer',
+                    'rounded-lg px-2.5 py-1 max-lg:px-3 max-lg:py-2 max-lg:min-h-11 text-xs font-medium transition-all cursor-pointer',
                     isActive
                       ? 'bg-brand text-primary-fg font-semibold shadow-xs'
                       : 'bg-surface hover:bg-surface-muted text-fg '
@@ -335,19 +335,19 @@ export function PostponeReviewModal({
               <button
                 type="button"
                 onClick={handlePrevMonth}
-                className="inline-flex size-7 max-lg:size-9 items-center justify-center rounded-md hover:bg-surface-muted text-fg transition-colors cursor-pointer"
+                className="inline-flex size-7 max-lg:size-11 items-center justify-center rounded-md hover:bg-surface-muted text-fg transition-colors cursor-pointer"
                 aria-label="Mês anterior"
                 title="Mês anterior"
               >
                 <ChevronLeft className="size-4" />
               </button>
-              <span className="text-sm font-semibold capitalize text-fg min-w-[120px] sm:min-w-[130px] text-center">
+              <span className="text-sm font-semibold capitalize text-fg min-w-[112px] sm:min-w-[130px] text-center">
                 {formatMonthYear(viewMonth)}
               </span>
               <button
                 type="button"
                 onClick={handleNextMonth}
-                className="inline-flex size-7 max-lg:size-9 items-center justify-center rounded-md hover:bg-surface-muted text-fg transition-colors cursor-pointer"
+                className="inline-flex size-7 max-lg:size-11 items-center justify-center rounded-md hover:bg-surface-muted text-fg transition-colors cursor-pointer"
                 aria-label="Próximo mês"
                 title="Próximo mês"
               >
@@ -358,7 +358,7 @@ export function PostponeReviewModal({
             <button
               type="button"
               onClick={() => setViewMonth(startOfMonth(today))}
-              className="text-xs font-medium text-primary hover:underline cursor-pointer flex items-center gap-1 max-lg:px-2 max-lg:py-1.5"
+              className="inline-flex max-lg:min-h-11 items-center gap-1 rounded-md text-xs font-medium text-primary hover:underline cursor-pointer max-lg:px-2.5"
             >
               <RotateCcw className="size-3" /> Mês atual
             </button>
@@ -390,7 +390,7 @@ export function PostponeReviewModal({
                   disabled={isPast}
                   onClick={() => setSelectedDate(dayKey)}
                   className={cn(
-                    'relative h-9 w-full rounded-md text-xs transition-all flex flex-col items-center justify-center cursor-pointer',
+                    'relative h-9 max-lg:h-11 w-full rounded-md text-xs transition-all flex flex-col items-center justify-center cursor-pointer',
                     isPast && 'opacity-25 text-fg-subtle cursor-not-allowed hover:bg-transparent',
                     !isPast && !isSelected && isCurrentMonth && 'text-fg hover:bg-surface-muted',
                     !isPast && !isSelected && !isCurrentMonth && 'text-fg-subtle/50 hover:bg-surface-muted/50',

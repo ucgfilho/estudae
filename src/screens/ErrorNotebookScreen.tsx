@@ -181,7 +181,7 @@ export function ErrorNotebookScreen() {
       )}
 
 
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por status">
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2" role="group" aria-label="Filtrar por status">
         {([
           ['', 'Todos', counts.total],
           ['revisar', 'A revisar', counts.revisar],
@@ -190,9 +190,10 @@ export function ErrorNotebookScreen() {
         ] as const).map(([status, label, count]) => (
           <button key={status} type="button" aria-pressed={filterStatus === status && !focusedNoteId}
             onClick={() => { if (focusedNoteId) setSearchParams({}); setFilterStatus(status); }}
-            className={cn('inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm transition-colors',
-              filterStatus === status && !focusedNoteId ? 'bg-primary-soft font-semibold text-primary' : 'text-fg-muted hover:bg-surface-muted')}>
-            {label}<span className="text-xs tabular-nums">{count}</span>
+            className={cn('inline-flex min-h-11 items-center justify-between sm:justify-start gap-2 rounded-xl px-3.5 text-sm transition-colors',
+              filterStatus === status && !focusedNoteId ? 'bg-primary-soft font-semibold text-primary' : 'bg-surface text-fg-muted hover:bg-surface-muted')}>
+            <span>{label}</span>
+            <span className="rounded-full bg-surface-muted/80 px-2 py-0.5 text-xs font-medium tabular-nums">{count}</span>
           </button>
         ))}
       </div>
@@ -345,8 +346,8 @@ export function ErrorNotebookScreen() {
                     <h3 className="text-sm font-semibold">Aprendizado</h3>
                     <FormattedText text={note.explanation} />
                   </div>
-                  <div className="pt-4">
-                  <div className="flex flex-wrap shrink-0 items-center gap-1.5">
+                  <div className="border-t border-border/60 pt-3.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button
                       variant="secondary"
                       size="sm"

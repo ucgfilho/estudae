@@ -192,7 +192,7 @@ export function RankCard(input: RankInput) {
       )}
 
       {/* Indicadores do dia, sequência e proteções */}
-      <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 grid grid-cols-1 min-[22rem]:grid-cols-2 gap-2.5 lg:grid-cols-4">
         <div className="rounded-lg bg-surface-muted/65 px-3.5 py-2.5 ring-1 ring-border/50 in-data-[theme=dark]:bg-surface-muted in-data-[theme=dark]:ring-0">
           <p className="flex items-center gap-1.5 text-xs font-medium text-fg-muted">
             <TrendingUp className="size-3.5 text-fg-subtle" aria-hidden />
@@ -252,8 +252,8 @@ export function RankCard(input: RankInput) {
 
       {/* Detalhamento expansível: escada, histórico e regras */}
       <Disclosure
-        className="mt-5 border-t border-border/70 pt-3.5"
-        summaryClassName="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs font-semibold text-fg-muted hover:bg-surface-muted/60 hover:text-fg transition-colors"
+        className="mt-5 border-t border-border/70 pt-3"
+        summaryClassName="flex min-h-9 max-lg:min-h-11 items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold text-fg-muted hover:bg-surface-muted/60 hover:text-fg transition-colors"
         summary={
           <>
             <span className="flex items-center gap-2">
@@ -362,7 +362,7 @@ export function RankCard(input: RankInput) {
                         type="button"
                         aria-expanded={showAll}
                         onClick={() => setShowAll((v) => !v)}
-                        className="mt-2.5 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline max-lg:min-h-9 max-lg:px-2"
+                        className="mt-2 inline-flex items-center gap-1 rounded-lg text-xs font-medium text-primary hover:underline max-lg:min-h-11 max-lg:px-2"
                       >
                         {showAll ? 'Ver menos' : `Ver mais (${extraEvents.length})`}
                         <ChevronDown className={cn('size-3.5 transition-transform duration-240 ease-emphasized', showAll && 'rotate-180')} aria-hidden />
