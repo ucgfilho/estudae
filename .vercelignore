@@ -1,0 +1,2 @@
+# Local study data must not be uploaded with source deployments.
+data/
