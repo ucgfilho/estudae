@@ -81,7 +81,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             role={activeToast.tone === 'danger' ? 'alert' : 'status'}
             className={cn(
               activeToast.closing ? 'animate-toast-out' : 'animate-toast-in',
-              'pointer-events-auto flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm text-fg shadow-lg ring-1 ring-border/60 in-data-[theme=dark]:ring-border transition-all duration-300 ease-out',
+              'pointer-events-auto flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg shadow-lg ring-1 ring-border/60 in-data-[theme=dark]:ring-border transition-all duration-300 ease-out',
               activeToast.tone === 'success' ? 'bg-success-soft' : 'bg-danger-soft',
             )}
           >
@@ -90,7 +90,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             ) : (
               <XCircle className="size-4 shrink-0 text-danger" aria-hidden />
             )}
-            <p className="min-w-0 flex-1 leading-snug">{activeToast.message}</p>
+            <p className="min-w-0 flex-1 leading-relaxed">{activeToast.message}</p>
             <button
               type="button"
               onClick={() => dismiss(activeToast.id)}

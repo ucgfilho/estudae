@@ -37,11 +37,11 @@ const EVENT_STYLE: Record<RankEventType, { icon: LucideIcon; tone: string }> = {
 };
 
 const XP_GAINS = [
-  { label: `Dia válido (≥${XP.validMinutes} min ou meta)`, value: `+${XP.studyDay} XP` },
+  { label: `Estudo de ${XP.validMinutes} min ou meta`, value: `+${XP.studyDay} XP` },
   { label: 'Meta diária batida', value: `+${XP.dailyGoal} XP` },
   { label: `Revisão concluída (até ${XP.reviewsPerDayCap}/dia)`, value: `+${XP.review} XP` },
   { label: 'Flashcard acertado', value: `+${XP.flashcardHit} XP` },
-  { label: `Retorno após ${XP.returnBonusMinMisses}+ faltas`, value: `+${XP.returnBonus} XP` },
+  { label: `Retorno após ${XP.returnBonusMinMisses} ou mais faltas`, value: `+${XP.returnBonus} XP` },
 ] as const;
 
 const XP_PENALTIES = [
@@ -54,10 +54,10 @@ function RankEventRow({ event }: { event: { date: string; type: RankEventType; d
   const st = EVENT_STYLE[event.type === 'study' && event.delta < 0 ? 'penalty' : event.type];
   const EIcon = st.icon;
   return (
-    <li className="flex items-center gap-2.5 py-2 first:pt-0 last:pb-0 text-xs">
+    <li className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0 text-xs">
       <EIcon className={cn('size-3.5 shrink-0', st.tone)} aria-hidden />
       <span className="shrink-0 tabular-nums font-medium text-fg-subtle">{formatDate(event.date)}</span>
-      <span className="min-w-0 flex-1 text-fg wrap-anywhere">{event.label}</span>
+      <span className="min-w-0 flex-1 text-fg leading-relaxed wrap-anywhere">{event.label}</span>
       {event.delta !== 0 && (
         <span
           className={cn(
@@ -205,8 +205,8 @@ export function RankCard(input: RankInput) {
             {state.todayValid
               ? 'Dia válido concluído'
               : state.atRiskPenalty > 0
-                ? `Estude ≥ ${XP.validMinutes} min para proteger`
-                : `Estude ≥ ${XP.validMinutes} min para validar`}
+                ? `Estude pelo menos ${XP.validMinutes} min para proteger`
+                : `Estude pelo menos ${XP.validMinutes} min para validar o dia`}
           </p>
         </div>
 
