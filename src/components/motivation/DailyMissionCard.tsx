@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Flame, Play, Clock, ArrowRight, Repeat2, Target, CheckCircle2, Trophy } from 'lucide-react';
-import { Card, DisciplineDot, ProgressBar, Badge, PanelProgressFill } from '../ui/Display';
+import { Card, DisciplineDot, Badge, PanelProgressFill } from '../ui/Display';
 import { Button } from '../ui/Button';
 import { ProgressRing } from './ProgressRing';
 import { dailyProgress, progressFraming } from '../../domain/motivation';
@@ -185,16 +185,7 @@ export function DailyMissionCard({
                   {p.questionGoal ? <span className="font-normal text-fg-muted"> / {formatInteger(p.questionGoal)}</span> : null}
                 </span>
               </div>
-              {p.questionGoal ? (
-                <ProgressBar
-                  value={p.questionsToday}
-                  max={p.questionGoal}
-                  label="Questões resolvidas hoje em relação à meta diária"
-                  tone={p.questionsToday >= p.questionGoal ? 'success' : 'primary'}
-                  className="bg-surface-inset!"
-                  showOverflow
-                />
-              ) : (
+              {!p.questionGoal && (
                 <button type="button" onClick={onOpenSettings} className="min-h-11 text-left text-xs font-medium text-primary hover:underline">
                   Definir meta diária de questões
                 </button>
