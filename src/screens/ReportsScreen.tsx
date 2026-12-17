@@ -348,9 +348,11 @@ export function ReportsScreen() {
             <ul role="list" className="space-y-2">
               {discAccuracy.map((d) => (
                 <li key={d.disciplineId} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 rounded-lg bg-surface-muted px-3 py-3.5">
-                  <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2.5 gap-y-0.5">
-                    <DisciplineDot color={d.color} className="mt-1.5" />
-                    <h3 className="text-sm font-semibold text-fg [text-wrap:wrap]">{d.name}</h3>
+                  <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2.5 gap-y-0.5 text-sm">
+                    <span className="grid h-[1lh] shrink-0 place-items-center">
+                      <DisciplineDot color={d.color} />
+                    </span>
+                    <h3 className="font-semibold text-fg [text-wrap:wrap]">{d.name}</h3>
                     <p className="col-start-2 text-xs text-fg-muted">
                       {d.total > 0
                         ? plural(d.total, 'questão resolvida', 'questões resolvidas')

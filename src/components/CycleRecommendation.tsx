@@ -265,9 +265,13 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
                   )}
                 </div>
                 <div className="min-w-0 space-y-2">
-                  <div className="flex items-start gap-2">
-                    {discipline && <DisciplineDot color={discipline.color} className="mt-1.5" />}
-                    <h3 className="min-w-0 text-sm font-semibold leading-relaxed text-fg">{discipline?.name ?? 'Sessão de estudo'}</h3>
+                  <div className="flex items-start gap-2 text-sm leading-relaxed">
+                    {discipline && (
+                      <span className="grid h-[1lh] shrink-0 place-items-center">
+                        <DisciplineDot color={discipline.color} />
+                      </span>
+                    )}
+                    <h3 className="min-w-0 font-semibold text-fg">{discipline?.name ?? 'Sessão de estudo'}</h3>
                   </div>
                   <p className="text-sm leading-relaxed text-fg-muted">{title}</p>
                 </div>

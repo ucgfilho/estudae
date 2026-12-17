@@ -216,7 +216,7 @@ export function DailyMissionCard({
                     <Badge tone="info" className="shrink-0">Criada por você</Badge>
                     <div className="min-w-0 w-full space-y-1">
                       <p className="flex items-start gap-2 text-sm font-semibold leading-snug text-fg">
-                        {disc && <span className="mt-1 shrink-0"><DisciplineDot color={disc.color} /></span>}
+                        {disc && <span className="grid h-[1lh] shrink-0 place-items-center"><DisciplineDot color={disc.color} /></span>}
                         <span className="min-w-0">{disc?.name ?? (session.disciplineId === 'simulado' ? 'Simulado Geral BNB' : 'Sessão de estudo')}</span>
                       </p>
                       {subtitle && <p className="text-xs leading-relaxed text-fg-muted">{subtitle}</p>}
@@ -230,7 +230,7 @@ export function DailyMissionCard({
                   <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-surface text-xs font-semibold tabular-nums text-fg-muted">{activity.position}</span>
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="flex items-start gap-2 text-sm font-semibold leading-snug text-fg">
-                      <span className="mt-1 shrink-0"><DisciplineDot color={activity.discipline.color} /></span>
+                      <span className="grid h-[1lh] shrink-0 place-items-center"><DisciplineDot color={activity.discipline.color} /></span>
                       <span className="min-w-0">{activity.discipline.name}</span>
                     </p>
                     {activity.topic && <p className="text-xs leading-relaxed text-fg-muted">{activity.topic.title}</p>}

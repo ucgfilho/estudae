@@ -345,7 +345,9 @@ export function QuestionsScreen() {
               >
                 <div className="flex w-full items-start justify-between gap-2 text-xs font-medium">
                   <span className="flex min-w-0 flex-1 items-start gap-1.5">
-                    <DisciplineDot color={d.color} className="mt-1" />
+                    <span className="grid h-[1lh] shrink-0 place-items-center">
+                      <DisciplineDot color={d.color} />
+                    </span>
                     <span className="wrap-anywhere">{d.name}</span>
                   </span>
                   <span className="font-bold tabular-nums shrink-0">

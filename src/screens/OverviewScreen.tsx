@@ -5,7 +5,6 @@ import {
   CheckCircle,
   BookOpen,
   BookOpenCheck,
-  Calendar,
   Plus,
   ArrowRight,
   TrendingUp,
@@ -29,6 +28,7 @@ import { SessionModal } from '../components/modals/SessionModal';
 import { QuestionModal } from '../components/modals/QuestionModal';
 import { ErrorNoteModal } from '../components/modals/ErrorNoteModal';
 import { DailyMissionCard } from '../components/motivation/DailyMissionCard';
+import { MotivationalQuoteCard } from '../components/motivation/MotivationalQuoteCard';
 import { RankCard } from '../components/motivation/RankCard';
 import {
   useDisciplines,
@@ -47,11 +47,10 @@ import {
   studyStreak,
   topicProgress,
   reviewBuckets,
-  supersededSessionIds,
 } from '../domain/metrics';
 import { formatMinutes, formatPercent, formatInteger } from '../lib/format';
-import { startOfWeek, endOfWeek, formatDate } from '../lib/dates';
-import { startCycleTimer, startPlannedTimer } from '../services/timer';
+import { startOfWeek, endOfWeek } from '../lib/dates';
+import { startCycleTimer } from '../services/timer';
 import { resolveReviewDisplayTitle } from '../services/performance';
 import { errorMessage } from '../lib/utils';
 import { useSuccessToast } from '../components/ui/Toast';
@@ -116,36 +115,25 @@ export function OverviewScreen() {
   const approached = topicsProg.completed + topicsProg.inProgress;
   const revBuckets = useMemo(() => reviewBuckets(reviews, today), [reviews, today]);
 
-  const superseded = useMemo(() => supersededSessionIds(sessions), [sessions]);
-  const overdueSessionsInWeek = useMemo(
-    () =>
-      sessions.filter(
-        (s) =>
-          s.status === 'planejada' &&
-          !superseded.has(s.id) &&
-          s.date >= currentWeekStart &&
-          s.date < today,
-      ),
-    [sessions, superseded, currentWeekStart, today],
-  );
-
   const urgentReviews = useMemo(
     () => [...revBuckets.overdue, ...revBuckets.today],
     [revBuckets.overdue, revBuckets.today],
   );
   const totalUrgentReviews = urgentReviews.length;
 
-  const discMap = useMemo(() => new Map(disciplines.map((d) => [d.id, d])), [disciplines]);
+  const accuracyGoal = settings?.accuracyGoal ?? 80;
+  const accuracyValue = questionTotals.accuracy;
+  const accuracyGoalReached =
+    accuracyValue !== null &&
+    (accuracyGoal <= 0 ? accuracyValue > 0 : accuracyValue >= accuracyGoal);
+  const accuracyFillPercent =
+    accuracyValue === null
+      ? 0
+      : accuracyGoal <= 0
+        ? Math.min(100, Math.max(0, accuracyValue))
+        : Math.min(100, Math.max(0, (accuracyValue / accuracyGoal) * 100));
 
-  const handleStartBlock = async (sessionId: string) => {
-    setActionError(null);
-    try {
-      await startPlannedTimer(sessionId);
-      navigate('/estudar-agora');
-    } catch (err) {
-      setActionError(errorMessage(err));
-    }
-  };
+  const discMap = useMemo(() => new Map(disciplines.map((d) => [d.id, d])), [disciplines]);
 
   const handleStartCycle = async () => {
     setActionError(null);
@@ -304,77 +292,8 @@ export function OverviewScreen() {
           )}
         </Card>
 
-        {/* Pendências importantes do calendário */}
-        <Card
-          className="@min-[48rem]:row-span-2 @min-[48rem]:grid @min-[48rem]:grid-rows-subgrid"
-          title="Sessões planejadas no calendário"
-          description={
-            overdueSessionsInWeek.length > 0
-              ? overdueSessionsInWeek.length === 1
-                ? '1 sessão de dias anteriores aguarda conclusão.'
-                : `${overdueSessionsInWeek.length} sessões de dias anteriores aguardam conclusão.`
-              : 'Nenhuma sessão atrasada nesta semana.'
-          }
-          actions={
-            <button
-              type="button"
-              onClick={() => navigate('/calendario')}
-              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline max-lg:min-h-11 max-lg:px-2"
-            >
-              Abrir calendário <ArrowRight className="size-3" aria-hidden="true" />
-            </button>
-          }
-        >
-          {overdueSessionsInWeek.length > 0 ? (
-            <ul className="space-y-2">
-              {overdueSessionsInWeek.slice(0, 3).map((s) => {
-                const disc = discMap.get(s.disciplineId);
-                return (
-                  <li key={s.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 rounded-lg bg-surface-muted px-3 py-2.5">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2 text-xs">
-                        {disc && <DisciplineDot color={disc.color} />}
-                        <span className="font-semibold text-fg wrap-anywhere">
-                          {disc?.name ?? (s.disciplineId === 'simulado' ? 'Simulado Geral BNB' : 'Sessão')}
-                        </span>
-                        <span className="text-warning font-medium tabular-nums">
-                          {formatDate(s.date)} · {s.plannedMinutes} min
-                        </span>
-                      </div>
-                      {s.objective && (
-                        <p className="mt-0.5 wrap-anywhere text-xs text-fg-muted">{s.objective}</p>
-                      )}
-                    </div>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      className="max-sm:w-full"
-                      onClick={() => void handleStartBlock(s.id)}
-                    >
-                      Iniciar
-                    </Button>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <div className="control-height-lg flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-muted/50 px-3.5 py-3 text-sm">
-              <span className="flex items-center gap-2 text-fg-muted">
-                <Calendar className="size-4 text-primary shrink-0" aria-hidden="true" />
-                {currentWeekMetrics.totalSessions > 0
-                  ? `${currentWeekMetrics.completedSessions} de ${currentWeekMetrics.totalSessions} blocos da semana concluídos.`
-                  : 'Nenhuma sessão planejada para esta semana.'}
-              </span>
-              <button
-                type="button"
-                onClick={() => navigate('/calendario')}
-                className="inline-flex shrink-0 items-center text-xs font-medium text-fg-muted hover:text-fg max-lg:min-h-11 max-lg:px-2"
-              >
-                Ver agenda
-              </button>
-            </div>
-          )}
-        </Card>
+        {/* Frase motivacional diária (gerada a cada acesso) */}
+        <MotivationalQuoteCard />
       </div>
 
       {/* Resumo enxuto de ritmo e progresso (Informações Progressivas — sem gráficos pesados no painel de execução) */}
@@ -399,11 +318,28 @@ export function OverviewScreen() {
           label="Taxa de acerto"
           value={formatPercent(questionTotals.accuracy)}
           hint={`${formatInteger(questionTotals.correct)} acertos em ${formatInteger(questionTotals.total)} resolvidas`}
-          icon={<TrendingUp className="size-4" />}
+          icon={
+            accuracyGoalReached ? (
+              <Trophy className="size-4 text-amber-600 in-data-[theme=dark]:text-amber-300" />
+            ) : (
+              <TrendingUp className="size-4" />
+            )
+          }
           alignRows
+          className={accuracyGoalReached ? 'accuracy-gold-glass' : undefined}
+          background={
+            !accuracyGoalReached && accuracyFillPercent > 0 ? (
+              <div
+                aria-hidden="true"
+                data-testid="accuracy-fill"
+                className="pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r from-emerald-500/22 via-emerald-500/16 to-emerald-400/10 border-r border-emerald-500/35 transition-[width] duration-700 ease-out in-data-[theme=dark]:from-emerald-500/28 in-data-[theme=dark]:via-emerald-500/20 in-data-[theme=dark]:to-emerald-400/12"
+                style={{ width: `${accuracyFillPercent}%` }}
+              />
+            ) : undefined
+          }
           footer={
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-subtle">
-              <span>Meta: {settings?.accuracyGoal ?? 80}%</span>
+              <span>Meta: {accuracyGoal}%</span>
               <button
                 type="button"
                 onClick={() => navigate('/relatorios')}

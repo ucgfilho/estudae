@@ -258,6 +258,8 @@ export function StatCard({
   children,
   footer,
   alignRows = false,
+  className,
+  background,
 }: {
   label: string;
   value: ReactNode;
@@ -266,20 +268,24 @@ export function StatCard({
   children?: ReactNode;
   footer?: ReactNode;
   alignRows?: boolean;
+  className?: string;
+  background?: ReactNode;
 }) {
   return (
     <div className={cn(
-      'panel-padding flex min-w-0 flex-col gap-3 rounded-xl bg-surface ring-1 ring-border in-data-[theme=dark]:ring-0',
+      'relative overflow-hidden panel-padding flex min-w-0 flex-col gap-3 rounded-xl bg-surface ring-1 ring-border in-data-[theme=dark]:ring-0',
       alignRows && 'min-[22rem]:row-span-5 min-[22rem]:grid min-[22rem]:grid-rows-subgrid',
+      className,
     )}>
-      <div className="row-start-1 flex items-start justify-between gap-2">
+      {background}
+      <div className="relative z-10 row-start-1 flex items-start justify-between gap-2">
         <p className="text-xs font-medium text-fg-muted">{label}</p>
         {icon && <span className="shrink-0 text-fg-subtle" aria-hidden="true">{icon}</span>}
       </div>
-      <p className="row-start-2 text-2xl font-bold tracking-tight text-fg tabular-nums leading-tight wrap-anywhere">{value}</p>
-      {hint && <div className="row-start-3 text-xs leading-relaxed wrap-anywhere text-fg-muted">{hint}</div>}
-      {children && <div className="row-start-4 mt-auto">{children}</div>}
-      {footer && <div className="row-start-5 mt-auto">{footer}</div>}
+      <p className="relative z-10 row-start-2 text-2xl font-bold tracking-tight text-fg tabular-nums leading-tight wrap-anywhere">{value}</p>
+      {hint && <div className="relative z-10 row-start-3 text-xs leading-relaxed wrap-anywhere text-fg-muted">{hint}</div>}
+      {children && <div className="relative z-10 row-start-4 mt-auto">{children}</div>}
+      {footer && <div className="relative z-10 row-start-5 mt-auto">{footer}</div>}
     </div>
   );
 }
