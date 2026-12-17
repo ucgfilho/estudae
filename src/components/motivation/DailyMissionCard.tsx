@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { Flame, Play, Clock, ArrowRight, Repeat2, Target, CheckCircle2 } from 'lucide-react';
-import { Card, DisciplineDot, ProgressBar, Badge } from '../ui/Display';
+import { Flame, Play, Clock, ArrowRight, Repeat2, Target, CheckCircle2, Trophy } from 'lucide-react';
+import { Card, DisciplineDot, ProgressBar, Badge, PanelProgressFill } from '../ui/Display';
 import { Button } from '../ui/Button';
 import { ProgressRing } from './ProgressRing';
 import { dailyProgress, progressFraming } from '../../domain/motivation';
@@ -64,6 +64,20 @@ export function DailyMissionCard({
 
   const pct = Math.round(p.ratio * 100);
   const goalDone = p.goalMinutes > 0 && p.ratio >= 1;
+  const hasTimeGoal = !timeGoalsDisabled && p.goalMinutes > 0;
+  const questionGoal = p.questionGoal ?? 0;
+  const hasQuestionGoal = questionGoal > 0;
+  const timeProgress = hasTimeGoal ? Math.min(1, Math.max(0, p.studiedMinutes / p.goalMinutes)) : null;
+  const questionProgress = hasQuestionGoal ? Math.min(1, Math.max(0, p.questionsToday / questionGoal)) : null;
+  const activeGoals = [timeProgress, questionProgress].filter((v): v is number => v !== null);
+  const dailyFillPercent =
+    activeGoals.length > 0
+      ? (activeGoals.reduce((sum, v) => sum + v, 0) / activeGoals.length) * 100
+      : 0;
+  const dailyGoalReached =
+    activeGoals.length > 0 &&
+    (!hasTimeGoal || p.studiedMinutes >= p.goalMinutes) &&
+    (!hasQuestionGoal || p.questionsToday >= questionGoal);
   const nameOf = (id: string) => discMap.get(id)?.name ?? (id === 'simulado' ? 'Simulado Geral BNB' : 'Disciplina');
 
   return (
@@ -128,12 +142,25 @@ export function DailyMissionCard({
             </div>
           </section>
 
-          <section className="panel-padding flex min-w-0 flex-col gap-5 rounded-xl bg-surface-muted" aria-labelledby="mission-progress-title">
-            <h3 id="mission-progress-title" className="flex items-center gap-2 text-sm font-semibold text-fg">
-              <span className="grid size-8 shrink-0 place-items-center"><Target className="size-4 text-primary" aria-hidden="true" /></span>
+          <section
+            className={cn(
+              'relative overflow-hidden panel-padding flex min-w-0 flex-col gap-5 rounded-xl bg-surface-muted',
+              dailyGoalReached && 'accuracy-gold-glass',
+            )}
+            aria-labelledby="mission-progress-title"
+          >
+            <PanelProgressFill percent={dailyFillPercent} reached={dailyGoalReached} testId="daily-progress-fill" />
+            <h3 id="mission-progress-title" className="relative z-10 flex items-center gap-2 text-sm font-semibold text-fg">
+              <span className="grid size-8 shrink-0 place-items-center">
+                {dailyGoalReached ? (
+                  <Trophy className="size-4 text-amber-600 in-data-[theme=dark]:text-amber-300" aria-hidden="true" />
+                ) : (
+                  <Target className="size-4 text-primary" aria-hidden="true" />
+                )}
+              </span>
               Seu progresso hoje
             </h3>
-            <div className="flex items-center gap-4">
+            <div className="relative z-10 flex items-center gap-4">
               {!timeGoalsDisabled && p.goalMinutes > 0 && <ProgressRing
                 value={p.studiedMinutes}
                 max={p.goalMinutes}
@@ -150,7 +177,7 @@ export function DailyMissionCard({
               </div>
             </div>
 
-            <div className="space-y-2">
+            <div className="relative z-10 space-y-2">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h4 className="text-sm font-medium text-fg">Questões hoje</h4>
                 <span className="text-sm font-semibold tabular-nums text-fg">
@@ -174,7 +201,7 @@ export function DailyMissionCard({
               )}
             </div>
 
-            <div className="mt-auto space-y-3 rounded-lg bg-surface-inset p-3.5">
+            <div className={cn('relative z-10 mt-auto space-y-3 rounded-lg p-3.5', dailyGoalReached ? 'bg-surface/45 backdrop-blur-xs' : 'bg-surface-inset')}>
               <div className="flex items-start gap-2.5">
                 <CheckCircle2 className={cn('mt-0.5 size-4 shrink-0', completedToday > 0 ? 'text-success' : 'text-fg-muted')} aria-hidden="true" />
                 <p className="text-xs font-medium leading-relaxed text-fg">

@@ -22,6 +22,7 @@ import {
   ProgressBar,
   Badge,
   DisciplineDot,
+  PanelProgressFill,
   Alert,
 } from '../components/ui/Display';
 import { SessionModal } from '../components/modals/SessionModal';
@@ -56,18 +57,6 @@ import { errorMessage } from '../lib/utils';
 import { useSuccessToast } from '../components/ui/Toast';
 
 const reportActionClass = 'inline-flex w-fit min-h-9 max-lg:min-h-11 items-center gap-1 rounded text-xs font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 max-lg:px-2';
-
-function renderStatFill(fillPercent: number, reached: boolean, testId: string) {
-  if (reached || fillPercent <= 0) return undefined;
-  return (
-    <div
-      aria-hidden="true"
-      data-testid={testId}
-      className="pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r from-emerald-500/22 via-emerald-500/16 to-emerald-400/10 border-r border-emerald-500/35 transition-[width] duration-700 ease-out in-data-[theme=dark]:from-emerald-500/28 in-data-[theme=dark]:via-emerald-500/20 in-data-[theme=dark]:to-emerald-400/12"
-      style={{ width: `${fillPercent}%` }}
-    />
-  );
-}
 
 function TopicProgressLink({ metric }: { metric: keyof typeof TOPIC_PROGRESS_REPORTS }) {
   const { id, label } = TOPIC_PROGRESS_REPORTS[metric];
@@ -344,7 +333,7 @@ export function OverviewScreen() {
           }
           alignRows
           className={accuracyGoalReached ? 'accuracy-gold-glass' : undefined}
-          background={renderStatFill(accuracyFillPercent, accuracyGoalReached, 'accuracy-fill')}
+          background={<PanelProgressFill percent={accuracyFillPercent} reached={accuracyGoalReached} testId="accuracy-fill" />}
           footer={
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-subtle">
               <span>Meta: {accuracyGoal}%</span>
@@ -373,7 +362,7 @@ export function OverviewScreen() {
           }
           alignRows
           className={coverageGoalReached ? 'accuracy-gold-glass' : undefined}
-          background={renderStatFill(coverageFillPercent, coverageGoalReached, 'coverage-fill')}
+          background={<PanelProgressFill percent={coverageFillPercent} reached={coverageGoalReached} testId="coverage-fill" />}
           footer={<TopicProgressLink metric="coverage" />}
         />
         <StatCard
@@ -389,7 +378,7 @@ export function OverviewScreen() {
           }
           alignRows
           className={approachedGoalReached ? 'accuracy-gold-glass' : undefined}
-          background={renderStatFill(approachedFillPercent, approachedGoalReached, 'approached-fill')}
+          background={<PanelProgressFill percent={approachedFillPercent} reached={approachedGoalReached} testId="approached-fill" />}
           footer={<TopicProgressLink metric="approached" />}
         />
       </div>

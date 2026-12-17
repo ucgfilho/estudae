@@ -325,6 +325,26 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
   );
 }
 
+export function PanelProgressFill({
+  percent,
+  reached,
+  testId,
+}: {
+  percent: number;
+  reached: boolean;
+  testId?: string;
+}) {
+  if (reached || percent <= 0) return null;
+  return (
+    <div
+      aria-hidden="true"
+      data-testid={testId}
+      className="pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r from-emerald-500/22 via-emerald-500/16 to-emerald-400/10 border-r border-emerald-500/35 transition-[width] duration-700 ease-out in-data-[theme=dark]:from-emerald-500/28 in-data-[theme=dark]:via-emerald-500/20 in-data-[theme=dark]:to-emerald-400/12"
+      style={{ width: `${Math.min(100, Math.max(0, percent))}%` }}
+    />
+  );
+}
+
 export function DisciplineDot({ color, className }: { color: string; className?: string }) {
   return <span className={cn('inline-block size-2.5 shrink-0 rounded-full', className)} style={{ backgroundColor: color }} aria-hidden />;
 }

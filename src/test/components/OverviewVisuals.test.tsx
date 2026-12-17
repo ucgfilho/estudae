@@ -177,4 +177,62 @@ describe('MotivationalQuoteCard e Taxa de acerto na Visão Geral', () => {
     });
     expect(screen.queryByTestId('coverage-fill')).not.toBeInTheDocument();
   });
+
+  it('preenche Seu progresso hoje em verde proporcional e ativa dourado 3D ao bater as metas do dia', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));
+    const disciplines = await db.disciplines.toArray();
+    const now = new Date().toISOString();
+
+    await db.settings.update('settings', {
+      dailyGoalMinutes: 0,
+      weeklyGoalMinutes: 0,
+      dailyQuestionGoal: 20,
+    });
+
+    await db.questionLogs.put({
+      id: 'q-daily-half',
+      date: todayKey(),
+      disciplineId: disciplines[0].id,
+      topicId: null,
+      sessionId: null,
+      source: 'Cebraspe',
+      total: 10,
+      correct: 8,
+      incorrect: 2,
+      blank: 0,
+      durationMinutes: 15,
+      notes: '',
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    const { unmount } = render(
+      <MemoryRouter>
+        <ToastProvider>
+          <OverviewScreen />
+        </ToastProvider>
+      </MemoryRouter>,
+    );
+
+    const dailyFill = await screen.findByTestId('daily-progress-fill');
+    expect(dailyFill).toHaveStyle({ width: '50%' }); // 10 / 20 questões = 50%
+    expect(dailyFill.closest('.accuracy-gold-glass')).toBeNull();
+
+    unmount();
+
+    await db.questionLogs.update('q-daily-half', { total: 20, correct: 18, incorrect: 2 });
+
+    render(
+      <MemoryRouter>
+        <ToastProvider>
+          <OverviewScreen />
+        </ToastProvider>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Seu progresso hoje').closest('.accuracy-gold-glass')).not.toBeNull();
+    });
+    expect(screen.queryByTestId('daily-progress-fill')).not.toBeInTheDocument();
+  });
 });
