@@ -57,6 +57,18 @@ import { useSuccessToast } from '../components/ui/Toast';
 
 const reportActionClass = 'inline-flex w-fit min-h-9 max-lg:min-h-11 items-center gap-1 rounded text-xs font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 max-lg:px-2';
 
+function renderStatFill(fillPercent: number, reached: boolean, testId: string) {
+  if (reached || fillPercent <= 0) return undefined;
+  return (
+    <div
+      aria-hidden="true"
+      data-testid={testId}
+      className="pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r from-emerald-500/22 via-emerald-500/16 to-emerald-400/10 border-r border-emerald-500/35 transition-[width] duration-700 ease-out in-data-[theme=dark]:from-emerald-500/28 in-data-[theme=dark]:via-emerald-500/20 in-data-[theme=dark]:to-emerald-400/12"
+      style={{ width: `${fillPercent}%` }}
+    />
+  );
+}
+
 function TopicProgressLink({ metric }: { metric: keyof typeof TOPIC_PROGRESS_REPORTS }) {
   const { id, label } = TOPIC_PROGRESS_REPORTS[metric];
   const actionLabel = 'Acompanhar evolução';
@@ -132,6 +144,11 @@ export function OverviewScreen() {
       : accuracyGoal <= 0
         ? Math.min(100, Math.max(0, accuracyValue))
         : Math.min(100, Math.max(0, (accuracyValue / accuracyGoal) * 100));
+
+  const coverageFillPercent = Math.min(100, Math.max(0, topicsProg.percent ?? 0));
+  const coverageGoalReached = topicsProg.total > 0 && topicsProg.completed >= topicsProg.total;
+  const approachedFillPercent = Math.min(100, Math.max(0, topicsProg.approachedPercent ?? 0));
+  const approachedGoalReached = topicsProg.total > 0 && approached >= topicsProg.total;
 
   const discMap = useMemo(() => new Map(disciplines.map((d) => [d.id, d])), [disciplines]);
 
@@ -327,16 +344,7 @@ export function OverviewScreen() {
           }
           alignRows
           className={accuracyGoalReached ? 'accuracy-gold-glass' : undefined}
-          background={
-            !accuracyGoalReached && accuracyFillPercent > 0 ? (
-              <div
-                aria-hidden="true"
-                data-testid="accuracy-fill"
-                className="pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r from-emerald-500/22 via-emerald-500/16 to-emerald-400/10 border-r border-emerald-500/35 transition-[width] duration-700 ease-out in-data-[theme=dark]:from-emerald-500/28 in-data-[theme=dark]:via-emerald-500/20 in-data-[theme=dark]:to-emerald-400/12"
-                style={{ width: `${accuracyFillPercent}%` }}
-              />
-            ) : undefined
-          }
+          background={renderStatFill(accuracyFillPercent, accuracyGoalReached, 'accuracy-fill')}
           footer={
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-subtle">
               <span>Meta: {accuracyGoal}%</span>
@@ -356,22 +364,34 @@ export function OverviewScreen() {
           label="Cobertura do edital"
           value={formatPercent(topicsProg.percent)}
           hint={<span title="Tópicos concluídos ou dominados">{topicsProg.completed} de {topicsProg.total} tópicos</span>}
-          icon={<BookOpenCheck className="size-4" />}
+          icon={
+            coverageGoalReached ? (
+              <Trophy className="size-4 text-amber-600 in-data-[theme=dark]:text-amber-300" />
+            ) : (
+              <BookOpenCheck className="size-4" />
+            )
+          }
           alignRows
+          className={coverageGoalReached ? 'accuracy-gold-glass' : undefined}
+          background={renderStatFill(coverageFillPercent, coverageGoalReached, 'coverage-fill')}
           footer={<TopicProgressLink metric="coverage" />}
-        >
-          <ProgressBar value={topicsProg.completed} max={topicsProg.total || 1} label="Cobertura do edital" tone="success" />
-        </StatCard>
+        />
         <StatCard
           label="Tópicos em abordagem"
           value={formatPercent(topicsProg.approachedPercent)}
           hint={<span title="Tópicos em andamento, concluídos ou dominados">{approached} de {topicsProg.total} tópicos</span>}
-          icon={<BookOpen className="size-4" />}
+          icon={
+            approachedGoalReached ? (
+              <Trophy className="size-4 text-amber-600 in-data-[theme=dark]:text-amber-300" />
+            ) : (
+              <BookOpen className="size-4" />
+            )
+          }
           alignRows
+          className={approachedGoalReached ? 'accuracy-gold-glass' : undefined}
+          background={renderStatFill(approachedFillPercent, approachedGoalReached, 'approached-fill')}
           footer={<TopicProgressLink metric="approached" />}
-        >
-          <ProgressBar value={approached} max={topicsProg.total || 1} label="Tópicos em abordagem" tone="success" />
-        </StatCard>
+        />
       </div>
 
       {/* Gamificação em expansão progressiva para não competir com a execução do dia */}

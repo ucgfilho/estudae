@@ -111,4 +111,70 @@ describe('MotivationalQuoteCard e Taxa de acerto na Visão Geral', () => {
     });
     expect(screen.queryByTestId('accuracy-fill')).not.toBeInTheDocument();
   });
+
+  it('preenche Cobertura do edital e Tópicos em abordagem em verde proporcional e ativa dourado 3D em 100%', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));
+    const disciplines = await db.disciplines.toArray();
+    const now = new Date().toISOString();
+
+    await db.topics.clear();
+    await db.topics.bulkPut([
+      {
+        id: 't1',
+        disciplineId: disciplines[0].id,
+        title: 'Tópico 1',
+        parentTopicId: null,
+        status: 'concluido',
+        notes: '',
+        order: 0,
+        active: true,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: 't2',
+        disciplineId: disciplines[0].id,
+        title: 'Tópico 2',
+        parentTopicId: null,
+        status: 'em-andamento',
+        notes: '',
+        order: 1,
+        active: true,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ]);
+
+    const { unmount } = render(
+      <MemoryRouter>
+        <ToastProvider>
+          <OverviewScreen />
+        </ToastProvider>
+      </MemoryRouter>,
+    );
+
+    const coverageFill = await screen.findByTestId('coverage-fill');
+    expect(coverageFill).toHaveStyle({ width: '50%' }); // 1 de 2 concluído = 50%
+    expect(coverageFill.closest('.accuracy-gold-glass')).toBeNull();
+    // 2 de 2 em abordagem (1 concluído + 1 em andamento) = 100% -> dourado 3D
+    expect(screen.queryByTestId('approached-fill')).not.toBeInTheDocument();
+    expect(screen.getByText('Tópicos em abordagem').closest('.accuracy-gold-glass')).not.toBeNull();
+
+    unmount();
+
+    await db.topics.update('t2', { status: 'concluido' });
+
+    render(
+      <MemoryRouter>
+        <ToastProvider>
+          <OverviewScreen />
+        </ToastProvider>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Cobertura do edital').closest('.accuracy-gold-glass')).not.toBeNull();
+    });
+    expect(screen.queryByTestId('coverage-fill')).not.toBeInTheDocument();
+  });
 });
