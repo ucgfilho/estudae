@@ -64,10 +64,10 @@ describe('ErrorNoteModal - Dropdown de simulados', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByLabelText(/Simulado de referência \(Prova\)/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/Simulado ou prova/i)).toBeInTheDocument();
     });
 
-    const select = screen.getByRole('combobox', { name: /Simulado de referência \(Prova\)/i });
+    const select = screen.getByRole('combobox', { name: /Simulado ou prova/i });
     await userEvent.click(select);
     expect(screen.getAllByRole('option').length).toBeGreaterThanOrEqual(3);
     expect(screen.getByRole('option', { name: /Simulado BNB 2024 Geral/ })).toBeInTheDocument();
@@ -94,7 +94,7 @@ describe('ErrorNoteModal - Dropdown de simulados', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole('combobox', { name: /Simulado de referência \(Prova\)/i })).toHaveTextContent(exam.title);
+      expect(screen.getByRole('combobox', { name: /Simulado ou prova/i })).toHaveTextContent(exam.title);
     });
   });
 

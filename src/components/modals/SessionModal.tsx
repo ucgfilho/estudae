@@ -144,7 +144,7 @@ export function SessionModal({
             />
           </Field>
 
-          <Field label="Horário previsto" hint="Opcional (ex: 19:30)">
+          <Field label="Horário previsto" hint="Opcional, como 19:30">
             <TimeInput
               value={plannedStart}
               onChange={(e) => setPlannedStart(e.target.value)}
@@ -199,7 +199,7 @@ export function SessionModal({
           />
         </Field>
 
-        <Field label="Objetivo da sessão" hint="Ex: Resolver 20 questões sobre POO / Revisar sintaxe SQL">
+        <Field label="Objetivo da sessão" hint="Por exemplo: resolver 20 questões sobre POO ou revisar SQL">
           <Input
             type="text"
             placeholder="Qual a meta para este bloco de estudo?"

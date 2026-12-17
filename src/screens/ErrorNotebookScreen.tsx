@@ -334,14 +334,32 @@ export function ErrorNotebookScreen() {
                   </>
                 }
               >
-                <div className="space-y-5 panel-padding">
-                  <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-fg-muted">
-                    <span>{ERROR_TYPE_LABELS[note.errorType]}</span>
-                    {note.mockExamTitle && <span>Prova: {note.mockExamTitle}</span>}
-                    {(note.flashcards?.length ?? 0) > 0 && <span>{note.flashcards?.length} flashcards</span>}
-                    {note.nextReviewDate && <span>Próxima revisão: {formatDate(note.nextReviewDate)}</span>}
+                <div className="space-y-4 panel-padding">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="rounded-md bg-surface-muted px-2.5 py-1 font-medium text-fg-muted">
+                      {ERROR_TYPE_LABELS[note.errorType]}
+                    </span>
+                    {note.mockExamTitle && (
+                      <span className="rounded-md bg-surface-muted px-2.5 py-1 text-fg-muted">
+                        Prova: {note.mockExamTitle}
+                      </span>
+                    )}
+                    {note.sourceReference && (
+                      <span className="rounded-md bg-surface-muted px-2.5 py-1 text-fg-muted">
+                        Referência: {note.sourceReference}
+                      </span>
+                    )}
+                    {(note.flashcards?.length ?? 0) > 0 && (
+                      <span className="rounded-md bg-surface-muted px-2.5 py-1 text-fg-muted tabular-nums">
+                        {note.flashcards?.length} {note.flashcards?.length === 1 ? 'flashcard' : 'flashcards'}
+                      </span>
+                    )}
+                    {note.nextReviewDate && (
+                      <span className="rounded-md bg-surface-muted px-2.5 py-1 text-fg-muted tabular-nums">
+                        Próxima revisão: {formatDate(note.nextReviewDate)}
+                      </span>
+                    )}
                   </div>
-                  {note.sourceReference && <p className="text-xs text-fg-muted">Referência: {note.sourceReference}</p>}
                   <div className="space-y-2 text-sm leading-relaxed text-fg">
                     <h3 className="text-sm font-semibold">Aprendizado</h3>
                     <FormattedText text={note.explanation} />

@@ -52,7 +52,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
   const totalResults = results.topics.length + results.sessions.length + results.errorNotes.length;
 
   return (
-    <Dialog open={open} onClose={onClose} title="Busca Rápida no Conteúdo" size="md">
+    <Dialog open={open} onClose={onClose} title="Buscar no conteúdo" size="md">
       <div className="space-y-4">
         <InputWithIcon
           type="search"
@@ -118,10 +118,12 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
                       }}
                       className="w-full text-left p-2 max-lg:p-3 max-lg:min-h-11 rounded-lg hover:bg-surface-muted flex items-center justify-between gap-2 text-sm group"
                     >
-                      <div className="min-w-0">
+                      <div className="min-w-0 space-y-0.5">
                         <div className="font-medium text-fg wrap-anywhere">{s.objective || 'Sessão de estudo'}</div>
-                        <div className="text-xs text-fg-muted wrap-anywhere">
-                          {formatDate(s.date)} • {d?.name} ({s.plannedMinutes} min)
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-fg-muted wrap-anywhere">
+                          <span>{formatDate(s.date)}</span>
+                          {d?.name && <span>{d.name}</span>}
+                          <span className="tabular-nums">{s.plannedMinutes} min</span>
                         </div>
                       </div>
                       <ArrowRight className="size-4 text-fg-subtle shrink-0 opacity-0 max-lg:opacity-60 group-hover:opacity-100 transition-opacity" />

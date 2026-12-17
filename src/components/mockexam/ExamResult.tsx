@@ -48,7 +48,7 @@ export function ExamResult({ exam, disciplines, accuracyGoal }: ExamResultProps)
   return (
     <Card
       title="Seu resultado"
-      description={`${exam.title}${exam.date ? ` · realizado em ${formatDate(exam.date)}` : ''} — enviado em ${new Date(exam.submittedAt ?? exam.updatedAt).toLocaleString('pt-BR')}`}
+      description={`${exam.title}${exam.date ? `, realizado em ${formatDate(exam.date)}` : ''}, enviado em ${new Date(exam.submittedAt ?? exam.updatedAt).toLocaleString('pt-BR')}`}
       actions={
         <Button size="sm" icon={<Undo2 className="size-4" />} onClick={() => void reopenMockExam(exam.id)}>
           Reabrir folha
@@ -89,7 +89,13 @@ export function ExamResult({ exam, disciplines, accuracyGoal }: ExamResultProps)
           <StatCard
             label="Aproveitamento"
             value={<span data-testid="stat-accuracy">{formatPercent(totals.accuracy)}</span>}
-            hint={totals.annulled > 0 ? `${totals.annulled} anulada(s) desconsiderada(s)` : undefined}
+            hint={
+              totals.annulled > 0
+                ? totals.annulled === 1
+                  ? '1 anulada desconsiderada'
+                  : `${totals.annulled} anuladas desconsideradas`
+                : undefined
+            }
           />
         </div>
 
@@ -156,7 +162,7 @@ export function ExamResult({ exam, disciplines, accuracyGoal }: ExamResultProps)
           <h3 className="mb-1 text-sm font-semibold text-fg">Questão a questão</h3>
           <p className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
             <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-success" aria-hidden /> Acerto</span>
-            <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-danger" aria-hidden /> Erro (sua resposta → correta)</span>
+            <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-danger" aria-hidden /> Erro (sua resposta e gabarito)</span>
             <span className="inline-flex items-center gap-1"><Minus className="size-3.5" aria-hidden /> Em branco</span>
             <span className="inline-flex items-center gap-1"><CircleMinus className="size-3.5" aria-hidden /> Anulada</span>
           </p>

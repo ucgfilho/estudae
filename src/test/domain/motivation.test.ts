@@ -158,19 +158,19 @@ describe('domain/motivation - deterministic messages', () => {
   it('generates consistent messages for question-goal', () => {
     const msg = formatAchievementMessage('question-goal');
     expect(msg.title).toBe('Meta de questões atingida');
-    expect(msg.body).toBe('Volume diário de questões cumprido. É assim que se fixa o conteúdo.');
+    expect(msg.body).toBe('Você concluiu o volume de questões planejado para hoje.');
   });
 
   it('generates consistent messages for questions-great', () => {
     const msg = formatAchievementMessage('questions-great', '8/10 acertos (80%)', 'Direito Administrativo');
     expect(msg.title).toBe('Ótimo desempenho em Direito Administrativo');
-    expect(msg.body).toBe('Você acertou 8/10 (80%). Acima da sua meta de acerto.');
+    expect(msg.body).toBe('Você acertou 8/10 (80%), acima da sua meta de acerto.');
   });
 
   it('generates consistent messages for questions-perfect', () => {
     const msg = formatAchievementMessage('questions-perfect', '10/10 acertos (100%)', 'Português');
     expect(msg.title).toBe('Gabaritou em Português');
-    expect(msg.body).toBe('Você acertou 10/10 (100%). Excelente domínio do conteúdo.');
+    expect(msg.body).toBe('Você acertou 10/10 (100%) nesta bateria.');
   });
 
   it('generates consistent messages for personal-best', () => {
@@ -182,12 +182,12 @@ describe('domain/motivation - deterministic messages', () => {
   it('generates consistent messages for streak-milestone', () => {
     const msg = formatAchievementMessage('streak-milestone', '7 dias seguidos');
     expect(msg.title).toBe('7 dias seguidos de estudo');
-    expect(msg.body).toBe('Sua constância constrói resultados sólidos. Continue avançando!');
+    expect(msg.body).toBe('Ótima sequência de estudos. Continue assim!');
   });
 
   it('generates consistent messages for questions-logged', () => {
     const msg = formatAchievementMessage('questions-logged', '6/10 acertos (60%)', 'Matemática');
     expect(msg.title).toBe('Questões registradas em Matemática');
-    expect(msg.body).toBe('Você acertou 6/10 (60%). Cada erro mapeado vira revisão no Caderno de Erros.');
+    expect(msg.body).toBe('Você acertou 6/10 (60%). Os erros anotados viram revisões no Caderno de Erros.');
   });
 });

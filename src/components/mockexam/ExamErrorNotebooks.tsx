@@ -11,6 +11,7 @@ import {
   Edit2,
   Trash2,
   Layers,
+  ArrowRight,
 } from 'lucide-react';
 import { Button, IconButton } from '../ui/Button';
 import { Alert, Badge, Card, DisciplineDot } from '../ui/Display';
@@ -163,8 +164,9 @@ export function ExamErrorNotebooks({ exam, disciplines }: { exam: MockExam; disc
                 <BookOpen className="size-3.5" />
                 <span>Cadernos vinculados a esta prova ({associatedNotes.length})</span>
               </h4>
-              <Link to="/erros" className="inline-flex min-h-9 max-lg:min-h-11 items-center text-xs text-primary hover:underline font-medium">
-                Ver todos na seção Caderno de Erros →
+              <Link to="/erros" className="inline-flex min-h-9 max-lg:min-h-11 items-center gap-1 text-xs text-primary hover:underline font-medium">
+                Ver todos no Caderno de Erros
+                <ArrowRight className="size-3.5" aria-hidden />
               </Link>
             </div>
 

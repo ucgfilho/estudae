@@ -52,7 +52,7 @@ export function RescheduleModal({ open, onClose, session, onRescheduled }: Resch
     <Dialog
       open={open}
       onClose={onClose}
-      title="Reagendar Sessão"
+      title="Reagendar sessão"
       size="sm"
       footer={
         <>
@@ -90,7 +90,7 @@ export function RescheduleModal({ open, onClose, session, onRescheduled }: Resch
           />
         </Field>
 
-        <Field label="Horário previsto" hint="Opcional (HH:mm)">
+        <Field label="Horário previsto" hint="Opcional, como 19:30">
           <TimeInput
             value={plannedStart}
             onChange={(e) => setPlannedStart(e.target.value)}

@@ -81,8 +81,8 @@ export function TopicModal({
       onClose={onClose}
       title={
         topicToEdit
-          ? `Editar ${isSubtopic ? 'Subtópico' : 'Tópico'}`
-          : `Novo ${isSubtopic ? 'Subtópico' : 'Tópico'}`
+          ? `Editar ${isSubtopic ? 'subtópico' : 'tópico'}`
+          : `Novo ${isSubtopic ? 'subtópico' : 'tópico'}`
       }
       size="sm"
       footer={
@@ -103,7 +103,7 @@ export function TopicModal({
           </Alert>
         )}
 
-        <Field label={isSubtopic ? 'Título do Subtópico' : 'Título do Tópico'} required>
+        <Field label={isSubtopic ? 'Título do subtópico' : 'Título do tópico'} required>
           <Input
             type="text"
             placeholder={isSubtopic ? 'Ex: Herança e Polimorfismo' : 'Ex: Programação Orientada a Objetos'}
@@ -124,7 +124,7 @@ export function TopicModal({
           </Select>
         </Field>
 
-        <Field label="Anotações / Dicas">
+        <Field label="Anotações">
           <Textarea
             rows={2}
             placeholder="Observações importantes, referências de estudo..."

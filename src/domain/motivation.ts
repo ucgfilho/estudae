@@ -276,19 +276,19 @@ export function formatAchievementMessage(
     case 'question-goal': {
       return {
         title: 'Meta de questões atingida',
-        body: 'Volume diário de questões cumprido. É assim que se fixa o conteúdo.',
+        body: 'Você concluiu o volume de questões planejado para hoje.',
       };
     }
     case 'questions-great': {
       return {
         title: `Ótimo desempenho${disc}`,
-        body: detail ? `Você acertou ${detail.replace(/\s*acertos?/i, '')}. Acima da sua meta de acerto.` : 'Desempenho acima da sua meta de acerto.',
+        body: detail ? `Você acertou ${detail.replace(/\s*acertos?/i, '')}, acima da sua meta de acerto.` : 'Desempenho acima da sua meta de acerto.',
       };
     }
     case 'questions-perfect': {
       return {
         title: `Gabaritou${disc}`,
-        body: detail ? `Você acertou ${detail.replace(/\s*acertos?/i, '')}. Excelente domínio do conteúdo.` : '100% de acerto nesta bateria. Considere aumentar a dificuldade.',
+        body: detail ? `Você acertou ${detail.replace(/\s*acertos?/i, '')} nesta bateria.` : '100% de acerto nesta bateria.',
       };
     }
     case 'personal-best': {
@@ -301,15 +301,15 @@ export function formatAchievementMessage(
       const days = streakDays ?? (detail ? parseInt(detail.replace(' dias seguidos', ''), 10) : null);
       return {
         title: days ? `${days} dias seguidos de estudo` : 'Marco de constância atingido',
-        body: 'Sua constância constrói resultados sólidos. Continue avançando!',
+        body: 'Ótima sequência de estudos. Continue assim!',
       };
     }
     case 'questions-logged': {
       return {
         title: `Questões registradas${disc}`,
         body: detail
-          ? `Você acertou ${detail.replace(/\s*acertos?/i, '')}. Cada erro mapeado vira revisão no Caderno de Erros.`
-          : 'Bateria registrada. Erros viram revisão; acertos confirmam o que você já domina.',
+          ? `Você acertou ${detail.replace(/\s*acertos?/i, '')}. Os erros anotados viram revisões no Caderno de Erros.`
+          : 'Bateria registrada. Os erros anotados viram revisões no Caderno de Erros.',
       };
     }
   }

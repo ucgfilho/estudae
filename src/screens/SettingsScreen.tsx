@@ -462,14 +462,32 @@ export function SettingsScreen() {
               <p>
                 O arquivo de backup de <strong>{formatDate(pendingBackup.backup.exportedAt.slice(0, 10))}</strong> é válido.
               </p>
-              <div className="rounded-lg bg-surface-muted p-2 text-xs space-y-1">
-                <div>• Disciplinas: {pendingBackup.counts.disciplines}</div>
-                <div>• Tópicos: {pendingBackup.counts.topics}</div>
-                <div>• Sessões de estudo: {pendingBackup.counts.sessions}</div>
-                <div>• Lançamentos de questões: {pendingBackup.counts.questionLogs}</div>
-                <div>• Caderno de erros: {pendingBackup.counts.errorNotes}</div>
-                <div>• Revisões: {pendingBackup.counts.reviews}</div>
-              </div>
+              <ul className="divide-y divide-border/40 rounded-lg bg-surface-muted px-3 py-1 text-xs">
+                <li className="flex items-center justify-between py-1.5">
+                  <span className="text-fg-muted">Disciplinas</span>
+                  <strong className="tabular-nums text-fg">{pendingBackup.counts.disciplines}</strong>
+                </li>
+                <li className="flex items-center justify-between py-1.5">
+                  <span className="text-fg-muted">Tópicos</span>
+                  <strong className="tabular-nums text-fg">{pendingBackup.counts.topics}</strong>
+                </li>
+                <li className="flex items-center justify-between py-1.5">
+                  <span className="text-fg-muted">Sessões de estudo</span>
+                  <strong className="tabular-nums text-fg">{pendingBackup.counts.sessions}</strong>
+                </li>
+                <li className="flex items-center justify-between py-1.5">
+                  <span className="text-fg-muted">Lançamentos de questões</span>
+                  <strong className="tabular-nums text-fg">{pendingBackup.counts.questionLogs}</strong>
+                </li>
+                <li className="flex items-center justify-between py-1.5">
+                  <span className="text-fg-muted">Caderno de erros</span>
+                  <strong className="tabular-nums text-fg">{pendingBackup.counts.errorNotes}</strong>
+                </li>
+                <li className="flex items-center justify-between py-1.5">
+                  <span className="text-fg-muted">Revisões</span>
+                  <strong className="tabular-nums text-fg">{pendingBackup.counts.reviews}</strong>
+                </li>
+              </ul>
               <p className="text-danger font-medium text-xs">
                 Atenção: Os dados atuais serão substituídos integralmente pelo conteúdo do backup.
               </p>

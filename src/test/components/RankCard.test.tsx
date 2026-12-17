@@ -100,7 +100,7 @@ describe('RankCard', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('evitar perder 200 XP');
 
     await user.click(screen.getByText('Escada de patentes e histórico'));
-    const penalty = screen.getByText(/Dia sem estudo válido/).closest('li')!;
+    const penalty = screen.getByText(/Dia sem estudo suficiente/).closest('li')!;
     expect(within(penalty).getByText('05/12/2026')).toBeInTheDocument();
     expect(within(penalty).getByText('−250')).toBeInTheDocument();
   });

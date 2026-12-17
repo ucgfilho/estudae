@@ -398,7 +398,11 @@ export function CalendarScreen() {
           <div className="lg:hidden">
             <Card
               title={`Dia selecionado: ${formatDate(currentDate)}`}
-              description={`${(sessionsByDate.get(currentDate) ?? []).length} sessão(ões) · Estudado: ${formatMinutes(Math.round((secondsByDate.get(currentDate) ?? 0) / 60))}`}
+              description={(() => {
+                const count = (sessionsByDate.get(currentDate) ?? []).length;
+                const studied = formatMinutes(Math.round((secondsByDate.get(currentDate) ?? 0) / 60));
+                return `${count} ${count === 1 ? 'sessão' : 'sessões'}, estudado ${studied}`;
+              })()}
               actions={
                 <Button
                   variant="secondary"
@@ -549,7 +553,7 @@ export function CalendarScreen() {
       {view === 'daily' && (
         <Card
           title={`Sessões para ${formatDate(currentDate, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`}
-          description={`${!timeGoalsDisabled && dailyGoal > 0 ? `Meta diária de estudo: ${formatMinutes(dailyGoal)} | ` : ''}Estudado hoje: ${formatMinutes(Math.round((secondsByDate.get(currentDate) ?? 0) / 60))}`}
+          description={`${!timeGoalsDisabled && dailyGoal > 0 ? `Meta diária: ${formatMinutes(dailyGoal)} · ` : ''}Estudado no dia: ${formatMinutes(Math.round((secondsByDate.get(currentDate) ?? 0) / 60))}`}
           actions={
             <Button
               variant="secondary"
@@ -749,8 +753,8 @@ export function CalendarScreen() {
                 <span className="text-xs text-fg-muted font-medium">Tópico</span>
                 <div className="font-medium text-fg mt-0.5">
                   {selectedSessionDetail.topicId
-                    ? topicMap.get(selectedSessionDetail.topicId)?.title ?? '—'
-                    : 'Geral / Não especificado'}
+                    ? topicMap.get(selectedSessionDetail.topicId)?.title ?? 'Tópico removido'
+                    : 'Geral (sem tópico)'}
                 </div>
               </div>
             </div>
@@ -818,17 +822,16 @@ export function CalendarScreen() {
                   </>
                 }
               >
-                <div className="mt-2 space-y-1 text-xs text-fg-muted max-h-32 overflow-y-auto">
+                <ul className="mt-2.5 divide-y divide-border/40 text-xs text-fg-muted max-h-40 overflow-y-auto">
                   {selectedSessionDetail.history.map((h, i) => (
-                    <div key={i} className="flex items-center gap-2">
-                      <span className="tabular-nums text-fg-subtle">
-                        {new Date(h.at).toLocaleDateString('pt-BR')} {new Date(h.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                    <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-1.5 first:pt-0 last:pb-0">
+                      <span className="text-fg leading-relaxed wrap-anywhere">{h.description}</span>
+                      <span className="shrink-0 tabular-nums text-[11px] text-fg-subtle">
+                        {new Date(h.at).toLocaleDateString('pt-BR')} às {new Date(h.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
                       </span>
-                      <span>—</span>
-                      <span>{h.description}</span>
-                    </div>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </Disclosure>
             )}
           </div>

@@ -340,14 +340,14 @@ export function ErrorNoteModal({
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field
-            label="Simulado de referência (Prova)"
+            label="Simulado ou prova"
             hint={availableExams.length > 0 ? 'Escolha de qual prova é esta questão' : 'Nenhum simulado cadastrado'}
           >
             <Select
               value={selectedMockExamId}
               onChange={(e) => handleExamChange(e.target.value)}
             >
-              <option value="">Nenhum (questão avulsa / outro concurso)</option>
+              <option value="">Questão avulsa ou de outro concurso</option>
               {availableExams.map((exam) => (
                 <option key={exam.id} value={exam.id}>
                   {exam.title}{exam.date ? ` · ${formatDate(exam.date)}` : ''}{!exam.submittedAt ? ' (em andamento)' : ''}
@@ -359,7 +359,7 @@ export function ErrorNoteModal({
           <Field
             label="Identificação da questão"
             required={Boolean(selectedExam)}
-            hint={selectedExam ? 'Ex: questão 54 (ou apenas 54)' : 'Ex: Q12345 QConcursos, CESPE 2024'}
+            hint={selectedExam ? 'Por exemplo: questão 54' : 'Por exemplo: Q12345 do QConcursos ou Cebraspe 2024'}
           >
             <Input
               type="text"
@@ -371,7 +371,7 @@ export function ErrorNoteModal({
           </Field>
         </div>
 
-        <Field label="Explicação correta / Resumo do aprendizado" hint="Opcional: qual era a pegadinha ou conceito fundamental que causou o erro?">
+        <Field label="Explicação e resumo do aprendizado" hint="Qual era o detalhe importante ou conceito que faltou?">
           <RichTextEditor
             rows={6}
             placeholder="Explique com suas palavras o porquê da alternativa correta e o que você aprendeu com o erro..."
@@ -509,7 +509,7 @@ export function ErrorNoteModal({
               checked={scheduleReviews}
               onChange={(e) => setScheduleReviews(e.target.checked)}
               label="Agendar revisões espaçadas automaticamente"
-              description="Cria lembretes de revisão futuros (1, 7 e 30 dias após a data do erro, ou conforme configurado)."
+              description="Cria lembretes nos intervalos configurados (como 1, 7 e 30 dias após o erro)."
             />
           </div>
         )}

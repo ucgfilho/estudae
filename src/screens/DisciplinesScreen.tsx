@@ -310,7 +310,7 @@ export function DisciplinesScreen() {
                 <DisciplineDot color={currentDiscipline.color} className="size-3" />
                 <span>{currentDiscipline.name}</span>
                 <Badge tone={currentDiscipline.kind === 'technical' ? 'primary' : 'neutral'}>
-                  {currentDiscipline.kind === 'technical' ? 'Específica / Técnica' : 'Conhecimentos Gerais'}
+                  {currentDiscipline.kind === 'technical' ? 'Conhecimentos Específicos' : 'Conhecimentos Gerais'}
                 </Badge>
               </div>
             }
@@ -318,7 +318,7 @@ export function DisciplinesScreen() {
           >
             <div className="space-y-2">
               <div className="flex flex-wrap items-baseline justify-between gap-1 text-xs">
-                <span className="font-semibold text-fg">Progresso dos Tópicos Ativos</span>
+                <span className="font-semibold text-fg">Progresso dos tópicos ativos</span>
                 <span className="text-fg-subtle">
                   {discMetrics.completed} de {discMetrics.total} concluídos ({formatPercent(discMetrics.percent)})
                 </span>

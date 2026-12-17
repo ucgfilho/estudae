@@ -131,7 +131,7 @@ export function CelebrationLayer() {
     ...list.filter((a) => a !== primary && SHORT_LABEL[a.kind]).map((a) => SHORT_LABEL[a.kind]!),
     ...list
       .filter((a) => a.detail)
-      .map((a) => (a.disciplineId && discName.get(a.disciplineId) ? `${discName.get(a.disciplineId)} · ${a.detail}` : a.detail!)),
+      .map((a) => (a.disciplineId && discName.get(a.disciplineId) ? `${discName.get(a.disciplineId)}: ${a.detail}` : a.detail!)),
     ...(celebration.extra ? [celebration.extra] : []),
   ].filter((v, i, arr) => arr.indexOf(v) === i);
 
@@ -184,7 +184,7 @@ export function CelebrationLayer() {
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-fg">{celebration.title}</p>
-            <p className="mt-0.5 text-sm text-fg-muted">{celebration.body}</p>
+            <p className="mt-1 text-sm leading-relaxed text-fg-muted">{celebration.body}</p>
           </div>
         </div>
 

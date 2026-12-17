@@ -48,7 +48,7 @@ describe('PostponeReviewModal (Calendar view)', () => {
     expect(screen.getByText('Revisar Concordância Verbal')).toBeInTheDocument();
     expect(screen.getByText('+1 dia')).toBeInTheDocument();
     expect(screen.getByText('+3 dias')).toBeInTheDocument();
-    expect(screen.getByText('+7 dias (1 sem)')).toBeInTheDocument();
+    expect(screen.getByText('+7 dias')).toBeInTheDocument();
     expect(screen.getByText('Seg')).toBeInTheDocument();
     expect(screen.getByText('Dom')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^fechar$/i })).toBeInTheDocument();

@@ -261,7 +261,7 @@ export function computeRank(input: RankInput): RankState {
       const reconquered = direction === 'up' && after <= highestRankIndex;
       const reason =
         direction === 'down'
-          ? `Perda de patente (${RANKS[before].name} → ${RANKS[after].name}) por falta de consistência`
+          ? `Mudou de patente: de ${RANKS[before].name} para ${RANKS[after].name}`
           : reconquered
             ? `Patente ${RANKS[after].name} reconquistada`
             : `Patente ${RANKS[after].name} conquistada`;
@@ -278,11 +278,11 @@ export function computeRank(input: RankInput): RankState {
       if (after > highestRankIndex) highestRankIndex = after;
 
       if (direction === 'down') {
-        finalLabel = `${label} · caiu para ${RANKS[after].name}`;
+        finalLabel = `${label} (caiu para ${RANKS[after].name})`;
       } else if (reconquered) {
-        finalLabel = `${label} · reconquistou ${RANKS[after].name}`;
+        finalLabel = `${label} (reconquistou ${RANKS[after].name})`;
       } else {
-        finalLabel = `${label} · subiu para ${RANKS[after].name}`;
+        finalLabel = `${label} (subiu para ${RANKS[after].name})`;
       }
     }
 
@@ -384,7 +384,7 @@ export function computeRank(input: RankInput): RankState {
         const protectedRank = RANKS[rankIndexForXp(xp)];
         apply(day, 'shield-used', 0, `Escudo de Patente impediu perda de ${protectedRank.name}`);
       }
-      apply(day, 'penalty', -loss, `Dia sem estudo válido (${n}ª falta não protegida)`);
+      apply(day, 'penalty', -loss, `Dia sem estudo suficiente (${n}ª falta sem proteção)`);
     }
   }
 

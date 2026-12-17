@@ -439,7 +439,7 @@ export function QuestionsScreen() {
 
                     <div className="flex items-center justify-between gap-2 pt-0.5">
                       <span className="min-w-0 flex-1 text-fg-muted wrap-break-word">
-                        {log.source ? `Fonte: ${log.source}` : 'Sem banca/fonte'}
+                        {log.source ? `Fonte: ${log.source}` : 'Sem banca informada'}
                       </span>
                       <div className="inline-flex shrink-0 items-center justify-end gap-1">
                         {log.incorrect > 0 && (
@@ -489,8 +489,8 @@ export function QuestionsScreen() {
               <thead className="bg-surface-muted/40 text-xs font-semibold text-fg-muted">
                 <tr>
                   <th className="py-2.5 px-1.5 xl:px-3">Data</th>
-                  <th className="py-2.5 px-1.5 xl:px-3">Disciplina / Conteúdo</th>
-                  <th className="py-2.5 px-1.5 xl:px-3">Banca/Fonte</th>
+                  <th className="py-2.5 px-1.5 xl:px-3">Disciplina e conteúdo</th>
+                  <th className="py-2.5 px-1.5 xl:px-3">Banca ou fonte</th>
                   <th className="py-2.5 px-1.5 xl:px-3 text-center">Total</th>
                   <th className="py-2.5 px-1.5 xl:px-3 text-center">Acertos</th>
                   <th className="py-2.5 px-1.5 xl:px-3 text-center">Erros</th>

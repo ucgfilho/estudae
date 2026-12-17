@@ -167,7 +167,7 @@ export function QuestionModal({
             />
           </Field>
 
-          <Field label="Banca ou fonte" hint="Ex: Cespe, FCC, FGV, Gran, QConcursos">
+          <Field label="Banca ou fonte" hint="Por exemplo: Cebraspe, FCC, FGV ou QConcursos">
             <Input
               type="text"
               placeholder="Ex: Cebraspe / BNB 2024"
@@ -246,7 +246,7 @@ export function QuestionModal({
               />
             </Field>
 
-            <Field label="Total" hint={validation.totalWasComputed ? 'Auto-calculado' : 'Total'} error={countErrors.total}>
+            <Field label="Total" hint={validation.totalWasComputed ? 'Calculado automaticamente' : 'Total de questões'} error={countErrors.total}>
               <Input
                 type="number"
                 min="0"

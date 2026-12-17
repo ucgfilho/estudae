@@ -53,7 +53,7 @@ export function ChecklistImportModal({
     <Dialog
       open={open}
       onClose={onClose}
-      title={`Importar Conteúdo — ${disciplineName}`}
+      title={`Importar conteúdos de ${disciplineName}`}
       size="lg"
       footer={
         <>
@@ -83,7 +83,7 @@ export function ChecklistImportModal({
           Cole a lista de conteúdos do edital ou do seu plano. Linhas com numeração secundária (ex: <code>1.1</code>) ou com recuo (espaços/tab) serão interpretadas como subtópicos.
         </p>
 
-        <Field label="Texto do edital / checklist" hint="Exemplo: 1. Algoritmos | 1.1 Ordenação | 1.2 Busca em Grafos">
+        <Field label="Texto do edital ou checklist" hint="Exemplo: 1. Algoritmos, 1.1 Ordenação, 1.2 Busca em Grafos">
           <Textarea
             rows={6}
             placeholder={`1. Engenharia de Requisitos\n  1.1 Elicitação e Análise\n  1.2 Especificação e Validação\n2. Metodologias Ágeis\n  2.1 Scrum e Kanban`}
@@ -95,10 +95,10 @@ export function ChecklistImportModal({
         <div>
           <div className="flex items-center justify-between pb-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-fg-subtle flex items-center gap-1.5">
-              <ListChecks className="size-4" /> Prévia da Importação
+              <ListChecks className="size-4" /> Prévia da importação
             </span>
             <span className="text-xs font-medium text-fg-muted">
-              {counts.topics} {counts.topics === 1 ? 'tópico' : 'tópicos'} | {counts.subtopics}{' '}
+              {counts.topics} {counts.topics === 1 ? 'tópico' : 'tópicos'} e {counts.subtopics}{' '}
               {counts.subtopics === 1 ? 'subtópico' : 'subtópicos'}
             </span>
           </div>
@@ -118,8 +118,8 @@ export function ChecklistImportModal({
                   {item.subtopics.length > 0 && (
                     <div className="pl-5 space-y-0.5 text-xs text-fg-muted">
                       {item.subtopics.map((sub, sIdx) => (
-                        <div key={sIdx} className="flex items-center gap-1.5">
-                          <span className="text-fg-subtle">•</span>
+                        <div key={sIdx} className="flex items-center gap-2">
+                          <span className="size-1 rounded-full bg-fg-subtle shrink-0" aria-hidden />
                           {sub}
                         </div>
                       ))}

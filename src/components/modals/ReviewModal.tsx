@@ -90,7 +90,7 @@ export function CreateReviewModal({
     <Dialog
       open={open}
       onClose={onClose}
-      title="Agendar Ciclo de Revisões"
+      title="Agendar ciclo de revisões"
       size="sm"
       footer={
         <>
@@ -143,7 +143,7 @@ export function CreateReviewModal({
           </Select>
         </Field>
 
-        <Field label="Assunto / Título da revisão" required>
+        <Field label="Assunto da revisão" required>
           <Input
             type="text"
             placeholder="Ex: Revisar conceitos de Scrum e papéis"
@@ -153,7 +153,7 @@ export function CreateReviewModal({
           />
         </Field>
 
-        <Field label="Data base" hint="A partir de quando calcular os intervalos (1d, 7d, 30d)">
+        <Field label="Data base" hint="Data inicial para calcular os intervalos (1, 7 e 30 dias)">
           <DateInput
             value={baseDate}
             onChange={(e) => setBaseDate(e.target.value)}
@@ -175,9 +175,9 @@ interface PostponeReviewModalProps {
 const PRESETS = [
   { label: '+1 dia', days: 1 },
   { label: '+3 dias', days: 3 },
-  { label: '+7 dias (1 sem)', days: 7 },
+  { label: '+7 dias', days: 7 },
   { label: '+15 dias', days: 15 },
-  { label: '+30 dias (1 mês)', days: 30 },
+  { label: '+30 dias', days: 30 },
 ];
 
 export function PostponeReviewModal({
@@ -283,7 +283,10 @@ export function PostponeReviewModal({
             </div>
             {review.dueDate < today ? (
               <Badge tone="danger" className="shrink-0 text-[11px]">
-                Vencida há {diffDays(today, review.dueDate)} dia(s)
+                {(() => {
+                  const overdueDays = diffDays(today, review.dueDate);
+                  return `Vencida há ${overdueDays} ${overdueDays === 1 ? 'dia' : 'dias'}`;
+                })()}
               </Badge>
             ) : (
               <Badge tone="neutral" className="shrink-0 text-[11px]">
@@ -423,7 +426,11 @@ export function PostponeReviewModal({
             </div>
           </div>
           <span className="text-[11px] font-semibold text-primary whitespace-nowrap">
-            {daysPostponed > 0 ? `+${daysPostponed}d do original` : `${daysFromToday}d a partir de hoje`}
+            {daysPostponed > 0
+              ? `+${daysPostponed} ${daysPostponed === 1 ? 'dia' : 'dias'} do prazo original`
+              : daysFromToday === 0
+                ? 'Hoje'
+                : `em ${daysFromToday} ${daysFromToday === 1 ? 'dia' : 'dias'}`}
           </span>
         </div>
       </form>
