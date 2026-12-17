@@ -212,7 +212,7 @@ export function DailyMissionCard({
                 const topicTitle = session.topicId ? topicMap.get(session.topicId)?.title : null;
                 const subtitle = topicTitle ?? (session.objective || 'Estudo da disciplina');
                 return (
-                  <li key={`manual-${session.id}`} className="flex min-w-0 flex-col items-start gap-2 rounded-xl bg-surface-muted p-4">
+                  <li key={`manual-${session.id}`} className="flex min-w-0 flex-col items-start justify-center gap-2 rounded-xl bg-surface-muted p-4">
                     <Badge tone="info" className="shrink-0">Criada por você</Badge>
                     <div className="min-w-0 w-full space-y-1">
                       <p className="flex items-start gap-2 text-sm font-semibold leading-snug text-fg">
@@ -226,7 +226,7 @@ export function DailyMissionCard({
               }
               const { activity } = entry;
               return (
-                <li key={`cycle-${activity.position}`} className="flex min-w-0 items-start gap-3 rounded-xl bg-surface-muted p-4">
+                <li key={`cycle-${activity.position}`} className="flex min-w-0 items-center gap-3 rounded-xl bg-surface-muted p-4">
                   <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-surface text-xs font-semibold tabular-nums text-fg-muted">{activity.position}</span>
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="flex items-start gap-2 text-sm font-semibold leading-snug text-fg">

@@ -97,26 +97,14 @@ export function MotivationalQuoteCard() {
 
   return (
     <Card
-      className="@min-[48rem]:row-span-2 @min-[48rem]:grid @min-[48rem]:grid-rows-subgrid"
-      title="Frase do dia"
-      description="Uma nova dose de motivação a cada vez que você entra na plataforma."
-      actions={
-        <button
-          type="button"
-          onClick={() => void loadQuote()}
-          disabled={loading}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline disabled:opacity-60 max-lg:min-h-11 max-lg:px-2"
-        >
-          <RefreshCw className={cn('size-3.5', loading && 'animate-spin')} aria-hidden="true" />
-          Nova frase
-        </button>
-      }
+      className="@min-[48rem]:row-span-2 flex flex-col"
+      bodyClassName="flex flex-1 flex-col justify-between gap-4"
     >
-      <figure className="flex h-full flex-col justify-between gap-3 rounded-xl bg-surface-muted/60 p-4">
+      <figure className="flex flex-1 flex-col justify-center gap-3">
         <div className="flex items-start gap-3">
-          <Quote className="mt-0.5 size-4 shrink-0 text-primary/80" aria-hidden="true" />
+          <Quote className="mt-1 size-4 shrink-0 text-primary/80" aria-hidden="true" />
           {quote ? (
-            <blockquote className="text-sm leading-relaxed font-medium text-fg">
+            <blockquote className="text-base leading-relaxed font-medium text-fg">
               “{quote.text}”
             </blockquote>
           ) : (
@@ -131,6 +119,17 @@ export function MotivationalQuoteCard() {
           </figcaption>
         )}
       </figure>
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={() => void loadQuote()}
+          disabled={loading}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline disabled:opacity-60 max-lg:min-h-11 max-lg:px-2"
+        >
+          <RefreshCw className={cn('size-3.5', loading && 'animate-spin')} aria-hidden="true" />
+          Nova frase
+        </button>
+      </div>
     </Card>
   );
 }
