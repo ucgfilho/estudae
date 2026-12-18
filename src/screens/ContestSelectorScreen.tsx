@@ -201,11 +201,6 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
                   isLoading && 'opacity-75 pointer-events-none',
                 )}
               >
-                {isCurrent && !manageMode && (
-                  <span className="absolute top-2.5 left-2.5 rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold text-primary-fg shadow-xs">
-                    Ativo
-                  </span>
-                )}
                 {manageMode && contests.length > 1 && (
                   <button
                     type="button"
