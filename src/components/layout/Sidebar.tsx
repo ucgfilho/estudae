@@ -124,7 +124,7 @@ export function Sidebar({
         aria-label="Navegação principal"
       >
         {/* Branding header: estudaê */}
-        <div className="flex h-14 max-lg:[@media(max-height:500px)]:h-12 shrink-0 items-center justify-between overflow-hidden px-4">
+        <div className={cn('flex h-14 max-lg:[@media(max-height:500px)]:h-12 shrink-0 items-center justify-between overflow-hidden', collapsed ? 'px-4 lg:justify-center lg:px-2' : 'px-4')}>
           <div className="sidebar-label flex min-w-0 items-center gap-2.5 overflow-hidden lg:whitespace-nowrap">
             <BnbLogo className="size-7 shrink-0 rounded-md" />
             <div className="min-w-0">
@@ -139,7 +139,7 @@ export function Sidebar({
             onClick={onToggleCollapsed}
             aria-controls="sidebar-links"
             aria-expanded={!collapsed}
-            className="ml-auto max-lg:hidden"
+            className={cn('max-lg:hidden', collapsed ? 'lg:ml-0' : 'ml-auto')}
             size="sm"
           />
           <IconButton
@@ -152,7 +152,7 @@ export function Sidebar({
         </div>
 
         {/* Navigation list */}
-        <nav id="sidebar-links" aria-label="Menu principal" className="flex-1 overflow-y-auto overscroll-contain px-2.5 py-3 max-lg:[@media(max-height:500px)]:py-1.5 space-y-0.5">
+        <nav id="sidebar-links" aria-label="Menu principal" className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-2.5 py-3 max-lg:[@media(max-height:500px)]:py-1.5 space-y-0.5">
           {NAV_ITEMS.map((item, idx) => {
             const Icon = item.icon;
             const isReviews = item.to === '/revisoes';
@@ -180,7 +180,7 @@ export function Sidebar({
                   className={({ isActive }) =>
                     cn(
                       'group flex items-center gap-2.5 overflow-hidden rounded-lg px-2.5 py-2 max-lg:min-h-12 max-lg:[@media(max-height:500px)]:min-h-11 max-lg:gap-3 text-sm font-medium transition-[color,background-color,padding] duration-200',
-                      collapsed && 'lg:pl-3.5 lg:pr-0',
+                      collapsed && 'lg:justify-center lg:gap-0 lg:px-0',
                       isActive
                         ? 'nav-selected font-semibold'
                         : 'text-fg-muted hover:bg-surface-muted hover:text-fg',
