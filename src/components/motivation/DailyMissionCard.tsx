@@ -179,7 +179,10 @@ export function DailyMissionCard({
                 Seu progresso hoje
               </h3>
               {dailyGoalReached && (
-                <Badge tone="success" className="shrink-0">
+                <Badge
+                  tone="warning"
+                  className="shrink-0 bg-amber-500/20 text-amber-800 ring-1 ring-amber-500/35 in-data-[theme=dark]:bg-amber-500/20 in-data-[theme=dark]:text-amber-300"
+                >
                   Meta cumprida
                 </Badge>
               )}
