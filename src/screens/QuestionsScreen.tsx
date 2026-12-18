@@ -187,35 +187,35 @@ export function QuestionsScreen() {
 
       {/* KPI Cards */}
       <div className={hasActiveFilters ? 'stats-grid no-stagger' : 'stats-grid'}>
-        <div className="stagger-item" style={{ '--stagger-i': 0 } as CSSProperties}>
+        <div className="stagger-item grid min-w-0" style={{ '--stagger-i': 0 } as CSSProperties}>
           <StatCard
             label="Questões resolvidas"
             value={formatInteger(totals.total)}
             icon={<CheckSquare className="size-4" />}
           />
         </div>
-        <div className="stagger-item" style={{ '--stagger-i': 1 } as CSSProperties}>
+        <div className="stagger-item grid min-w-0" style={{ '--stagger-i': 1 } as CSSProperties}>
           <StatCard
             label="Acertos"
             value={formatInteger(totals.correct)}
             hint={`${totals.total > 0 ? formatPercent((totals.correct / totals.total) * 100) : '0%'} do total`}
           />
         </div>
-        <div className="stagger-item" style={{ '--stagger-i': 2 } as CSSProperties}>
+        <div className="stagger-item grid min-w-0" style={{ '--stagger-i': 2 } as CSSProperties}>
           <StatCard
             label="Erros"
             value={formatInteger(totals.incorrect)}
             hint="Oportunidades de revisão"
           />
         </div>
-        <div className="stagger-item" style={{ '--stagger-i': 3 } as CSSProperties}>
+        <div className="stagger-item grid min-w-0" style={{ '--stagger-i': 3 } as CSSProperties}>
           <StatCard
             label="Em branco"
             value={formatInteger(totals.blank)}
             hint="Não entram na taxa de acerto"
           />
         </div>
-        <div className="stagger-item" style={{ '--stagger-i': 4 } as CSSProperties}>
+        <div className="stagger-item grid min-w-0" style={{ '--stagger-i': 4 } as CSSProperties}>
           <StatCard
             label="Taxa de acerto"
             value={formatPercent(totals.accuracy)}

@@ -47,7 +47,7 @@ export function Card({
     <Tag className={cn('relative min-w-0 rounded-xl bg-surface surface-card ring-1 ring-border in-data-[theme=dark]:ring-0', className)}>
       {(title || description || actions || onClose) && (
         <header className="flex items-start gap-3 rounded-t-xl border-b border-border in-data-[theme=dark]:border-b-0 bg-surface-header px-(--panel-padding) py-4">
-          <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-3 self-center">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3 self-center">
             {(title || description) && (
               <div className="min-w-0 flex-1 basis-48">
                 {title && <h2 className="section-title">{title}</h2>}

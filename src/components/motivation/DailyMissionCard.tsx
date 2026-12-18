@@ -81,9 +81,9 @@ export function DailyMissionCard({
   const nameOf = (id: string) => discMap.get(id)?.name ?? (id === 'simulado' ? 'Simulado Geral BNB' : 'Disciplina');
   const insetPanelClass = dailyGoalReached ? 'bg-surface/45 backdrop-blur-xs' : 'bg-surface-inset';
   const questionGoalCaption = p.questionGoal ? (
-    <p className="text-xs text-fg-muted">
-      {p.questionsToday >= p.questionGoal ? 'Meta diária cumprida' : `Meta: ${formatInteger(p.questionGoal)}`}
-    </p>
+    p.questionsToday >= p.questionGoal ? (
+      <p className="text-xs text-fg-muted">Meta diária cumprida</p>
+    ) : null
   ) : (
     <button type="button" onClick={onOpenSettings} className="inline-flex min-h-8 max-lg:min-h-11 items-center text-left text-xs font-medium text-primary hover:underline">
       Definir meta diária de questões
@@ -186,7 +186,7 @@ export function DailyMissionCard({
             </div>
 
             <div className={cn('relative z-10 grid gap-3', !hasTimeGoal && 'grid-cols-1 @min-[18rem]:grid-cols-2')}>
-              <div className={cn('flex min-w-0', hasTimeGoal ? 'items-center gap-4 px-1 py-1' : cn('flex-col justify-between gap-1.5 rounded-lg p-3.5', insetPanelClass))}>
+              <div className={cn('flex min-w-0', hasTimeGoal ? 'items-center gap-4 px-1 py-1' : cn('flex-col gap-1.5 rounded-lg p-3.5', insetPanelClass))}>
                 {hasTimeGoal && (
                   <ProgressRing
                     value={p.studiedMinutes}
@@ -213,7 +213,7 @@ export function DailyMissionCard({
                 </div>
               </div>
 
-              <div className={cn('flex min-w-0 rounded-lg p-3.5', hasTimeGoal ? 'flex-wrap items-center justify-between gap-2' : 'flex-col justify-between gap-1.5', insetPanelClass)}>
+              <div className={cn('flex min-w-0 rounded-lg p-3.5', hasTimeGoal ? 'flex-wrap items-center justify-between gap-2' : 'flex-col gap-1.5', insetPanelClass)}>
                 {hasTimeGoal ? (
                   <>
                     <div className="space-y-0.5">
@@ -226,20 +226,20 @@ export function DailyMissionCard({
                     </p>
                   </>
                 ) : (
-                  <>
+                  <div className="min-w-0 space-y-1">
                     <h4 className="text-xs font-medium text-fg-muted">Questões hoje</h4>
                     <p className="text-2xl font-bold tracking-tight tabular-nums text-fg">
                       {formatInteger(p.questionsToday)}
                       {p.questionGoal ? <span className="text-sm font-medium text-fg-muted"> / {formatInteger(p.questionGoal)}</span> : null}
                     </p>
                     {questionGoalCaption}
-                  </>
+                  </div>
                 )}
               </div>
             </div>
 
             <div className={cn('relative z-10 mt-auto grid grid-cols-1 @min-[19rem]:grid-cols-2 gap-3 rounded-lg p-3.5', insetPanelClass)}>
-              <div className="flex items-start gap-2.5 min-w-0">
+              <div className="flex items-start gap-2.5 min-w-0 self-center">
                 <CheckCircle2 className={cn('mt-0.5 size-4 shrink-0', completedToday > 0 ? 'text-success' : 'text-fg-muted')} aria-hidden="true" />
                 <p className="text-xs font-medium leading-relaxed text-fg">
                   {completedToday === 1 ? '1 sessão do ciclo concluída hoje' : `${completedToday} sessões do ciclo concluídas hoje`}

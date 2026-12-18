@@ -199,7 +199,7 @@ export function ReportsScreen() {
 
       {/* Global Summary Statistics */}
       <div className="stats-grid">
-        <div className="stagger-item" style={{ '--stagger-i': 0 } as CSSProperties}>
+        <div className="stagger-item grid min-w-0" style={{ '--stagger-i': 0 } as CSSProperties}>
           <StatCard
             label="Tempo estudado"
             value={formatMinutes(sessions.reduce((acc, s) => acc + s.actualSeconds / 60, 0))}
@@ -207,7 +207,7 @@ export function ReportsScreen() {
             icon={<Clock className="size-4" />}
           />
         </div>
-        <div className="stagger-item" style={{ '--stagger-i': 1 } as CSSProperties}>
+        <div className="stagger-item grid min-w-0" style={{ '--stagger-i': 1 } as CSSProperties}>
           <StatCard
             label="Questões resolvidas"
             value={formatInteger(questionTotals.total)}
@@ -215,14 +215,14 @@ export function ReportsScreen() {
             icon={<CheckCircle className="size-4" />}
           />
         </div>
-        <div className="stagger-item" style={{ '--stagger-i': 2 } as CSSProperties}>
+        <div className="stagger-item grid min-w-0" style={{ '--stagger-i': 2 } as CSSProperties}>
           <StatCard
             label="Tópicos dominados"
             value={formatInteger(topicsProg.mastered)}
             hint={`${topicsProg.completed} concluídos de ${topicsProg.total} cadastrados`}
           />
         </div>
-        <div className="stagger-item" style={{ '--stagger-i': 3 } as CSSProperties}>
+        <div className="stagger-item grid min-w-0" style={{ '--stagger-i': 3 } as CSSProperties}>
           <StatCard
             label="Revisões pendentes"
             value={formatInteger(revBuckets.overdue.length + revBuckets.today.length)}
@@ -398,6 +398,7 @@ export function ReportsScreen() {
             </ul>
           ) : (
             <EmptyState
+              className="h-full"
               icon={<CheckCircle className="size-6" />}
               title="Sem questões registradas"
               description="Registre questões para acompanhar a taxa de acerto de cada disciplina."
@@ -442,6 +443,7 @@ export function ReportsScreen() {
             </div>
           ) : (
             <EmptyState
+              className="h-full"
               icon={<CheckCircle className="size-6" />}
               title="Nenhum ponto crítico identificado"
               description="Registre questões com um tópico para descobrir quais conteúdos precisam de reforço."

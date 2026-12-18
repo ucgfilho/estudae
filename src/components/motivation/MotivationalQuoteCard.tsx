@@ -148,7 +148,7 @@ export function MotivationalQuoteCard() {
           type="button"
           onClick={() => void loadQuote()}
           disabled={loading}
-          className="inline-flex min-h-9 max-lg:min-h-11 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-primary hover:bg-primary-soft/40 hover:underline disabled:opacity-60"
+          className="-mr-2 inline-flex min-h-9 max-lg:min-h-11 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-primary hover:bg-primary-soft/40 hover:underline disabled:opacity-60"
         >
           <RefreshCw className={cn('size-3.5', loading && 'animate-spin')} aria-hidden="true" />
           Nova frase

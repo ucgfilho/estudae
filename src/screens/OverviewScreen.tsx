@@ -247,6 +247,7 @@ export function OverviewScreen() {
         {/* Revisões realmente pendentes (vencidas + hoje) */}
         <Card
           className="@min-[48rem]:row-span-2 @min-[48rem]:grid @min-[48rem]:grid-rows-subgrid"
+          bodyClassName="flex flex-col justify-center"
           title="Revisões pendentes"
           description={
             totalUrgentReviews > 0
@@ -259,14 +260,14 @@ export function OverviewScreen() {
             <button
               type="button"
               onClick={() => navigate('/revisoes')}
-              className="inline-flex min-h-9 max-lg:min-h-11 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-primary hover:bg-primary-soft/40 hover:underline"
+              className="-mr-2 inline-flex min-h-9 max-lg:min-h-11 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-primary hover:bg-primary-soft/40 hover:underline"
             >
               Ir para revisões <ArrowRight className="size-3" aria-hidden="true" />
             </button>
           }
         >
           {urgentReviews.length > 0 ? (
-            <ul className="max-h-64 space-y-2 overflow-y-auto overscroll-contain pr-3">
+            <ul className="max-h-64 space-y-2 overflow-y-auto overscroll-contain">
               {urgentReviews.map((rev, idx) => {
                 const disc = discMap.get(rev.disciplineId);
                 const linkedNote = rev.errorNoteId ? errorNoteMap.get(rev.errorNoteId) : undefined;
