@@ -41,9 +41,94 @@
         }
       } catch { /* Preferência local indisponível. */ }
     </script>
+    <style>
+      html, body { margin: 0; min-height: 100%; background: #d9e3ef; }
+      html[data-theme='dark'], html[data-theme='dark'] body { background: #18171D; }
+      .boot-loader {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: inherit;
+      }
+      .boot-loader-emblem {
+        position: relative;
+        display: grid;
+        place-items: center;
+        animation: boot-breathe 2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+      }
+      .boot-loader-halo {
+        position: absolute;
+        inset: -24px;
+        border-radius: 24px;
+        background: radial-gradient(circle, rgba(30, 64, 175, 0.28) 0%, rgba(217, 119, 6, 0.14) 48%, transparent 74%);
+        filter: blur(14px);
+        animation: boot-halo 2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+      }
+      html[data-theme='dark'] .boot-loader-halo {
+        background: radial-gradient(circle, rgba(150, 174, 255, 0.24) 0%, rgba(217, 119, 6, 0.14) 48%, transparent 74%);
+      }
+      .boot-loader-svg {
+        position: relative;
+        width: 88px;
+        height: 88px;
+        border-radius: 21px;
+        box-shadow: 0 20px 44px -12px rgba(15, 23, 42, 0.3), 0 6px 16px -4px rgba(15, 23, 42, 0.14);
+      }
+      @media (min-width: 640px) {
+        .boot-loader-svg { width: 96px; height: 96px; }
+      }
+      .boot-frame { stroke-dasharray: 44 56; animation: boot-orbit 2s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+      .boot-caret { transform-box: view-box; transform-origin: 32px 21px; animation: boot-caret 2s cubic-bezier(0.34, 1.56, 0.64, 1) infinite; }
+      .boot-dot { transform-box: view-box; transform-origin: 32px 25.5px; animation: boot-dot 2s cubic-bezier(0.34, 1.56, 0.64, 1) infinite; }
+      .boot-page-l { transform-box: view-box; transform-origin: 30.5px 42px; animation: boot-page-l 2s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+      .boot-page-r { transform-box: view-box; transform-origin: 33.5px 42px; animation: boot-page-r 2s cubic-bezier(0.45, 0, 0.55, 1) 75ms infinite; }
+      .boot-cradle { transform-box: view-box; transform-origin: 32px 49.5px; stroke-dasharray: 100; animation: boot-cradle 2s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+      .boot-sheen { animation: boot-sheen 2s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+      @keyframes boot-breathe { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(0, -3.5px, 0) scale(1.03); } }
+      @keyframes boot-halo { 0%, 100% { opacity: 0.48; transform: scale(0.9); } 50% { opacity: 0.92; transform: scale(1.12); } }
+      @keyframes boot-orbit { 0% { stroke-dashoffset: 100; } 100% { stroke-dashoffset: 0; } }
+      @keyframes boot-sheen { 0% { transform: translate3d(-18px, 0, 0) skewX(-22deg); opacity: 0; } 20% { opacity: 1; } 65%, 100% { transform: translate3d(96px, 0, 0) skewX(-22deg); opacity: 0; } }
+      @keyframes boot-caret { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 24% { transform: translate3d(0, 2px, 0) scale(0.94, 0.9); } 56% { transform: translate3d(0, -3.2px, 0) scale(1.05, 1.07); } 78% { transform: translate3d(0, 0.4px, 0) scale(0.99, 0.98); } }
+      @keyframes boot-dot { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 1; } 26% { transform: translate3d(0, 2.2px, 0) scale(0.76); opacity: 0.82; } 54% { transform: translate3d(0, -1.8px, 0) scale(1.18, 0.92); opacity: 1; } 74% { transform: translate3d(0, 0.3px, 0) scale(0.96, 1.04); } }
+      @keyframes boot-page-l { 0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg) scaleX(1); opacity: 0.98; } 28% { transform: translate3d(0.5px, 0.8px, 0) rotate(6deg) scaleX(0.87); opacity: 0.86; } 60% { transform: translate3d(-0.3px, -0.8px, 0) rotate(-2.5deg) scaleX(1.03); opacity: 1; } }
+      @keyframes boot-page-r { 0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg) scaleX(1); opacity: 0.98; } 28% { transform: translate3d(-0.5px, 0.8px, 0) rotate(-6deg) scaleX(0.87); opacity: 0.86; } 60% { transform: translate3d(0.3px, -0.8px, 0) rotate(2.5deg) scaleX(1.03); opacity: 1; } }
+      @keyframes boot-cradle { 0%, 100% { stroke-dashoffset: 0; transform: scaleX(1); } 30% { stroke-dashoffset: 38; transform: scaleX(0.92); } 62% { stroke-dashoffset: 0; transform: scaleX(1.03); } }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-loader-emblem, .boot-loader-halo, .boot-frame, .boot-caret, .boot-dot, .boot-page-l, .boot-page-r, .boot-cradle, .boot-sheen {
+          animation: none !important;
+          transform: none !important;
+          stroke-dasharray: none !important;
+        }
+        .boot-sheen { display: none; }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-loader" role="status" aria-label="Carregando estudaê...">
+        <div class="boot-loader-emblem">
+          <span class="boot-loader-halo" aria-hidden="true"></span>
+          <svg class="boot-loader-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <clipPath id="boot-logo-clip"><rect width="64" height="64" rx="14" /></clipPath>
+            </defs>
+            <g clip-path="url(#boot-logo-clip)">
+              <rect width="64" height="64" rx="14" fill="#1E40AF" />
+              <rect class="boot-sheen" x="-24" y="-8" width="22" height="80" fill="#FFFFFF" fill-opacity="0.14" />
+            </g>
+            <rect x="5.5" y="5.5" width="53" height="53" rx="11" stroke="#D97706" stroke-opacity="0.28" stroke-width="3.5" />
+            <rect class="boot-frame" x="5.5" y="5.5" width="53" height="53" rx="11" pathLength="100" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round" />
+            <path class="boot-caret" d="M20 24 L32 14 L44 24 L40.5 27.5 L32 20.5 L23.5 27.5 Z" fill="#D97706" />
+            <circle class="boot-dot" cx="32" cy="25.5" r="2.6" fill="#FFFFFF" />
+            <path class="boot-page-l" d="M15 31 C21 31 27 33 30.5 36.5 L30.5 48.5 C27 45.5 21 43.8 15 43.8 Z" fill="#FFFFFF" />
+            <path class="boot-page-r" d="M49 31 C43 31 37 33 33.5 36.5 L33.5 48.5 C37 45.5 43 43.8 49 43.8 Z" fill="#FFFFFF" />
+            <path d="M18 47.5 C23 47.5 28 49 32 51.5 C36 49 41 47.5 46 47.5" stroke="#D97706" stroke-opacity="0.3" stroke-width="2.5" stroke-linecap="round" />
+            <path class="boot-cradle" d="M18 47.5 C23 47.5 28 49 32 51.5 C36 49 41 47.5 46 47.5" pathLength="100" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" />
+          </svg>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

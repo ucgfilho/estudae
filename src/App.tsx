@@ -122,11 +122,7 @@ export function App() {
       />
     );
   } else if (!initialized) {
-    screen = (
-      <div className="flex min-h-dvh items-start justify-center bg-canvas pt-6 text-fg">
-        <ScreenSkeleton label="Carregando ambiente de estudos do estudaê..." />
-      </div>
-    );
+    screen = <ScreenSkeleton label="Carregando ambiente de estudos do estudaê..." />;
   } else {
     screen = (
       <Suspense fallback={<ScreenSkeleton label="Carregando painel de estudos..." />}>

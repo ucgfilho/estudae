@@ -100,10 +100,19 @@ describe('Motion & UX System', () => {
     expect(dialog).toHaveAttribute('data-state', 'open');
   });
 
-  it('ScreenSkeleton renders accessible status and shimmer blocks', () => {
+  it('ScreenSkeleton renders centered official animated logo with all compound elements', () => {
     const { container } = render(<ScreenSkeleton label="Carregando módulo..." />);
-    expect(screen.getByRole('status', { name: 'Carregando módulo...' })).toBeInTheDocument();
-    expect(container.querySelectorAll('.skeleton-shimmer').length).toBeGreaterThanOrEqual(4);
+    const loader = screen.getByRole('status', { name: 'Carregando módulo...' });
+    expect(loader).toBeInTheDocument();
+    expect(loader.className).toContain('fixed');
+    expect(loader.className).toContain('items-center');
+    expect(loader.className).toContain('justify-center');
+    expect(container.querySelector('.estudae-logo-frame')).toBeInTheDocument();
+    expect(container.querySelector('.estudae-logo-caret')).toBeInTheDocument();
+    expect(container.querySelector('.estudae-logo-dot')).toBeInTheDocument();
+    expect(container.querySelector('.estudae-logo-page-left')).toBeInTheDocument();
+    expect(container.querySelector('.estudae-logo-page-right')).toBeInTheDocument();
+    expect(container.querySelector('.estudae-logo-cradle')).toBeInTheDocument();
   });
 
   it('computePopoverOrigin aligns origin to trigger center and direction', () => {

@@ -23,7 +23,7 @@ import { getAuthSession, logoutUser, subscribeAuth } from '../services/auth';
 import { CONTEST_LIMIT_MESSAGE, MAX_USER_CONTESTS } from '../domain/contestLimit';
 import { cn } from '../lib/utils';
 
-import { LoadingState } from '../components/ui/Display';
+import { LoadingState, ScreenSkeleton } from '../components/ui/Display';
 import { useToast } from '../components/ui/Toast';
 
 const ProfileModal = lazy(() =>
@@ -111,6 +111,7 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
     >
       <div className="contest-selector-glow contest-selector-glow-primary" aria-hidden="true" />
       <div className="contest-selector-glow contest-selector-glow-secondary" aria-hidden="true" />
+      {loadingId !== null && <ScreenSkeleton label="Abrindo seu ambiente de estudos..." />}
       {/* Topo com Logo estudaê e botão Sair */}
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 sm:px-8 sm:py-6">
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">

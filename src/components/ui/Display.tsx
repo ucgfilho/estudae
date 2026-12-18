@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, type ReactNode } from 'react';
-import { AlertTriangle, CheckCircle2, Info, Loader2, XCircle, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, XCircle, X } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { AnimatedBnbLogo } from './BnbLogo';
 
 export type Tone = 'neutral' | 'primary' | 'accent' | 'success' | 'warning' | 'danger' | 'info';
 
@@ -116,9 +117,12 @@ export function EmptyState({ icon, title, description, action, className }: { ic
 
 export function LoadingState({ label = 'Carregando…', className }: { label?: string; className?: string }) {
   return (
-    <div role="status" className={cn('flex items-center justify-center gap-2 py-10 text-sm text-fg-muted', className)}>
-      <Loader2 className="size-4 animate-spin" aria-hidden />
-      {label}
+    <div role="status" aria-label={label} className={cn('flex flex-col items-center justify-center gap-3 py-10 text-center text-sm text-fg-muted', className)}>
+      <div className="estudae-loader-emblem relative grid place-items-center">
+        <span aria-hidden="true" className="estudae-loader-halo pointer-events-none absolute -inset-3 rounded-2xl" />
+        <AnimatedBnbLogo className="relative size-12 rounded-xl shadow-md" />
+      </div>
+      <span>{label}</span>
     </div>
   );
 }
@@ -133,22 +137,21 @@ export function Skeleton({ className }: { className?: string }) {
   );
 }
 
-/** Skeleton estrutural para carregamentos de tela inteira ou transição de rota. */
+/** Tela de carregamento centralizada com animação fluida dos elementos compostos da logo oficial estudaê. */
 export function ScreenSkeleton({ label = 'Carregando painel de estudos…' }: { label?: string }) {
   return (
-    <div role="status" aria-label={label} className="page-stack mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label={label}
+      data-testid="platform-loading-screen"
+      className="fixed inset-0 z-50 flex min-h-dvh w-full flex-col items-center justify-center bg-canvas px-6 text-center text-fg animate-fade-in"
+    >
+      <div className="estudae-loader-emblem relative grid place-items-center">
+        <span aria-hidden="true" className="estudae-loader-halo pointer-events-none absolute -inset-6 rounded-3xl" />
+        <AnimatedBnbLogo className="relative size-20 sm:size-24 rounded-[1.35rem] surface-modal" />
+      </div>
       <span className="sr-only">{label}</span>
-      <div className="space-y-2">
-        <Skeleton className="h-8 w-56" />
-        <Skeleton className="h-4 w-80 max-w-full" />
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Skeleton className="h-28 rounded-xl" />
-        <Skeleton className="h-28 rounded-xl" />
-        <Skeleton className="h-28 rounded-xl" />
-        <Skeleton className="h-28 rounded-xl" />
-      </div>
-      <Skeleton className="h-56 w-full rounded-xl" />
     </div>
   );
 }

@@ -201,15 +201,11 @@ export function DailyMissionCard({
                 <div className="min-w-0 space-y-1">
                   <p className="text-xs font-medium text-fg-muted">Tempo estudado</p>
                   <p className="text-2xl font-bold tracking-tight tabular-nums text-fg">{formatMinutes(p.studiedMinutes)}</p>
-                  <p className="text-xs text-fg-muted">
-                    {hasTimeGoal
-                      ? goalDone
-                        ? 'Meta diária cumprida'
-                        : `Meta diária: ${formatMinutes(p.goalMinutes)}`
-                      : p.studiedMinutes > 0
-                        ? 'Registrado hoje'
-                        : 'Nenhum registro hoje'}
-                  </p>
+                  {hasTimeGoal && (
+                    <p className="text-xs text-fg-muted">
+                      {goalDone ? 'Meta diária cumprida' : `Meta diária: ${formatMinutes(p.goalMinutes)}`}
+                    </p>
+                  )}
                 </div>
               </div>
 
