@@ -1,7 +1,7 @@
 import { Suspense, lazy, type ComponentType } from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AppLayout } from './components/layout/AppLayout';
-import { LoadingState } from './components/ui/Display';
+import { ScreenSkeleton } from './components/ui/Display';
 
 function lazyScreen<TModule extends Record<string, unknown>>(
   loader: () => Promise<TModule>,
@@ -34,7 +34,7 @@ const SettingsScreen = lazyScreen(() => import('./screens/SettingsScreen'), 'Set
 export function StudyWorkspace({ onSwitchContestScreen }: { onSwitchContestScreen: () => void }) {
   return (
     <HashRouter>
-      <Suspense fallback={<LoadingState label="Carregando tela..." />}>
+      <Suspense fallback={<ScreenSkeleton label="Carregando tela..." />}>
         <Routes>
           <Route
             element={

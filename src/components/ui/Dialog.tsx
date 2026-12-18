@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { usePresence } from '../../lib/usePresence';
+import { computeDialogOrigin } from '../../lib/motion';
 import { IconButton } from './Button';
 
 interface DialogProps {
@@ -25,20 +26,28 @@ export function Dialog({ open, onClose, title, description, children, footer, si
   const titleId = useId();
   const descId = useId();
 
-  const { render, state } = usePresence(open, 180);
+  const { render, state } = usePresence(open, 150);
+  const [origin, setOrigin] = useState('center center');
 
-  // O <dialog> nativo só é fechado depois da animação de saída.
-  useEffect(() => {
+  // O <dialog> nativo só é fechado depois da animação de saída, permitindo interrupção imediata.
+  useLayoutEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (render && !dialog.open) {
       if (typeof dialog.showModal === 'function') dialog.showModal();
       else dialog.setAttribute('open', '');
+      setOrigin(computeDialogOrigin(dialog));
     } else if (!render && dialog.open) {
       if (typeof dialog.close === 'function') dialog.close();
       else dialog.removeAttribute('open');
     }
   }, [render]);
+
+  useEffect(() => {
+    if (open && ref.current?.open) {
+      setOrigin(computeDialogOrigin(ref.current));
+    }
+  }, [open]);
 
   return (
     <dialog
@@ -46,6 +55,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
       data-state={state}
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
+      style={{ transformOrigin: origin }}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -56,7 +66,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
         }
       }}
       className={cn(
-        'm-auto w-[calc(100%-1.5rem)] rounded-xl bg-surface p-0 text-fg shadow-lg',
+        'm-auto w-[calc(100%-1.5rem)] rounded-xl bg-surface p-0 text-fg surface-modal',
         'max-h-[calc(100dvh-2rem)]',
         sizes[size],
         // Smartphones: folha inferior (bottom sheet) ocupando toda a largura.
@@ -86,9 +96,9 @@ export function Dialog({ open, onClose, title, description, children, footer, si
               />
             </div>
           </div>
-          <div className={cn('panel-padding min-h-0 overflow-y-auto overscroll-contain', !footer && 'max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]')}>{children}</div>
+          <div className={cn('panel-padding min-h-0 overflow-y-auto overscroll-contain animate-follow-through', !footer && 'max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]')}>{children}</div>
           {footer && (
-            <div className="flex shrink-0 flex-wrap justify-end gap-2 rounded-b-xl border-t border-border in-data-[theme=dark]:border-t-0 bg-surface-header px-(--panel-padding) py-3.5 max-sm:rounded-b-none max-sm:pb-[calc(0.875rem+env(safe-area-inset-bottom))] [@media(max-height:480px)]:py-2 max-sm:[&>*]:flex-auto">
+            <div className="flex shrink-0 flex-wrap justify-end gap-2 rounded-b-xl border-t border-border in-data-[theme=dark]:border-t-0 bg-surface-header px-(--panel-padding) py-3.5 max-sm:rounded-b-none max-sm:pb-[calc(0.875rem+env(safe-area-inset-bottom))] [@media(max-height:480px)]:py-2 max-sm:[&>*]:flex-auto animate-follow-through">
               {footer}
             </div>
           )}

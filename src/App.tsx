@@ -14,7 +14,7 @@ import {
   type AuthSessionDto,
 } from './services/auth';
 import { getUserContests, refreshUserContests, syncActiveContestMetadataFromDb } from './services/contests';
-import { LoadingState } from './components/ui/Display';
+import { ScreenSkeleton } from './components/ui/Display';
 import { ToastProvider } from './components/ui/Toast';
 
 const StudyWorkspace = lazy(() =>
@@ -123,13 +123,13 @@ export function App() {
     );
   } else if (!initialized) {
     screen = (
-      <div className="flex h-dvh items-center justify-center bg-canvas text-fg">
-        <LoadingState label="Carregando ambiente de estudos do estudaê..." />
+      <div className="flex min-h-dvh items-start justify-center bg-canvas pt-6 text-fg">
+        <ScreenSkeleton label="Carregando ambiente de estudos do estudaê..." />
       </div>
     );
   } else {
     screen = (
-      <Suspense fallback={<LoadingState label="Carregando painel de estudos..." />}>
+      <Suspense fallback={<ScreenSkeleton label="Carregando painel de estudos..." />}>
         <StudyWorkspace onSwitchContestScreen={() => setShowContestSelector(true)} />
       </Suspense>
     );

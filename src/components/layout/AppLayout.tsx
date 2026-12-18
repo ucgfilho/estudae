@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
+import { SearchModal } from './SearchModal';
 import { CelebrationLayer } from '../motivation/CelebrationLayer';
 import { useActiveTimer, useDisciplines, useSettings } from '../../hooks/useData';
 import { elapsedSeconds } from '../../domain/timer';
@@ -56,9 +57,22 @@ function useWorkerTick(enabled: boolean): number {
 export function AppLayout({ onSwitchContestScreen }: AppLayoutProps) {
   const { pathname } = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(
     () => window.localStorage.getItem('estudae_sidebar_collapsed') === 'true',
   );
+
+  // Atalho global Ctrl+K / Cmd+K para busca rápida (Frequência de uso: abertura instantânea)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   useEffect(() => {
     window.localStorage.setItem('estudae_sidebar_collapsed', String(sidebarCollapsed));
@@ -138,6 +152,7 @@ export function AppLayout({ onSwitchContestScreen }: AppLayoutProps) {
         <Header
           activeContest={activeContest}
           timerNow={now}
+          onOpenSearch={() => setSearchOpen(true)}
         />
         <main
           id="main-content"
@@ -190,6 +205,7 @@ export function AppLayout({ onSwitchContestScreen }: AppLayoutProps) {
         </nav>
       </div>
       <CelebrationLayer />
+      <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
 
     </div>
   );

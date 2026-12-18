@@ -161,8 +161,9 @@ export function ContestSearchSelect({
           <div
             role="listbox"
             data-state={popover.state}
+            style={{ transformOrigin: 'top center' }}
             className={cn(
-              'absolute z-50 mt-1.5 w-full rounded-xl bg-surface-elevated shadow-lg overflow-hidden',
+              'absolute z-50 mt-1.5 w-full rounded-xl bg-surface-elevated surface-popover overflow-hidden',
               popover.state === 'open' ? 'animate-popover-in' : 'animate-popover-out pointer-events-none',
             )}
           >

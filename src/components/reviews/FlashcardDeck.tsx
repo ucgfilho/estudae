@@ -221,13 +221,15 @@ export function FlashcardDeck({ reviews, notes, disciplines, onComplete }: Props
     }
     const mastered = totalCardsAnswered > 0 && (redoMode || missedFlashcards.length === 0);
     if (mastered) return (
-      <div role="status" className={cn('mx-auto max-w-3xl space-y-4 rounded-2xl bg-success-soft/20 p-6 sm:p-10 text-center', enabled && 'animate-celebrate-in')}>
+      <div role="status" className={cn('mx-auto max-w-3xl space-y-4 rounded-2xl bg-success-soft/20 p-6 sm:p-10 text-center surface-elevated', enabled && 'animate-celebrate-in')}>
         {enabled && <Confetti burst={1} intensity="big" />}
         <div className={cn('mx-auto grid size-16 sm:size-20 place-items-center rounded-full bg-success-soft text-success', enabled && 'animate-pop')}><Trophy className="size-10 sm:size-12" aria-hidden /></div>
-        <Badge tone="success">Conquista desbloqueada · Meta de revisão</Badge>
-        <h3 className="text-xl sm:text-2xl font-bold text-fg">Revisão do dia concluída!</h3>
-        <p className="text-sm sm:text-base text-fg-muted">Você acertou todos os flashcards em revisão. Ótimo trabalho!</p>
-        <p className="text-sm font-semibold text-success">{completedReviewIds.length} revisões concluídas · Todos os desafios superados</p>
+        <div className={cn('space-y-3', enabled && 'animate-follow-through')}>
+          <Badge tone="success">Conquista desbloqueada · Meta de revisão</Badge>
+          <h3 className="text-xl sm:text-2xl font-bold text-fg">Revisão do dia concluída!</h3>
+          <p className="text-sm sm:text-base text-fg-muted">Você acertou todos os flashcards em revisão. Ótimo trabalho!</p>
+          <p className="text-sm font-semibold text-success">{completedReviewIds.length} revisões concluídas · Todos os desafios superados</p>
+        </div>
       </div>
     );
     return <EmptyState icon={<CheckCircle2 className="size-8" />} title={sessionCompleted ? 'Sessão concluída!' : 'Todas as revisões de hoje estão em dia'} description={sessionCompleted ? 'Suas revisões foram salvas. Continue praticando os erros na próxima sessão.' : 'As próximas revisões aparecerão aqui na data agendada.'} />;
@@ -262,16 +264,16 @@ export function FlashcardDeck({ reviews, notes, disciplines, onComplete }: Props
           aria-valuemin={0}
           aria-valuemax={100}
         >
-          <div className="h-full rounded-full bg-primary transition-[width] duration-300 ease-emphasized" style={{ width: `${progress}%` }} />
+          <div className="h-full rounded-full bg-primary transition-[width] duration-220 ease-emphasized" style={{ width: `${progress}%` }} />
         </div>
       </div>
 
       <div key={`${card?.id ?? review?.id}:${attemptIndex}`} className="animate-fade-in [perspective:1400px]">
         <div
-          className="grid transition-transform duration-400 ease-emphasized [transform-style:preserve-3d]"
+          className="grid transition-transform duration-250 ease-emphasized [transform-style:preserve-3d]"
           style={{ transform: picked ? 'rotateY(180deg)' : 'none' }}
         >
-          <div inert={!!picked} className={cn(face, 'bg-surface')}>
+          <div inert={!!picked} className={cn(face, 'bg-surface surface-card')}>
             <div className="flex flex-wrap items-center gap-2">
               {d && <DisciplineDot color={d.color} />}
               <span className="min-w-0 text-sm font-semibold wrap-anywhere text-fg">{d?.name}</span>
@@ -323,13 +325,15 @@ export function FlashcardDeck({ reviews, notes, disciplines, onComplete }: Props
             className={cn(
               face,
               '[transform:rotateY(180deg)]',
-              'text-fg shadow-xl',
+              'text-fg surface-elevated',
               correct ? 'bg-success-soft' : 'bg-danger-soft',
             )}
             aria-live="polite"
           >
             <div className={cn("flex items-center gap-2 text-lg sm:text-xl font-bold", correct ? "text-success" : "text-danger")}>
-              {correct ? <CheckCircle2 className="size-6 shrink-0" /> : <XCircle className="size-6 shrink-0" />}
+              {correct
+                ? <CheckCircle2 className="size-6 shrink-0 animate-pop" />
+                : <XCircle className="size-6 shrink-0 animate-feedback-shake" />}
               {correct ? 'Você acertou!' : 'Você errou'}
             </div>
             <div className="my-4 sm:my-5 flex-1 space-y-3">

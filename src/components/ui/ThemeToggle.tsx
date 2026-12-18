@@ -14,5 +14,9 @@ export function ThemeToggle() {
   }
 
   return <IconButton label="Modo escuro" aria-pressed={dark} onClick={toggle}
-    icon={dark ? <Sun className="size-4" /> : <Moon className="size-4" />} />;
+    icon={
+      <span key={dark ? 'sun' : 'moon'} className="inline-flex animate-pop">
+        {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+      </span>
+    } />;
 }

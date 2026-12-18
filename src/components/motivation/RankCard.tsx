@@ -166,7 +166,7 @@ export function RankCard(input: RankInput) {
             aria-valuenow={pct}
             className="h-2.5 w-full overflow-hidden rounded-full bg-surface-muted"
           >
-            <div className="h-full rounded-full bg-primary transition-[width] duration-700 ease-out" style={{ width: `${pct}%` }} />
+            <div className="h-full rounded-full bg-primary transition-[width] duration-250 ease-emphasized" style={{ width: `${pct}%` }} />
           </div>
 
           <div className="flex flex-wrap justify-between gap-2 text-[11px] tabular-nums text-fg-subtle">

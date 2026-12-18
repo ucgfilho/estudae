@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Clock,
@@ -11,8 +11,12 @@ import {
   BarChart3,
   Trophy,
   ChevronDown,
+  AlertOctagon,
+  ClipboardList,
+  Settings,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
+import { ActionMenu } from '../components/ui/ActionMenu';
 import { Disclosure } from '../components/ui/Collapsible';
 import { TOPIC_PROGRESS_REPORTS } from '../components/reports/topicProgressReports';
 import {
@@ -56,7 +60,7 @@ import { resolveReviewDisplayTitle } from '../services/performance';
 import { errorMessage } from '../lib/utils';
 import { useSuccessToast } from '../components/ui/Toast';
 
-const reportActionClass = 'inline-flex w-fit min-h-9 max-lg:min-h-11 items-center gap-1 rounded text-xs font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 max-lg:px-2';
+const reportActionClass = 'inline-flex w-fit min-h-9 max-lg:min-h-11 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-primary hover:bg-primary-soft/40 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2';
 
 function TopicProgressLink({ metric }: { metric: keyof typeof TOPIC_PROGRESS_REPORTS }) {
   const { id, label } = TOPIC_PROGRESS_REPORTS[metric];
@@ -181,6 +185,35 @@ export function OverviewScreen() {
             >
               Registrar questões
             </Button>
+            <ActionMenu
+              label="Mais atalhos da visão geral"
+              items={[
+                {
+                  id: 'add-error',
+                  label: 'Registrar erro no caderno',
+                  icon: <AlertOctagon className="size-4" />,
+                  onSelect: () => setErrorModalOpen(true),
+                },
+                {
+                  id: 'mock-exams',
+                  label: 'Abrir simulados',
+                  icon: <ClipboardList className="size-4" />,
+                  onSelect: () => navigate('/simulados'),
+                },
+                {
+                  id: 'reports',
+                  label: 'Ver desempenho completo',
+                  icon: <BarChart3 className="size-4" />,
+                  onSelect: () => navigate('/relatorios'),
+                },
+                {
+                  id: 'settings',
+                  label: 'Ajustar metas e configurações',
+                  icon: <Settings className="size-4" />,
+                  onSelect: () => navigate('/configuracoes'),
+                },
+              ]}
+            />
           </div>
         }
       />
@@ -226,15 +259,15 @@ export function OverviewScreen() {
             <button
               type="button"
               onClick={() => navigate('/revisoes')}
-              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline max-lg:min-h-11 max-lg:px-2"
+              className="inline-flex min-h-9 max-lg:min-h-11 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-primary hover:bg-primary-soft/40 hover:underline"
             >
               Ir para revisões <ArrowRight className="size-3" aria-hidden="true" />
             </button>
           }
         >
           {urgentReviews.length > 0 ? (
-            <ul className="max-h-64 space-y-2 overflow-y-auto pr-3">
-              {urgentReviews.map((rev) => {
+            <ul className="max-h-64 space-y-2 overflow-y-auto overscroll-contain pr-3">
+              {urgentReviews.map((rev, idx) => {
                 const disc = discMap.get(rev.disciplineId);
                 const linkedNote = rev.errorNoteId ? errorNoteMap.get(rev.errorNoteId) : undefined;
                 const displayTitle = resolveReviewDisplayTitle(rev, linkedNote);
@@ -258,7 +291,7 @@ export function OverviewScreen() {
                   }
                 };
                 return (
-                  <li key={rev.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 rounded-lg bg-surface-muted px-3 py-2.5">
+                  <li key={rev.id} style={{ '--stagger-i': idx } as CSSProperties} className="stagger-item flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 rounded-lg bg-surface-muted px-3 py-2.5">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2 text-xs">
                         {disc && <DisciplineDot color={disc.color} />}
@@ -326,13 +359,13 @@ export function OverviewScreen() {
           hint={`${formatInteger(questionTotals.correct)} acertos em ${formatInteger(questionTotals.total)} resolvidas`}
           icon={
             accuracyGoalReached ? (
-              <Trophy className="size-4 text-amber-600 in-data-[theme=dark]:text-amber-300" />
+              <Trophy className="size-4 text-amber-600 in-data-[theme=dark]:text-amber-300 animate-pop" />
             ) : (
               <TrendingUp className="size-4" />
             )
           }
           alignRows
-          className={accuracyGoalReached ? 'accuracy-gold-glass' : undefined}
+          className={accuracyGoalReached ? 'accuracy-gold-glass surface-elevated' : undefined}
           background={<PanelProgressFill percent={accuracyFillPercent} reached={accuracyGoalReached} testId="accuracy-fill" />}
           footer={
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-subtle">
@@ -355,13 +388,13 @@ export function OverviewScreen() {
           hint={<span title="Tópicos concluídos ou dominados">{topicsProg.completed} de {topicsProg.total} tópicos</span>}
           icon={
             coverageGoalReached ? (
-              <Trophy className="size-4 text-amber-600 in-data-[theme=dark]:text-amber-300" />
+              <Trophy className="size-4 text-amber-600 in-data-[theme=dark]:text-amber-300 animate-pop" />
             ) : (
               <BookOpenCheck className="size-4" />
             )
           }
           alignRows
-          className={coverageGoalReached ? 'accuracy-gold-glass' : undefined}
+          className={coverageGoalReached ? 'accuracy-gold-glass surface-elevated' : undefined}
           background={<PanelProgressFill percent={coverageFillPercent} reached={coverageGoalReached} testId="coverage-fill" />}
           footer={<TopicProgressLink metric="coverage" />}
         />
@@ -371,13 +404,13 @@ export function OverviewScreen() {
           hint={<span title="Tópicos em andamento, concluídos ou dominados">{approached} de {topicsProg.total} tópicos</span>}
           icon={
             approachedGoalReached ? (
-              <Trophy className="size-4 text-amber-600 in-data-[theme=dark]:text-amber-300" />
+              <Trophy className="size-4 text-amber-600 in-data-[theme=dark]:text-amber-300 animate-pop" />
             ) : (
               <BookOpen className="size-4" />
             )
           }
           alignRows
-          className={approachedGoalReached ? 'accuracy-gold-glass' : undefined}
+          className={approachedGoalReached ? 'accuracy-gold-glass surface-elevated' : undefined}
           background={<PanelProgressFill percent={approachedFillPercent} reached={approachedGoalReached} testId="approached-fill" />}
           footer={<TopicProgressLink metric="approached" />}
         />

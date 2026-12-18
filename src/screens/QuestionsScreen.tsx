@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, type CSSProperties } from 'react';
 import {
   CheckSquare,
   Plus,
@@ -9,8 +9,10 @@ import {
   AlertOctagon,
   X,
   BookOpen,
+  ChevronDown,
 } from 'lucide-react';
 import { Button, IconButton } from '../components/ui/Button';
+import { Disclosure } from '../components/ui/Collapsible';
 import { Card, PageHeader, StatCard, EmptyState, DisciplineDot, Alert } from '../components/ui/Display';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { QuestionModal } from '../components/modals/QuestionModal';
@@ -184,33 +186,43 @@ export function QuestionsScreen() {
 
 
       {/* KPI Cards */}
-      <div className="stats-grid">
-        <StatCard
-          label="Questões resolvidas"
-          value={formatInteger(totals.total)}
-          icon={<CheckSquare className="size-4" />}
-        />
-        <StatCard
-          label="Acertos"
-          value={formatInteger(totals.correct)}
-          hint={`${totals.total > 0 ? formatPercent((totals.correct / totals.total) * 100) : '0%'} do total`}
-        />
-        <StatCard
-          label="Erros"
-          value={formatInteger(totals.incorrect)}
-          hint="Oportunidades de revisão"
-        />
-        <StatCard
-          label="Em branco"
-          value={formatInteger(totals.blank)}
-          hint="Não entram na taxa de acerto"
-        />
-        <StatCard
-          label="Taxa de acerto"
-          value={formatPercent(totals.accuracy)}
-          hint={`Meta: ${settings?.accuracyGoal ?? 80}%`}
-          icon={<TrendingUp className="size-4" />}
-        />
+      <div className={hasActiveFilters ? 'stats-grid no-stagger' : 'stats-grid'}>
+        <div className="stagger-item" style={{ '--stagger-i': 0 } as CSSProperties}>
+          <StatCard
+            label="Questões resolvidas"
+            value={formatInteger(totals.total)}
+            icon={<CheckSquare className="size-4" />}
+          />
+        </div>
+        <div className="stagger-item" style={{ '--stagger-i': 1 } as CSSProperties}>
+          <StatCard
+            label="Acertos"
+            value={formatInteger(totals.correct)}
+            hint={`${totals.total > 0 ? formatPercent((totals.correct / totals.total) * 100) : '0%'} do total`}
+          />
+        </div>
+        <div className="stagger-item" style={{ '--stagger-i': 2 } as CSSProperties}>
+          <StatCard
+            label="Erros"
+            value={formatInteger(totals.incorrect)}
+            hint="Oportunidades de revisão"
+          />
+        </div>
+        <div className="stagger-item" style={{ '--stagger-i': 3 } as CSSProperties}>
+          <StatCard
+            label="Em branco"
+            value={formatInteger(totals.blank)}
+            hint="Não entram na taxa de acerto"
+          />
+        </div>
+        <div className="stagger-item" style={{ '--stagger-i': 4 } as CSSProperties}>
+          <StatCard
+            label="Taxa de acerto"
+            value={formatPercent(totals.accuracy)}
+            hint={`Meta: ${settings?.accuracyGoal ?? 80}%`}
+            icon={<TrendingUp className="size-4" />}
+          />
+        </div>
       </div>
 
       {/* Filters Bar */}
@@ -248,7 +260,7 @@ export function QuestionsScreen() {
                 type="button"
                 aria-pressed={activeDatePreset === p.id}
                 onClick={() => applyDatePreset(p.id as 'all' | 'today' | '7d' | '30d')}
-                className={`rounded-full px-2.5 py-1 max-lg:px-3.5 max-lg:py-2 max-lg:min-h-11 text-xs font-medium transition-colors ${
+                className={`min-h-9 rounded-full px-3 py-1 max-lg:px-3.5 max-lg:py-2 max-lg:min-h-11 text-xs font-medium transition-colors ${
                   activeDatePreset === p.id
                     ? 'bg-brand text-primary-fg shadow-sm'
                     : 'bg-surface-muted text-fg-muted hover:bg-surface-muted/80 hover:text-fg'
@@ -260,20 +272,6 @@ export function QuestionsScreen() {
           </div>
 
           <div className="filter-grid">
-            <Field label="Data inicial">
-              <DateInput
-                value={filterStartDate}
-                onChange={(e) => setFilterStartDate(e.target.value)}
-              />
-            </Field>
-
-            <Field label="Data final">
-              <DateInput
-                value={filterEndDate}
-                onChange={(e) => setFilterEndDate(e.target.value)}
-              />
-            </Field>
-
             <Field label="Disciplina">
               <Select
                 value={filterDisciplineId}
@@ -291,31 +289,65 @@ export function QuestionsScreen() {
               </Select>
             </Field>
 
-            <Field label="Tópico">
-              <Select
-                searchPlaceholder="Pesquisar tópico…"
-                value={filterTopicId}
-                onChange={(e) => setFilterTopicId(e.target.value)}
-                disabled={!filterDisciplineId}
-              >
-                <option value="">Todos os tópicos</option>
-                {buildDisciplineTopicOptions(topics, filterDisciplineId, { activeOnly: false }).map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.label}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-
             <Field label="Banca ou fonte">
-                <Input
-                  type="text"
-                  placeholder="Ex: Cebraspe, FCC..."
-                  value={filterSource}
-                  onChange={(e) => setFilterSource(e.target.value)}
-                />
+              <Input
+                type="text"
+                placeholder="Ex: Cebraspe, FCC..."
+                value={filterSource}
+                onChange={(e) => setFilterSource(e.target.value)}
+              />
             </Field>
           </div>
+
+          <Disclosure
+            className="rounded-lg bg-surface-muted/50 px-3 py-2"
+            summaryClassName="flex min-h-9 max-lg:min-h-11 items-center justify-between gap-2 text-xs font-medium text-fg-muted hover:text-fg"
+            summary={
+              <>
+                <span>Mais filtros (datas e tópico)</span>
+                <span className="inline-flex items-center gap-2 text-fg-subtle">
+                  {[filterStartDate, filterEndDate, filterTopicId].filter(Boolean).length > 0 && (
+                    <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-primary tabular-nums">
+                      {[filterStartDate, filterEndDate, filterTopicId].filter(Boolean).length} ativo(s)
+                    </span>
+                  )}
+                  <ChevronDown className="size-4 shrink-0 transition-transform duration-220 ease-emphasized group-data-[expanded=true]:rotate-180" aria-hidden="true" />
+                </span>
+              </>
+            }
+          >
+            <div className="filter-grid pt-3">
+              <Field label="Data inicial">
+                <DateInput
+                  value={filterStartDate}
+                  onChange={(e) => setFilterStartDate(e.target.value)}
+                />
+              </Field>
+
+              <Field label="Data final">
+                <DateInput
+                  value={filterEndDate}
+                  onChange={(e) => setFilterEndDate(e.target.value)}
+                />
+              </Field>
+
+              <Field label="Tópico">
+                <Select
+                  searchPlaceholder="Pesquisar tópico…"
+                  value={filterTopicId}
+                  onChange={(e) => setFilterTopicId(e.target.value)}
+                  disabled={!filterDisciplineId}
+                >
+                  <option value="">Todos os tópicos</option>
+                  {buildDisciplineTopicOptions(topics, filterDisciplineId, { activeOnly: false }).map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+          </Disclosure>
         </div>
       </Card>
 

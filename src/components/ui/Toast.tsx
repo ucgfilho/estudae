@@ -81,21 +81,25 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             role={activeToast.tone === 'danger' ? 'alert' : 'status'}
             className={cn(
               activeToast.closing ? 'animate-toast-out' : 'animate-toast-in',
-              'pointer-events-auto flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg shadow-lg ring-1 ring-border/60 in-data-[theme=dark]:ring-border transition-all duration-300 ease-out',
+              'pointer-events-auto flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg surface-popover ring-1 ring-border/60 in-data-[theme=dark]:ring-border transition-[opacity,transform] duration-200 ease-emphasized',
               activeToast.tone === 'success' ? 'bg-success-soft' : 'bg-danger-soft',
             )}
           >
             {activeToast.tone === 'success' ? (
-              <CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden />
+              <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-success/15 text-success animate-pop" aria-hidden>
+                <CheckCircle2 className="size-4" />
+              </span>
             ) : (
-              <XCircle className="size-4 shrink-0 text-danger" aria-hidden />
+              <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-danger/15 text-danger animate-feedback-shake" aria-hidden>
+                <XCircle className="size-4" />
+              </span>
             )}
             <p className="min-w-0 flex-1 leading-relaxed">{activeToast.message}</p>
             <button
               type="button"
               onClick={() => dismiss(activeToast.id)}
               aria-label="Fechar notificação"
-              className="inline-flex size-7 max-lg:size-11 max-lg:-my-1.5 max-lg:-mr-2 shrink-0 items-center justify-center rounded-lg text-fg-subtle hover:bg-black/5 hover:text-fg"
+              className="inline-flex size-8 max-lg:size-11 max-lg:-my-1.5 max-lg:-mr-2 shrink-0 items-center justify-center rounded-lg text-fg-subtle hover:bg-black/5 hover:text-fg"
             >
               <X className="size-4" />
             </button>

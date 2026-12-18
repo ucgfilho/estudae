@@ -166,7 +166,7 @@ export function CelebrationLayer() {
         onFocus={() => setHovered(true)}
         onBlur={() => setHovered(false)}
         className={cn(
-          'fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 rounded-xl p-4 shadow-lg sm:inset-x-auto sm:right-6 lg:bottom-6 sm:w-96',
+          'fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 rounded-xl p-4 surface-modal sm:inset-x-auto sm:right-6 lg:bottom-6 sm:w-96',
           enabled && 'animate-celebrate-in',
           isBig ? 'bg-success-soft' : isInfo ? 'bg-info-soft' : 'bg-primary-soft',
         )}
@@ -189,7 +189,7 @@ export function CelebrationLayer() {
         </div>
 
         {chips.length > 0 && (
-          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Detalhes da conquista">
+          <ul className={cn('mt-3 flex flex-wrap gap-1.5', enabled && 'animate-follow-through')} aria-label="Detalhes da conquista">
             {chips.map((c) => (
               <li key={c} className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium text-fg-muted tabular-nums">
                 {c}
@@ -199,7 +199,7 @@ export function CelebrationLayer() {
         )}
 
         {cta && (
-          <div className="mt-3 flex justify-end">
+          <div className={cn('mt-3 flex justify-end', enabled && 'animate-follow-through')}>
             <Button
               size="sm"
               variant={isInfo ? 'secondary' : 'primary'}

@@ -9,7 +9,7 @@ import {
   Trash2,
   ChevronDown,
 } from 'lucide-react';
-import { Button } from '../components/ui/Button';
+import { Button, FloatingActionBadge, useFloatingBadge } from '../components/ui/Button';
 import { Disclosure } from '../components/ui/Collapsible';
 import { Card, PageHeader, Alert } from '../components/ui/Display';
 import { Field, Input } from '../components/ui/Form';
@@ -70,6 +70,7 @@ export function SettingsScreen() {
   const [actionError, setActionError] = useState<string | null>(null);
   const setActionSuccess = useSuccessToast();
   const [loading, setLoading] = useState(false);
+  const exportBadge = useFloatingBadge();
 
 
   const handleSaveSettings = async () => {
@@ -128,6 +129,7 @@ export function SettingsScreen() {
       const backup = await createBackup();
       const json = JSON.stringify(backup, null, 2);
       downloadFile(`backup_estudos_bnb_${todayKey()}.json`, json, 'application/json');
+      exportBadge.trigger('Exportado!');
       setActionSuccess('Backup exportado.');
     } catch (err) {
       setActionError(errorMessage(err));
@@ -353,15 +355,18 @@ export function SettingsScreen() {
                 Gera um arquivo com todas as suas disciplinas, tópicos, sessões, questões e caderno de erros.
               </p>
             </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              className="max-sm:w-full"
-              icon={<Download className="size-4" />}
-              onClick={handleExportBackup}
-            >
-              Baixar cópia (JSON)
-            </Button>
+            <div className="relative inline-flex max-sm:w-full">
+              <FloatingActionBadge badge={exportBadge.badge} />
+              <Button
+                variant="secondary"
+                size="sm"
+                className="max-sm:w-full"
+                icon={<Download className="size-4" />}
+                onClick={handleExportBackup}
+              >
+                Baixar cópia (JSON)
+              </Button>
+            </div>
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg bg-surface-muted/30 p-4">

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, type CSSProperties } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   AlertOctagon,
@@ -10,8 +10,10 @@ import {
   RotateCcw,
   Layers,
   ChevronDown,
+  Copy,
 } from 'lucide-react';
-import { Button, IconButton } from '../components/ui/Button';
+import { Button, FloatingActionBadge, IconButton, useFloatingBadge } from '../components/ui/Button';
+import { copyToClipboard } from '../lib/motion';
 import { Disclosure } from '../components/ui/Collapsible';
 import { Card, PageHeader, EmptyState, DisciplineDot, Alert } from '../components/ui/Display';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
@@ -41,6 +43,25 @@ import {
 import { errorMessage, cn } from '../lib/utils';
 import { FormattedText } from '../components/ui/RichText';
 import { useSuccessToast } from '../components/ui/Toast';
+
+function CopyExplanationButton({ text }: { text: string }) {
+  const feedback = useFloatingBadge();
+  return (
+    <div className="relative inline-flex">
+      <FloatingActionBadge badge={feedback.badge} />
+      <Button
+        variant="ghost"
+        size="sm"
+        icon={<Copy className="size-3.5" />}
+        onClick={async () => {
+          if (await copyToClipboard(text)) feedback.trigger('Copiado!');
+        }}
+      >
+        Copiar explicação
+      </Button>
+    </div>
+  );
+}
 
 export function ErrorNotebookScreen() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -306,9 +327,9 @@ export function ErrorNotebookScreen() {
       <p className="text-xs text-fg-muted" role="status">{filteredNotes.length} {filteredNotes.length === 1 ? 'registro encontrado' : 'registros encontrados'}</p>
 
       {/* Error Notes List */}
-      <div className="space-y-4">
+      <div className={cn('space-y-4', filterSearch.trim() && 'no-stagger')}>
         {filteredNotes.length > 0 ? (
-          filteredNotes.map((note) => {
+          filteredNotes.map((note, idx) => {
             const d = discMap.get(note.disciplineId);
             const t = note.topicId ? topicMap.get(note.topicId) : null;
             const linkedReviews = reviews.filter((r) => r.errorNoteId === note.id);
@@ -318,7 +339,8 @@ export function ErrorNotebookScreen() {
               <Disclosure
                 key={note.id}
                 defaultOpen={focusedNoteId === note.id}
-                className="overflow-hidden rounded-xl bg-surface"
+                style={{ '--stagger-i': idx } as CSSProperties}
+                className="stagger-item overflow-hidden rounded-xl bg-surface surface-card"
                 summaryClassName="flex items-start gap-3 px-(--panel-padding) py-4 text-fg"
                 summary={
                   <>
@@ -374,6 +396,7 @@ export function ErrorNotebookScreen() {
                     >
                       Criar flashcard
                     </Button>
+                    {note.explanation.trim() && <CopyExplanationButton text={note.explanation} />}
                     {note.status === 'revisado' && (
                       <Button
                         variant="secondary"

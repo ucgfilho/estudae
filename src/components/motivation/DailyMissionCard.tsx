@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type CSSProperties } from 'react';
 import { Flame, Play, Clock, ArrowRight, Repeat2, Target, CheckCircle2, Trophy } from 'lucide-react';
 import { Card, DisciplineDot, Badge, PanelProgressFill } from '../ui/Display';
 import { Button } from '../ui/Button';
@@ -89,7 +89,7 @@ export function DailyMissionCard({
     >
       <div className="space-y-6">
         <div className="grid gap-4 @min-[42rem]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] @min-[42rem]:gap-6">
-          <section className="panel-padding flex min-w-0 flex-col gap-5 rounded-xl bg-primary-soft/60" aria-label="Sua próxima sessão">
+          <section className="panel-padding flex min-w-0 flex-col gap-5 rounded-xl bg-primary-soft/65 ring-1 ring-primary/20 surface-elevated" aria-label="Sua próxima sessão">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="flex items-center gap-2 text-sm font-semibold text-primary">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand text-primary-fg">
@@ -145,7 +145,7 @@ export function DailyMissionCard({
           <section
             className={cn(
               'relative overflow-hidden panel-padding flex min-w-0 flex-col gap-5 rounded-xl bg-surface-muted',
-              dailyGoalReached && 'accuracy-gold-glass',
+              dailyGoalReached && 'accuracy-gold-glass surface-elevated',
             )}
             aria-labelledby="mission-progress-title"
           >
@@ -223,14 +223,14 @@ export function DailyMissionCard({
             </button>
           </div>
           {(next || upcomingEntries.length > 0) ? <ol className="grid gap-3 @min-[38rem]:grid-cols-3" aria-label="Próximas atividades do ciclo">
-            {upcomingEntries.map((entry) => {
+            {upcomingEntries.map((entry, idx) => {
               if (entry.kind === 'manual') {
                 const { session } = entry;
                 const disc = discMap.get(session.disciplineId);
                 const topicTitle = session.topicId ? topicMap.get(session.topicId)?.title : null;
                 const subtitle = topicTitle ?? (session.objective || 'Estudo da disciplina');
                 return (
-                  <li key={`manual-${session.id}`} className="flex min-w-0 flex-col items-start justify-center gap-2 rounded-xl bg-surface-muted p-4">
+                  <li key={`manual-${session.id}`} style={{ '--stagger-i': idx } as CSSProperties} className="stagger-item flex min-w-0 flex-col items-start justify-center gap-2 rounded-xl bg-surface-muted p-4">
                     <Badge tone="info" className="shrink-0">Criada por você</Badge>
                     <div className="min-w-0 w-full space-y-1">
                       <p className="flex items-start gap-2 text-sm font-semibold leading-snug text-fg">
@@ -244,7 +244,7 @@ export function DailyMissionCard({
               }
               const { activity } = entry;
               return (
-                <li key={`cycle-${activity.position}`} className="flex min-w-0 items-center gap-3 rounded-xl bg-surface-muted p-4">
+                <li key={`cycle-${activity.position}`} style={{ '--stagger-i': idx } as CSSProperties} className="stagger-item flex min-w-0 items-center gap-3 rounded-xl bg-surface-muted p-4">
                   <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-surface text-xs font-semibold tabular-nums text-fg-muted">{activity.position}</span>
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="flex items-start gap-2 text-sm font-semibold leading-snug text-fg">

@@ -198,7 +198,7 @@ export function useSortableDrag(onReorder: (draggedId: string, beforeId: string 
           { transform: ghost.style.transform },
           { transform: `translate3d(${dx}px, ${dy}px, 0) rotate(0deg) scale(1)`, boxShadow: '0 0 0 0 rgba(0,0,0,0)' },
         ],
-        { duration: 200, easing: 'cubic-bezier(0.22, 0.68, 0.18, 1)', fill: 'forwards' },
+        { duration: 210, easing: 'cubic-bezier(0.22, 1.28, 0.36, 1)', fill: 'forwards' },
       );
       a.onfinish = done;
       a.oncancel = done;

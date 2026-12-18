@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Play, Clock3, BookOpen, Repeat2, CheckCircle2, Trash2, ChevronDown } from 'lucide-react';
 import { useDisciplines, useTopics, useSessions, useSettings, useReviews, useActiveTimer } from '../hooks/useData';
@@ -14,6 +14,7 @@ import { Button, IconButton } from './ui/Button';
 import { ConfirmModal } from './ui/ConfirmModal';
 import { Input } from './ui/Form';
 import { CycleBookAnimation } from './CycleBookAnimation';
+import { useHorizontalRubberBand } from '../hooks/useRubberBand';
 
 type QueueEntry = { kind: 'automatic'; activity: CycleActivity } | { kind: 'manual'; session: StudySession };
 
@@ -32,6 +33,7 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const queueRef = useRef<HTMLDivElement>(null);
+  const carouselRef = useHorizontalRubberBand<HTMLOListElement>();
   const prevQueueHeightRef = useRef<number | null>(null);
   const [pendingRemoval, setPendingRemoval] = useState<QueueEntry | null>(null);
   const [removing, setRemoving] = useState(false);
@@ -52,7 +54,7 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
     el.style.transition = 'none';
     void el.offsetHeight;
 
-    el.style.transition = 'height 280ms var(--ease-emphasized)';
+    el.style.transition = 'height 220ms var(--ease-emphasized)';
     el.style.height = `${nextHeight}px`;
 
     const clear = () => {
@@ -70,7 +72,7 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
     const timer = window.setTimeout(() => {
       el.removeEventListener('transitionend', onEnd);
       clear();
-    }, 320);
+    }, 250);
     return () => {
       window.clearTimeout(timer);
       el.removeEventListener('transitionend', onEnd);
@@ -156,7 +158,7 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
       <Button onClick={() => navigate(timer ? '/estudar-agora' : '/disciplinas')}>{timer ? 'Retomar sessão em andamento' : 'Configurar disciplinas'}</Button>
     </Card> : <>
       <div className={showQueue ? 'grid gap-5 @min-[56rem]:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]' : ''}>
-        <section className="@container flex min-w-0 flex-col overflow-hidden rounded-xl bg-surface" aria-labelledby="cycle-next">
+        <section className="@container flex min-w-0 flex-col overflow-hidden rounded-xl bg-surface surface-elevated ring-1 ring-primary/20" aria-labelledby="cycle-next">
           <header className="flex flex-wrap items-center justify-between gap-3 bg-primary-soft/40 px-(--panel-padding) py-4">
             <h2 id="cycle-next" className="section-title flex min-w-0 items-center gap-2">
               <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand text-primary-fg"><Play className="size-3.5" aria-hidden /></span>
@@ -241,6 +243,7 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
     {showQueue && (next || planned.length > 0) && <Card title="Na sequência" description="Aqui você encontra suas sessões planejadas e as próximas atividades do ciclo.">
       <div id="cycle-queue" ref={queueRef}>
         {entries.length > 0 && <ol
+          ref={carouselRef}
           aria-label="Próximos estudos do ciclo"
           tabIndex={0}
           className={expanded
@@ -256,7 +259,11 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
               (session?.objective || 'Estudo da disciplina');
             const minutes = session?.plannedMinutes ?? activity?.minutes;
             return (
-              <li key={entryKey} className={cn('flex min-w-0 snap-start flex-col gap-4 rounded-xl bg-surface-muted p-4', expanded && idx >= 5 && 'animate-fade-in')}>
+              <li
+                key={entryKey}
+                style={{ '--stagger-i': idx } as CSSProperties}
+                className={cn('stagger-item flex min-w-0 snap-start flex-col gap-4 rounded-xl bg-surface-muted p-4', expanded && idx >= 5 && 'animate-fade-in')}
+              >
                 <div className="flex min-h-9 items-center">
                   {entry.kind === 'manual' ? <Badge tone="info">Criada por você</Badge> : (
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-sm font-semibold tabular-nums text-primary">

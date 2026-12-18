@@ -44,7 +44,7 @@ export function Card({
   as?: 'section' | 'div' | 'article';
 }) {
   return (
-    <Tag className={cn('relative min-w-0 rounded-xl bg-surface ring-1 ring-border in-data-[theme=dark]:ring-0', className)}>
+    <Tag className={cn('relative min-w-0 rounded-xl bg-surface surface-card ring-1 ring-border in-data-[theme=dark]:ring-0', className)}>
       {(title || description || actions || onClose) && (
         <header className="flex items-start gap-3 rounded-t-xl border-b border-border in-data-[theme=dark]:border-b-0 bg-surface-header px-(--panel-padding) py-4">
           <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-3 self-center">
@@ -98,7 +98,7 @@ export function ProgressBar({ value, max, label, tone = 'primary', className, sh
       aria-valuetext={`${Math.round(ratio * 100)}%`}
       className={cn('h-2 w-full overflow-hidden rounded-full bg-surface-muted', className)}
     >
-      <div className={cn('h-full rounded-full transition-[width] duration-500', bar, showOverflow && ratio > 1 && 'bg-success')} style={{ width: `${pct}%` }} />
+      <div className={cn('h-full rounded-full transition-[width] duration-240 ease-emphasized', bar, showOverflow && ratio > 1 && 'bg-success')} style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -119,6 +119,36 @@ export function LoadingState({ label = 'Carregando…', className }: { label?: s
     <div role="status" className={cn('flex items-center justify-center gap-2 py-10 text-sm text-fg-muted', className)}>
       <Loader2 className="size-4 animate-spin" aria-hidden />
       {label}
+    </div>
+  );
+}
+
+/** Bloco skeleton com shimmer via transform (60fps) para feedback imediato < 400ms (Limiar de Doherty). */
+export function Skeleton({ className }: { className?: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cn('skeleton-shimmer rounded-lg bg-surface-muted/80', className)}
+    />
+  );
+}
+
+/** Skeleton estrutural para carregamentos de tela inteira ou transição de rota. */
+export function ScreenSkeleton({ label = 'Carregando painel de estudos…' }: { label?: string }) {
+  return (
+    <div role="status" aria-label={label} className="page-stack mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <span className="sr-only">{label}</span>
+      <div className="space-y-2">
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-4 w-80 max-w-full" />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Skeleton className="h-28 rounded-xl" />
+        <Skeleton className="h-28 rounded-xl" />
+        <Skeleton className="h-28 rounded-xl" />
+        <Skeleton className="h-28 rounded-xl" />
+      </div>
+      <Skeleton className="h-56 w-full rounded-xl" />
     </div>
   );
 }
@@ -211,13 +241,14 @@ export function Alert({
   return (
     <div
       className={cn(
-        'relative flex items-start gap-3 rounded-xl p-4 pr-14 text-sm leading-relaxed max-sm:flex-wrap',
+        'relative flex items-start gap-3 rounded-xl p-4 pr-14 text-sm leading-relaxed max-sm:flex-wrap surface-card',
+        tone === 'danger' ? 'animate-feedback-shake' : 'animate-fade-in',
         toneClasses[tone],
         className,
       )}
       role={tone === 'danger' ? 'alert' : 'status'}
     >
-      <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <Icon className="mt-0.5 size-4 shrink-0 animate-pop" aria-hidden />
       <div className="min-w-0 flex-1">
         {title && <p className="font-semibold">{title}</p>}
         {children && <div className={cn(title ? 'mt-0.5 opacity-90' : 'font-medium')}>{children}</div>}
@@ -273,7 +304,7 @@ export function StatCard({
 }) {
   return (
     <div className={cn(
-      'relative overflow-hidden panel-padding flex min-w-0 flex-col gap-3 rounded-xl bg-surface ring-1 ring-border in-data-[theme=dark]:ring-0',
+      'relative overflow-hidden panel-padding flex min-w-0 flex-col gap-3 rounded-xl bg-surface surface-card ring-1 ring-border in-data-[theme=dark]:ring-0',
       alignRows && 'min-[22rem]:row-span-5 min-[22rem]:grid min-[22rem]:grid-rows-subgrid',
       className,
     )}>
@@ -314,7 +345,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'min-h-8 max-lg:min-h-11 max-sm:min-w-0 max-sm:flex-1 max-sm:whitespace-normal rounded-lg px-3 py-1.5 whitespace-nowrap text-sm font-medium leading-tight transition-colors',
+            'min-h-9 max-lg:min-h-11 max-sm:min-w-0 max-sm:flex-1 max-sm:whitespace-normal rounded-lg px-3 py-1.5 whitespace-nowrap text-sm font-medium leading-tight transition-[color,background-color,box-shadow,transform] duration-160',
             value === o.value ? 'bg-surface text-fg shadow-sm font-semibold' : 'text-fg-muted hover:text-fg',
           )}
         >
@@ -339,7 +370,7 @@ export function PanelProgressFill({
     <div
       aria-hidden="true"
       data-testid={testId}
-      className="pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r from-emerald-500/22 via-emerald-500/16 to-emerald-400/10 border-r border-emerald-500/35 transition-[width] duration-700 ease-out in-data-[theme=dark]:from-emerald-500/28 in-data-[theme=dark]:via-emerald-500/20 in-data-[theme=dark]:to-emerald-400/12"
+      className="pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r from-emerald-500/22 via-emerald-500/16 to-emerald-400/10 border-r border-emerald-500/35 transition-[width] duration-250 ease-emphasized in-data-[theme=dark]:from-emerald-500/28 in-data-[theme=dark]:via-emerald-500/20 in-data-[theme=dark]:to-emerald-400/12"
       style={{ width: `${Math.min(100, Math.max(0, percent))}%` }}
     />
   );

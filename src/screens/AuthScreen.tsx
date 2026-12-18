@@ -37,7 +37,7 @@ const accessModes = [
 ] as const;
 
 /** Coordena montagem, dois frames para disparar transições CSS e liberação de overflow após abrir. */
-function useExpandPresence(open: boolean, exitMs = 280) {
+function useExpandPresence(open: boolean, exitMs = 200) {
   const { render } = usePresence(open, exitMs);
   const [entered, setEntered] = useState(open);
   const [settled, setSettled] = useState(open);
@@ -59,7 +59,7 @@ function useExpandPresence(open: boolean, exitMs = 280) {
 
   useEffect(() => {
     if (!open || !entered || settled) return;
-    const timer = setTimeout(() => setSettled(true), 420);
+    const timer = setTimeout(() => setSettled(true), 260);
     return () => clearTimeout(timer);
   }, [open, entered, settled]);
 
@@ -128,7 +128,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
   const [error, setError] = useState<string | null>(null);
 
   const isRegister = mode === 'register';
-  const registerPresence = useExpandPresence(isRegister, 280);
+  const registerPresence = useExpandPresence(isRegister, 200);
 
   const changeMode = (nextMode: typeof mode) => {
     if (nextMode === mode) return;

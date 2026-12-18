@@ -59,11 +59,11 @@ export function ExamResult({ exam, disciplines, accuracyGoal }: ExamResultProps)
         {totals.accuracy !== null && !bannerDismissed && (
           <div
             className={cn(
-              'relative flex items-center gap-4 rounded-xl p-4 pr-11',
+              'relative flex items-center gap-4 rounded-xl p-4 pr-11 surface-elevated animate-celebrate-in',
               totals.accuracy >= accuracyGoal ? 'bg-success/10' : 'bg-warning/10',
             )}
           >
-            <Trophy className={cn('size-8 shrink-0', totals.accuracy >= accuracyGoal ? 'text-success' : 'text-warning')} aria-hidden />
+            <Trophy className={cn('size-8 shrink-0 animate-pop', totals.accuracy >= accuracyGoal ? 'text-success' : 'text-warning')} aria-hidden />
             <div>
               <p className="text-base font-semibold text-fg">
                 {totals.accuracy >= accuracyGoal ? 'Meta atingida!' : 'Ainda abaixo da meta'}
@@ -112,7 +112,7 @@ export function ExamResult({ exam, disciplines, accuracyGoal }: ExamResultProps)
                   innerRadius={44}
                   outerRadius={72}
                   paddingAngle={2}
-                  animationDuration={250}
+                  animationDuration={240}
                 >
                   {pieData.map((d) => (
                     <Cell key={d.name} fill={d.color} />
@@ -150,9 +150,9 @@ export function ExamResult({ exam, disciplines, accuracyGoal }: ExamResultProps)
                 />
                 <Tooltip />
                 <Legend />
-                <Bar dataKey="Acertos" stackId="a" fill={COLORS.correct} animationDuration={250} />
-                <Bar dataKey="Erros" stackId="a" fill={COLORS.wrong} animationDuration={250} />
-                <Bar dataKey="Em branco" stackId="a" fill={COLORS.blank} radius={[0, 4, 4, 0]} animationDuration={250} />
+                <Bar dataKey="Acertos" stackId="a" fill={COLORS.correct} animationDuration={240} />
+                <Bar dataKey="Erros" stackId="a" fill={COLORS.wrong} animationDuration={240} />
+                <Bar dataKey="Em branco" stackId="a" fill={COLORS.blank} radius={[0, 4, 4, 0]} animationDuration={240} />
               </BarChart>
             </ResponsiveContainer>
           </figure>
@@ -191,7 +191,7 @@ export function ExamResult({ exam, disciplines, accuracyGoal }: ExamResultProps)
           </ul>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-6 md:grid-cols-2 animate-follow-through">
           <section aria-labelledby="strengths-title" className="rounded-xl bg-success/5 p-4">
             <h3 id="strengths-title" className="mb-3 flex items-center gap-2 text-sm font-semibold text-success">
               <Trophy className="size-4" aria-hidden />

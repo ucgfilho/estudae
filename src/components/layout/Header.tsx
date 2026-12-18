@@ -7,6 +7,7 @@ import {
   CalendarDays,
   LogOut,
   Pencil,
+  Search,
 } from 'lucide-react';
 import { IconButton } from '../ui/Button';
 import { Badge } from '../ui/Display';
@@ -28,11 +29,13 @@ import type { UserContestProfile } from '../../services/contests';
 interface HeaderProps {
   activeContest?: UserContestProfile;
   timerNow: number;
+  onOpenSearch?: () => void;
 }
 
 export function Header({
   activeContest,
   timerNow,
+  onOpenSearch,
 }: HeaderProps) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [authUser, setAuthUser] = useState(() => getAuthSession()?.user ?? null);
@@ -108,6 +111,13 @@ export function Header({
         </div>
 
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          {onOpenSearch && (
+            <IconButton
+              label="Buscar no conteúdo (Ctrl+K)"
+              icon={<Search className="size-4" />}
+              onClick={onOpenSearch}
+            />
+          )}
           <ThemeToggle />
           {timer && (
             <button

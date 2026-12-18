@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { History } from 'lucide-react';
-import { PageHeader, Alert, DisciplineDot } from '../components/ui/Display';
+import { PageHeader, Alert, DisciplineDot, Skeleton } from '../components/ui/Display';
 import { Button } from '../components/ui/Button';
 import { Dialog } from '../components/ui/Dialog';
 import {
@@ -103,7 +103,12 @@ export function ReviewsScreen() {
             onComplete={handleComplete}
           />
         ) : (
-          <p role="status" className="text-sm text-fg-muted">Preparando revisões…</p>
+          <div role="status" aria-label="Preparando revisões…" className="mx-auto max-w-3xl space-y-4">
+            <span className="sr-only">Preparando revisões…</span>
+            <Skeleton className="h-4 w-48" />
+            <Skeleton className="h-2 w-full rounded-full" />
+            <Skeleton className="h-72 w-full rounded-2xl" />
+          </div>
         )}
       </div>
 

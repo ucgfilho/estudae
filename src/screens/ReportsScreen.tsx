@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, type CSSProperties } from 'react';
 import {
   ResponsiveContainer,
   BarChart,
@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { updateSettings } from '../services/settings';
 import { errorMessage } from '../lib/utils';
-import { Button } from '../components/ui/Button';
+import { Button, FloatingActionBadge, useFloatingBadge } from '../components/ui/Button';
 import { Card, PageHeader, StatCard, Segmented, EmptyState, DisciplineDot, Badge } from '../components/ui/Display';
 import {
   useDisciplines,
@@ -50,7 +50,7 @@ import { toCsv, downloadFile } from '../services/backup';
 import type { Settings } from '../db/types';
 
 type ReportPreferences = Pick<Settings, 'reportTimeGranularity' | 'reportPeriodDays'>;
-const CHART_ANIMATION_MS = 250;
+const CHART_ANIMATION_MS = 240;
 
 export function ReportsScreen() {
   const today = useToday();
@@ -67,6 +67,8 @@ export function ReportsScreen() {
   const timeGranularity: Granularity = pendingPreferences.reportTimeGranularity ?? settings?.reportTimeGranularity ?? 'week';
   const periodDays = pendingPreferences.reportPeriodDays ?? settings?.reportPeriodDays ?? '60';
   const [preferenceError, setPreferenceError] = useState<string | null>(null);
+  const sessionsExportBadge = useFloatingBadge();
+  const questionsExportBadge = useFloatingBadge();
 
   async function saveReportPreference<K extends keyof ReportPreferences>(key: K, value: NonNullable<ReportPreferences[K]>) {
     const request = Symbol();
@@ -147,6 +149,7 @@ export function ReportsScreen() {
     });
     const csv = toCsv(headers, rows);
     downloadFile(`questoes_bnb_${today}.csv`, csv, 'text/csv;charset=utf-8');
+    questionsExportBadge.trigger('Exportado!');
   };
 
   const handleExportSessionsCsv = () => {
@@ -158,6 +161,7 @@ export function ReportsScreen() {
     });
     const csv = toCsv(headers, rows);
     downloadFile(`sessoes_bnb_${today}.csv`, csv, 'text/csv;charset=utf-8');
+    sessionsExportBadge.trigger('Exportado!');
   };
 
   return (
@@ -167,51 +171,65 @@ export function ReportsScreen() {
         description="Acompanhe seu progresso no edital, suas horas de estudo e sua taxa de acerto por matéria."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<FileSpreadsheet className="size-4" />}
-              onClick={handleExportSessionsCsv}
-            >
-              Exportar sessões (CSV)
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<Download className="size-4" />}
-              onClick={handleExportQuestionsCsv}
-            >
-              Exportar questões (CSV)
-            </Button>
+            <div className="relative inline-flex">
+              <FloatingActionBadge badge={sessionsExportBadge.badge} />
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<FileSpreadsheet className="size-4" />}
+                onClick={handleExportSessionsCsv}
+              >
+                Exportar sessões (CSV)
+              </Button>
+            </div>
+            <div className="relative inline-flex">
+              <FloatingActionBadge badge={questionsExportBadge.badge} />
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<Download className="size-4" />}
+                onClick={handleExportQuestionsCsv}
+              >
+                Exportar questões (CSV)
+              </Button>
+            </div>
           </div>
         }
       />
 
       {/* Global Summary Statistics */}
       <div className="stats-grid">
-        <StatCard
-          label="Tempo estudado"
-          value={formatMinutes(sessions.reduce((acc, s) => acc + s.actualSeconds / 60, 0))}
-          hint={`${sessions.filter((s) => s.status === 'concluida').length} sessões concluídas`}
-          icon={<Clock className="size-4" />}
-        />
-        <StatCard
-          label="Questões resolvidas"
-          value={formatInteger(questionTotals.total)}
-          hint={`${formatInteger(questionTotals.correct)} acertos (${formatPercent(questionTotals.accuracy)})`}
-          icon={<CheckCircle className="size-4" />}
-        />
-        <StatCard
-          label="Tópicos dominados"
-          value={formatInteger(topicsProg.mastered)}
-          hint={`${topicsProg.completed} concluídos de ${topicsProg.total} cadastrados`}
-        />
-        <StatCard
-          label="Revisões pendentes"
-          value={formatInteger(revBuckets.overdue.length + revBuckets.today.length)}
-          hint={`${revBuckets.overdue.length} em atraso`}
-          icon={<AlertTriangle className="size-4 text-warning" />}
-        />
+        <div className="stagger-item" style={{ '--stagger-i': 0 } as CSSProperties}>
+          <StatCard
+            label="Tempo estudado"
+            value={formatMinutes(sessions.reduce((acc, s) => acc + s.actualSeconds / 60, 0))}
+            hint={`${sessions.filter((s) => s.status === 'concluida').length} sessões concluídas`}
+            icon={<Clock className="size-4" />}
+          />
+        </div>
+        <div className="stagger-item" style={{ '--stagger-i': 1 } as CSSProperties}>
+          <StatCard
+            label="Questões resolvidas"
+            value={formatInteger(questionTotals.total)}
+            hint={`${formatInteger(questionTotals.correct)} acertos (${formatPercent(questionTotals.accuracy)})`}
+            icon={<CheckCircle className="size-4" />}
+          />
+        </div>
+        <div className="stagger-item" style={{ '--stagger-i': 2 } as CSSProperties}>
+          <StatCard
+            label="Tópicos dominados"
+            value={formatInteger(topicsProg.mastered)}
+            hint={`${topicsProg.completed} concluídos de ${topicsProg.total} cadastrados`}
+          />
+        </div>
+        <div className="stagger-item" style={{ '--stagger-i': 3 } as CSSProperties}>
+          <StatCard
+            label="Revisões pendentes"
+            value={formatInteger(revBuckets.overdue.length + revBuckets.today.length)}
+            hint={`${revBuckets.overdue.length} em atraso`}
+            icon={<AlertTriangle className="size-4 text-warning" />}
+          />
+        </div>
       </div>
 
       {preferenceError && <p role="alert" className="text-sm text-danger">{preferenceError}</p>}

@@ -93,7 +93,7 @@ export function Sidebar({
   const timeGoalsDisabled = dailyGoal === 0 && weeklyGoal === 0;
   const examDaysLeft = daysUntil(settings?.examDate ?? null, today);
 
-  const backdrop = usePresence(mobileOpen, 240);
+  const backdrop = usePresence(mobileOpen, 200);
 
   return (
     <>
@@ -104,8 +104,8 @@ export function Sidebar({
           className={cn(
             'fixed inset-0 z-30 bg-black/40 lg:hidden',
             backdrop.state === 'open'
-              ? 'animate-[backdrop-in_240ms_var(--ease-emphasized)_both]'
-              : 'animate-[backdrop-out_240ms_ease-in_both] pointer-events-none',
+              ? 'animate-[backdrop-in_200ms_var(--ease-emphasized)_both]'
+              : 'animate-[backdrop-out_160ms_var(--ease-exit)_both] pointer-events-none',
           )}
           onClick={onCloseMobile}
           aria-hidden="true"
@@ -117,7 +117,7 @@ export function Sidebar({
         id="main-navigation"
         data-collapsed={collapsed}
         className={cn(
-          'fixed inset-y-0 left-0 z-40 max-lg:z-50 flex shrink-0 max-lg:w-80 max-lg:max-w-[90vw] max-lg:shadow-2xl max-lg:pt-[env(safe-area-inset-top)] max-lg:pb-[env(safe-area-inset-bottom)] flex-col navigation-chrome bg-surface transition-[width,translate,visibility] duration-240 ease-emphasized lg:static lg:translate-x-0 lg:transition-[width]',
+          'fixed inset-y-0 left-0 z-40 max-lg:z-50 flex shrink-0 max-lg:w-80 max-lg:max-w-[90vw] max-lg:shadow-2xl max-lg:pt-[env(safe-area-inset-top)] max-lg:pb-[env(safe-area-inset-bottom)] flex-col navigation-chrome bg-surface transition-[width,translate,visibility] duration-220 ease-emphasized lg:static lg:translate-x-0 lg:transition-[width]',
           collapsed ? 'lg:w-16' : 'lg:w-60 xl:w-64',
           mobileOpen ? 'translate-x-0' : '-translate-x-full max-lg:invisible max-lg:transition-discrete',
         )}

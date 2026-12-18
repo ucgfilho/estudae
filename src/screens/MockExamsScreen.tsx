@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Plus, Trash2, FileText } from 'lucide-react';
 import { PageHeader, Card, Badge, EmptyState } from '../components/ui/Display';
 import { Button, IconButton } from '../components/ui/Button';
@@ -80,8 +80,12 @@ export function MockExamsScreen() {
               <ul className="space-y-2">
                 {[...exams]
                   .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-                  .map((e) => (
-                    <li key={e.id} className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 rounded-lg bg-surface-muted px-3 py-2.5">
+                  .map((e, idx) => (
+                    <li
+                      key={e.id}
+                      style={{ '--stagger-i': idx } as CSSProperties}
+                      className="stagger-item flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 rounded-lg bg-surface-muted px-3 py-2.5"
+                    >
                       <button type="button" className="min-w-0 flex-1 max-lg:min-h-11 flex flex-col justify-center text-left py-1" onClick={() => setSelectedId(e.id)}>
                         <span className="block wrap-anywhere text-sm font-medium text-fg">{e.title}</span>
                         <span className="text-xs text-fg-subtle">

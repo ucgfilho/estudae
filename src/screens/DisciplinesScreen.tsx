@@ -1,5 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, type CSSProperties } from 'react';
 import { useSortableDrag } from '../hooks/useSortableDrag';
+import { useHorizontalRubberBand } from '../hooks/useRubberBand';
 import {
   BookMarked,
   Plus,
@@ -109,6 +110,7 @@ export function DisciplinesScreen() {
   }, [topics, currentDiscipline]);
 
   const [topicSearch, setTopicSearch] = useState('');
+  const tabsScrollRef = useHorizontalRubberBand<HTMLDivElement>();
 
   const filteredDisciplineTopics = useMemo(() => {
     if (!topicSearch.trim()) return disciplineTopics;
@@ -275,8 +277,8 @@ export function DisciplinesScreen() {
 
 
       {/* Disciplines Selection Tabs */}
-      <div className="overflow-x-auto pb-1">
-        <div className="inline-flex w-max min-w-full flex-nowrap gap-1.5 p-1 rounded-xl bg-surface">
+      <div ref={tabsScrollRef} className="overflow-x-auto pb-1">
+        <div className="inline-flex w-max min-w-full flex-nowrap gap-1.5 p-1 rounded-xl bg-surface surface-card">
           {disciplines.map((d) => {
             const isSelected = d.id === currentDiscipline?.id;
             return (
@@ -365,9 +367,9 @@ export function DisciplinesScreen() {
           )}
 
           {/* Topics and Subtopics Tree */}
-          <div className="@container space-y-2" data-sort-group="topics">
+          <div className={cn('@container space-y-2', topicSearch.trim() && 'no-stagger')} data-sort-group="topics">
             {filteredDisciplineTopics.length > 0 ? (
-              filteredDisciplineTopics.map((topic) => {
+              filteredDisciplineTopics.map((topic, idx) => {
                 const subtopics = subtopicsByParent.get(topic.id) ?? [];
                 const isExpanded = expandedTopics.has(topic.id);
 
@@ -375,9 +377,10 @@ export function DisciplinesScreen() {
                   <div
                     key={topic.id}
                     data-sort-id={topic.id}
+                    style={{ '--stagger-i': idx } as CSSProperties}
                     onPointerDown={(e) => handleSortPointerDown(e, topic.id, 'topics')}
                     className={cn(
-                      'rounded-xl bg-surface transition-all',
+                      'stagger-item rounded-xl bg-surface surface-card transition-[background-color,box-shadow,opacity]',
                       !topic.active && 'opacity-60 bg-surface-muted/20'
                     )}
                   >

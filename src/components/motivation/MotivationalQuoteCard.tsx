@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Quote, RefreshCw } from 'lucide-react';
-import { Card } from '../ui/Display';
+import { Copy, Quote, RefreshCw } from 'lucide-react';
+import { Card, Skeleton } from '../ui/Display';
+import { FloatingActionBadge, useFloatingBadge } from '../ui/Button';
+import { copyToClipboard } from '../../lib/motion';
 import { cn } from '../../lib/utils';
 
 interface MotivationalQuote {
@@ -62,6 +64,7 @@ export function MotivationalQuoteCard() {
   const [quote, setQuote] = useState<MotivationalQuote | null>(null);
   const [loading, setLoading] = useState(true);
   const controllerRef = useRef<AbortController | null>(null);
+  const copyFeedback = useFloatingBadge();
 
   const loadQuote = useCallback(async () => {
     controllerRef.current?.abort();
@@ -104,27 +107,48 @@ export function MotivationalQuoteCard() {
         <div className="flex items-start gap-3">
           <Quote className="mt-1 size-4 shrink-0 text-primary/80" aria-hidden="true" />
           {quote ? (
-            <blockquote className="text-base leading-relaxed font-medium text-fg">
+            <blockquote key={quote.text} className="text-base leading-relaxed font-medium text-fg animate-fade-in">
               “{quote.text}”
             </blockquote>
           ) : (
-            <p className="text-sm text-fg-muted" role="status">
-              Buscando frase motivacional…
-            </p>
+            <div className="flex-1 space-y-2 py-1" role="status" aria-label="Buscando frase motivacional…">
+              <span className="sr-only">Buscando frase motivacional…</span>
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-4/5" />
+            </div>
           )}
         </div>
-        {quote && (
-          <figcaption className="pl-7 text-xs font-medium text-fg-muted">
+        {quote ? (
+          <figcaption className="pl-7 text-xs font-medium text-fg-muted animate-follow-through">
             {quote.author}
           </figcaption>
+        ) : (
+          <div className="pl-7"><Skeleton className="h-3 w-28" /></div>
         )}
       </figure>
-      <div className="flex justify-end">
+      <div className="flex items-center justify-end gap-3">
+        {quote && (
+          <div className="relative inline-flex">
+            <FloatingActionBadge badge={copyFeedback.badge} />
+            <button
+              type="button"
+              onClick={async () => {
+                if (await copyToClipboard(`"${quote.text}" — ${quote.author}`)) {
+                  copyFeedback.trigger('Copiado!');
+                }
+              }}
+              className="inline-flex min-h-9 max-lg:min-h-11 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-fg-muted hover:bg-surface-muted hover:text-fg"
+            >
+              <Copy className="size-3.5" aria-hidden="true" />
+              Copiar
+            </button>
+          </div>
+        )}
         <button
           type="button"
           onClick={() => void loadQuote()}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline disabled:opacity-60 max-lg:min-h-11 max-lg:px-2"
+          className="inline-flex min-h-9 max-lg:min-h-11 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-primary hover:bg-primary-soft/40 hover:underline disabled:opacity-60"
         >
           <RefreshCw className={cn('size-3.5', loading && 'animate-spin')} aria-hidden="true" />
           Nova frase

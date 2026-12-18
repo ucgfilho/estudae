@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import {
@@ -175,7 +176,7 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
 
         {/* Grade de Perfis de Concursos (Estilo Netflix) */}
         <div aria-busy={initializing} className="flex flex-wrap items-stretch justify-center gap-4 sm:gap-6 w-full max-w-5xl">
-          {contests.map((contest) => {
+          {contests.map((contest, index) => {
             const isLoading = loadingId === contest.id || pendingContest?.id === contest.id;
             const isCurrent = contest.id === activeScopeId;
             return (
@@ -184,6 +185,7 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
                 role="button"
                 tabIndex={0}
                 data-testid={`contest-card-${contest.id}`}
+                style={{ '--stagger-i': index } as CSSProperties}
                 onClick={() => handleChoose(contest)}
                 onKeyDown={(e) => {
                   if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
@@ -192,12 +194,17 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
                   }
                 }}
                 className={cn(
-                  'group relative w-full max-w-[260px] min-[440px]:w-[calc(50%_-_0.5rem)] min-[440px]:max-w-[208px] sm:w-52 rounded-xl bg-surface p-5 flex flex-col items-center text-center transition-colors duration-150 cursor-pointer select-none',
+                  'stagger-item group relative w-full max-w-[260px] min-[440px]:w-[calc(50%_-_0.5rem)] min-[440px]:max-w-[208px] sm:w-52 rounded-xl bg-surface surface-card p-5 flex flex-col items-center text-center transition-[background-color,box-shadow,transform] duration-180 cursor-pointer select-none',
                   'hover:bg-surface-muted',
-                  isCurrent && 'bg-primary-soft',
+                  isCurrent && 'bg-primary-soft ring-2 ring-primary/40 surface-elevated',
                   isLoading && 'opacity-75 pointer-events-none',
                 )}
               >
+                {isCurrent && !manageMode && (
+                  <span className="absolute top-2.5 left-2.5 rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold text-primary-fg shadow-xs">
+                    Ativo
+                  </span>
+                )}
                 {manageMode && contests.length > 1 && (
                   <button
                     type="button"
@@ -255,8 +262,9 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
             data-testid="new-contest-card-button"
             disabled={initializing || atContestLimit}
             aria-describedby={atContestLimit ? "contest-limit" : undefined}
+            style={{ '--stagger-i': contests.length } as CSSProperties}
             onClick={() => setShowNewModal(true)}
-            className="group w-full max-w-[260px] min-[440px]:w-[calc(50%_-_0.5rem)] min-[440px]:max-w-[208px] sm:w-52 rounded-xl bg-surface/50 hover:bg-primary-soft/15 p-5 flex flex-col items-center text-center transition-colors duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+            className="stagger-item group w-full max-w-[260px] min-[440px]:w-[calc(50%_-_0.5rem)] min-[440px]:max-w-[208px] sm:w-52 rounded-xl bg-surface/65 surface-card hover:bg-primary-soft/20 p-5 flex flex-col items-center text-center transition-[background-color,box-shadow,transform] duration-180 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
           >
             <div className="size-20 sm:size-24 rounded-xl bg-surface-muted group-hover:bg-primary/15 text-fg-muted group-hover:text-primary flex items-center justify-center mb-3.5 transition-colors duration-150">
               <Plus className="size-9 stroke-[2]" />

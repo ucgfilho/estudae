@@ -1,5 +1,5 @@
 import { CycleRecommendation } from '../components/CycleRecommendation';
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback, type CSSProperties } from 'react';
 import {
   Play,
   Pause,
@@ -328,7 +328,7 @@ export function StudyNowScreen() {
               <div className="flex w-full max-w-md flex-wrap items-center justify-center gap-2 sm:w-auto sm:max-w-none">
                 <Button
                   variant="primary"
-                  className="max-sm:flex-1 max-sm:min-w-32"
+                  className="max-sm:flex-1 max-sm:min-w-32 max-sm:min-h-12"
                   icon={running ? <Pause className="size-4" /> : <Play className="size-4" />}
                   onClick={running ? handlePause : handleResume}
                 >
@@ -337,7 +337,7 @@ export function StudyNowScreen() {
 
                 <Button
                   variant="secondary"
-                  className="max-sm:flex-1 max-sm:min-w-40"
+                  className="max-sm:flex-1 max-sm:min-w-40 max-sm:min-h-12"
                   icon={<Square className="size-4" />}
                   onClick={handleFinish}
                   loading={loading}
@@ -381,14 +381,19 @@ export function StudyNowScreen() {
           {/* Post-Session Summary: progress principle + next step (avoids post-reward reset) */}
           {justFinishedSession && (
             <Card
-              title="Sessão finalizada e salva"
+              title={
+                <span className="inline-flex items-center gap-2">
+                  <CheckCircle className="size-5 text-success animate-pop" aria-hidden="true" />
+                  <span>Sessão finalizada e salva</span>
+                </span>
+              }
               description={`Você estudou ${formatMinutes(Math.round(justFinishedSession.actualSeconds / 60))} nesta sessão.`}
-              className="bg-success-soft animate-fade-in"
+              className="bg-success-soft surface-elevated animate-celebrate-in"
               onClose={() => setJustFinishedSession(null)}
             >
-              <div className="space-y-4">
+              <div className="space-y-4 animate-follow-through">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div className="rounded-lg bg-surface-muted/50 p-3">
+                  <div className="stagger-item rounded-lg bg-surface-muted/50 p-3" style={{ '--stagger-i': 0 } as CSSProperties}>
                     <p className="text-xs font-medium text-fg-muted">Hoje</p>
                     <p className="mt-1 text-lg font-semibold tabular-nums text-fg">
                       {formatMinutes(todayMinutes)}
@@ -403,7 +408,7 @@ export function StudyNowScreen() {
                       showOverflow
                     />}
                   </div>
-                  <div className="rounded-lg bg-surface-muted/50 p-3">
+                  <div className="stagger-item rounded-lg bg-surface-muted/50 p-3" style={{ '--stagger-i': 1 } as CSSProperties}>
                     <p className="text-xs font-medium text-fg-muted">Sessões planejadas do dia</p>
                     <p className="mt-1 text-lg font-semibold tabular-nums text-fg">
                       {dayProgress.scheduled.length > 0
@@ -420,7 +425,7 @@ export function StudyNowScreen() {
                       />
                     )}
                   </div>
-                  <div className="rounded-lg bg-surface-muted/50 p-3">
+                  <div className="stagger-item rounded-lg bg-surface-muted/50 p-3" style={{ '--stagger-i': 2 } as CSSProperties}>
                     <p className="text-xs font-medium text-fg-muted">Sequência</p>
                     <p className="mt-1 flex items-center gap-1.5 text-lg font-semibold tabular-nums text-fg">
                       <Flame className="size-4 text-accent" aria-hidden />

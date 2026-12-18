@@ -17,6 +17,7 @@ import {
 import { createPortal } from 'react-dom';
 import { ChevronDown, Check, Search } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { computePopoverOrigin } from '../../lib/motion';
 
 export interface SelectOption {
   value: string;
@@ -152,7 +153,8 @@ export function Select({
     left: number;
     width: number;
     openUp: boolean;
-  }>({ left: 0, width: 0, openUp: false });
+    origin: string;
+  }>({ left: 0, width: 0, openUp: false, origin: 'top left' });
 
   const prevIsOpenRef = useRef(false);
 
@@ -189,6 +191,7 @@ export function Select({
       left,
       width,
       openUp,
+      origin: computePopoverOrigin(rect, left, width, openUp),
     });
   }, []);
 
@@ -429,9 +432,10 @@ export function Select({
               bottom: coords.bottom !== undefined ? `${coords.bottom}px` : 'auto',
               left: `${coords.left}px`,
               width: `${coords.width}px`,
+              transformOrigin: coords.origin,
             }}
             className={cn(
-              'z-50 flex max-h-60 max-lg:max-h-[min(20rem,50dvh)] flex-col rounded-lg bg-surface shadow-xl shadow-black/30',
+              'z-50 flex max-h-60 max-lg:max-h-[min(20rem,50dvh)] flex-col rounded-lg bg-surface-elevated surface-popover ring-1 ring-border/70 in-data-[theme=dark]:ring-0',
               popover.state === 'open' ? 'animate-popover-in' : 'animate-popover-out pointer-events-none'
             )}
           >

@@ -55,11 +55,10 @@ function QuestionRow({
                 aria-hidden
                 className={cn(
                   trueFalse
-                    ? 'flex h-10 max-lg:h-11 items-center justify-center gap-1.5 rounded-full px-3.5 max-lg:px-4 text-sm font-semibold transition-colors'
-                    : 'flex h-10 max-lg:h-11 w-full max-w-10 max-lg:max-w-11 items-center justify-center rounded-full text-sm font-semibold transition-colors',
-                  'bg-surface text-fg-muted hover:bg-surface-muted',
-                  'peer-checked:bg-brand peer-checked:text-primary-fg',
-
+                    ? 'flex h-10 max-lg:h-11 items-center justify-center gap-1.5 rounded-full px-3.5 max-lg:px-4 text-sm font-semibold transition-[background-color,color,transform] duration-100 ease-spring'
+                    : 'flex h-10 max-lg:h-11 w-full max-w-10 max-lg:max-w-11 items-center justify-center rounded-full text-sm font-semibold transition-[background-color,color,transform] duration-100 ease-spring',
+                  'bg-surface text-fg-muted hover:bg-surface-muted active:scale-90',
+                  'peer-checked:bg-brand peer-checked:text-primary-fg peer-checked:scale-105',
                 )}
               >
                 <span>{letter}</span>
@@ -160,7 +159,7 @@ export function AnswerSheet({ exam, disciplines }: { exam: MockExam; disciplines
         {error && <Alert tone="danger" onClose={() => setError(null)}>{error}</Alert>}
 
         <div className="flex flex-wrap items-center gap-3 pt-4">
-          <Button variant="primary" className="max-sm:w-full" icon={<Send className="size-4" />} loading={sending} onClick={requestSubmit}>
+          <Button variant="primary" size="lg" className="max-sm:w-full" icon={<Send className="size-4" />} loading={sending} onClick={requestSubmit}>
             Enviar respostas
           </Button>
           {blanks > 0 && <span className="text-xs text-fg-muted">{blanks} questão(ões) ficarão em branco.</span>}

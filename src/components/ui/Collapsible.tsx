@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { usePresence } from '../../lib/usePresence';
 import { cn } from '../../lib/utils';
 
@@ -64,6 +64,7 @@ interface DisclosureProps {
   className?: string;
   contentClassName?: string;
   exitMs?: number;
+  style?: CSSProperties;
 }
 
 /**
@@ -78,6 +79,7 @@ export function Disclosure({
   className,
   contentClassName,
   exitMs = 260,
+  style,
 }: DisclosureProps) {
   const [expanded, setExpanded] = useState(defaultOpen);
   const prevDefaultRef = useRef(defaultOpen);
@@ -94,6 +96,7 @@ export function Disclosure({
     <details
       open={render}
       data-expanded={expanded ? 'true' : 'false'}
+      style={style}
       className={cn('disclosure group', className)}
     >
       <summary
