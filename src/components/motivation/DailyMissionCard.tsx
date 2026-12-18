@@ -79,7 +79,7 @@ export function DailyMissionCard({
     (!hasTimeGoal || p.studiedMinutes >= p.goalMinutes) &&
     (!hasQuestionGoal || p.questionsToday >= questionGoal);
   const nameOf = (id: string) => discMap.get(id)?.name ?? (id === 'simulado' ? 'Simulado Geral BNB' : 'Disciplina');
-  const metricTileClass = dailyGoalReached ? 'bg-surface/45 backdrop-blur-xs' : 'bg-surface/75';
+  const insetPanelClass = dailyGoalReached ? 'bg-surface/45 backdrop-blur-xs' : 'bg-surface-inset';
   const questionGoalCaption = p.questionGoal ? (
     <p className="text-xs text-fg-muted">
       {p.questionsToday >= p.questionGoal ? 'Meta diária cumprida' : `Meta: ${formatInteger(p.questionGoal)}`}
@@ -186,7 +186,7 @@ export function DailyMissionCard({
             </div>
 
             <div className={cn('relative z-10 grid gap-3', !hasTimeGoal && 'grid-cols-1 @min-[18rem]:grid-cols-2')}>
-              <div className={cn('flex min-w-0 rounded-lg p-3.5', hasTimeGoal ? 'items-center gap-4' : 'flex-col justify-between gap-1.5', metricTileClass)}>
+              <div className={cn('flex min-w-0', hasTimeGoal ? 'items-center gap-4 px-1 py-1' : cn('flex-col justify-between gap-1.5 rounded-lg p-3.5', insetPanelClass))}>
                 {hasTimeGoal && (
                   <ProgressRing
                     value={p.studiedMinutes}
@@ -213,7 +213,7 @@ export function DailyMissionCard({
                 </div>
               </div>
 
-              <div className={cn('flex min-w-0 rounded-lg p-3.5', hasTimeGoal ? 'flex-wrap items-center justify-between gap-2' : 'flex-col justify-between gap-1.5', metricTileClass)}>
+              <div className={cn('flex min-w-0 rounded-lg p-3.5', hasTimeGoal ? 'flex-wrap items-center justify-between gap-2' : 'flex-col justify-between gap-1.5', insetPanelClass)}>
                 {hasTimeGoal ? (
                   <>
                     <div className="space-y-0.5">
@@ -238,7 +238,7 @@ export function DailyMissionCard({
               </div>
             </div>
 
-            <div className={cn('relative z-10 mt-auto grid grid-cols-1 @min-[19rem]:grid-cols-2 gap-3 rounded-lg p-3.5', dailyGoalReached ? 'bg-surface/45 backdrop-blur-xs' : 'bg-surface-inset')}>
+            <div className={cn('relative z-10 mt-auto grid grid-cols-1 @min-[19rem]:grid-cols-2 gap-3 rounded-lg p-3.5', insetPanelClass)}>
               <div className="flex items-start gap-2.5 min-w-0">
                 <CheckCircle2 className={cn('mt-0.5 size-4 shrink-0', completedToday > 0 ? 'text-success' : 'text-fg-muted')} aria-hidden="true" />
                 <p className="text-xs font-medium leading-relaxed text-fg">
