@@ -17,31 +17,21 @@ describe('MotivationalQuoteCard e Taxa de acerto na Visão Geral', () => {
     vi.restoreAllMocks();
   });
 
-  it('busca uma nova frase motivacional da API ao montar e ao clicar em Nova frase', async () => {
-    const fetchMock = vi.spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ id: 1, text: 'Disciplina gera liberdade.', author: 'Sêneca' }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      )
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ id: 2, text: 'A persistência vence a dificuldade.', author: 'Desconhecido' }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      );
+  it('exibe uma frase motivacional local e alterna para a próxima ao clicar em Nova frase', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch');
 
     render(<MotivationalQuoteCard />);
 
-    expect(await screen.findByText(/Disciplina gera liberdade\./)).toBeInTheDocument();
-    expect(screen.getByText('Sêneca')).toBeInTheDocument();
+    const initialQuote = screen.getByRole('blockquote') ?? document.querySelector('blockquote');
+    const firstText = initialQuote?.textContent;
+    expect(firstText).toBeTruthy();
 
     await userEvent.click(screen.getByRole('button', { name: /Nova frase/i }));
 
-    expect(await screen.findByText(/A persistência vence a dificuldade\./)).toBeInTheDocument();
-    expect(screen.getByText('Autoria desconhecida')).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const nextText = document.querySelector('blockquote')?.textContent;
+    expect(nextText).toBeTruthy();
+    expect(nextText).not.toBe(firstText);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('preenche o painel de Taxa de acerto em verde proporcional à meta e ativa efeito dourado 3D ao atingir a meta', async () => {

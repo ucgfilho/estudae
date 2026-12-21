@@ -64,7 +64,9 @@ test('cria um concurso personalizado, alterna e remove apenas o escolhido', asyn
   const custom = page.getByTestId(/^contest-card-/).filter({ hasText: 'Concurso E2E' });
   await expect(custom).toBeVisible();
   await button(page, 'Gerenciar concursos').click();
-  await custom.getByTitle('Excluir concurso').press('Enter');
+  await page.getByRole('button', { name: 'Excluir concurso Concurso E2E' }).press('Enter');
+  await button(page.getByRole('dialog'), 'Excluir concurso').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(custom).toHaveCount(0);
   await page.getByTestId('contest-card-default').press('Enter');
   await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible();

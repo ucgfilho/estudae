@@ -2,9 +2,10 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { Dialog } from '../ui/Dialog';
 import { Button } from '../ui/Button';
 import { Alert } from '../ui/Display';
-import { Field, Input } from '../ui/Form';
+import { Field, Input, Select } from '../ui/Form';
 import { DateInput } from '../ui/DateInput';
 import { EditalUploadBox } from '../contests/EditalUploadBox';
+import { CONTEST_CATALOG, getContestCatalogItem } from '../../domain/contests';
 import { createAndActivateContest, type UserContestProfile } from '../../services/contests';
 import { errorMessage } from '../../lib/utils';
 
@@ -18,6 +19,7 @@ export function NewContestModal({ open, onClose, onCreated }: NewContestModalPro
   const formId = useId();
   const stageHeading = useRef<HTMLHeadingElement>(null);
   const [step, setStep] = useState(1);
+  const [templateId, setTemplateId] = useState('custom');
   const [customName, setCustomName] = useState('');
   const [customRole, setCustomRole] = useState('');
   const [editalText, setEditalText] = useState('');
@@ -28,6 +30,19 @@ export function NewContestModal({ open, onClose, onCreated }: NewContestModalPro
   const [error, setError] = useState<string | null>(null);
 
   const busy = loading || readingFile;
+  const catalogOptions = CONTEST_CATALOG.filter((item) => item.id !== 'custom');
+
+  const handleTemplateChange = (nextTemplateId: string) => {
+    setTemplateId(nextTemplateId);
+    const tpl = nextTemplateId !== 'custom' ? getContestCatalogItem(nextTemplateId) : undefined;
+    if (tpl) {
+      setCustomName(tpl.name);
+      setCustomRole(tpl.role);
+    } else {
+      setCustomName('');
+      setCustomRole('');
+    }
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -35,7 +50,7 @@ export function NewContestModal({ open, onClose, onCreated }: NewContestModalPro
     setError(null);
 
     if (step === 1) {
-      if (!customName.trim()) {
+      if (templateId === 'custom' && !customName.trim()) {
         setError('Informe o nome do concurso.');
         return;
       }
@@ -47,8 +62,8 @@ export function NewContestModal({ open, onClose, onCreated }: NewContestModalPro
     setLoading(true);
     try {
       const created = await createAndActivateContest({
-        templateId: 'custom',
-        customName: customName.trim(),
+        templateId,
+        customName: customName.trim() || undefined,
         customRole: customRole.trim() || undefined,
         editalText: editalText.trim() || undefined,
         editalFileName,
@@ -98,7 +113,21 @@ export function NewContestModal({ open, onClose, onCreated }: NewContestModalPro
 
         {step === 1 && (
           <div className="space-y-4">
-            <Field label="Nome do concurso" required>
+            <Field label="Modelo do catálogo (opcional)">
+              <Select
+                searchPlaceholder="Pesquisar concurso no catálogo…"
+                value={templateId}
+                onChange={(e) => handleTemplateChange(e.target.value)}
+              >
+                <option value="custom">Concurso personalizado</option>
+                {catalogOptions.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name} ({item.role})
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Nome do concurso" required={templateId === 'custom'}>
               <Input
                 value={customName}
                 onChange={(event) => setCustomName(event.target.value)}
@@ -128,14 +157,14 @@ export function NewContestModal({ open, onClose, onCreated }: NewContestModalPro
             O envio é opcional. Você também pode cadastrar disciplinas e tópicos no painel.
           </p>
           <EditalUploadBox
-            contestId="custom"
+            contestId={templateId}
             customContestName={customName}
             editalText={editalText}
             onEditalTextChange={setEditalText}
             editalFileName={editalFileName}
             onEditalFileNameChange={setEditalFileName}
             onReadingFileChange={setReadingFile}
-            allowTemplate={false}
+            allowTemplate={templateId !== 'custom'}
             disabled={loading}
           />
         </div>

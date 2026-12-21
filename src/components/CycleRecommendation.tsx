@@ -159,15 +159,15 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
         <section className="@container flex min-w-0 flex-col overflow-hidden rounded-xl bg-surface" aria-labelledby="cycle-next">
           <header className="flex flex-wrap items-center justify-between gap-3 bg-primary-soft/40 px-(--panel-padding) py-4">
             <h2 id="cycle-next" className="section-title flex min-w-0 items-center gap-2">
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand text-primary-fg"><Play className="size-3.5" aria-hidden /></span>
+              <Repeat2 className="size-4 shrink-0 text-primary" aria-hidden />
               <span>Próxima atividade do ciclo</span>
             </h2>
             <Badge tone="primary">Sessão {next.position}</Badge>
           </header>
           <div className="panel-padding grid flex-1 content-between gap-5 @min-[32rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <div className="space-y-3">
-              <p className="text-xs font-medium uppercase tracking-wider text-fg-muted">{next.discipline.kind === 'technical' ? 'Conhecimentos específicos' : 'Conhecimentos básicos'}</p>
-              <h3 className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 text-2xl font-semibold leading-tight text-fg sm:text-3xl">
+            <div className="space-y-2.5">
+              <p className="text-xs font-medium text-fg-muted">{next.discipline.kind === 'technical' ? 'Conhecimentos específicos' : 'Conhecimentos básicos'}</p>
+              <h3 className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 text-xl font-semibold leading-snug text-fg sm:text-2xl">
                 <span className="grid h-[1lh] place-items-center"><DisciplineDot color={next.discipline.color} /></span>
                 <span>{next.discipline.name}</span>
               </h3>

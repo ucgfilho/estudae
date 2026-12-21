@@ -143,7 +143,8 @@ export function formatDate(key: DateKey, options: Intl.DateTimeFormatOptions = {
 }
 
 export function formatLongDate(key: DateKey): string {
-  return formatDate(key, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const formatted = formatDate(key, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return formatted ? formatted.charAt(0).toUpperCase() + formatted.slice(1) : formatted;
 }
 
 export function formatShortDate(key: DateKey): string {

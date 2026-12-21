@@ -1,99 +1,27 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Quote, RefreshCw } from 'lucide-react';
 import { Card } from '../ui/Display';
-import { cn } from '../../lib/utils';
 
-interface MotivationalQuote {
+interface StudyProverb {
   text: string;
-  author: string;
+  source: string;
 }
 
-const FALLBACK_QUOTES: readonly MotivationalQuote[] = [
-  { text: 'A constância de hoje constrói a aprovação de amanhã.', author: 'Provérbio de estudo' },
-  { text: 'Não é sobre saber tudo em um dia, mas aprender um pouco todos os dias.', author: 'Sabedoria popular' },
-  { text: 'Disciplina é fazer o que precisa ser feito mesmo quando a vontade falha.', author: 'Sêneca' },
-  { text: 'Pequenos avanços diários somam grandes resultados no dia da prova.', author: 'Provérbio de estudo' },
-  { text: 'A persistência transforma esforço contínuo em confiança.', author: 'Marco Aurélio' },
+const STUDY_PROVERBS: readonly StudyProverb[] = [
+  { text: 'A constância de hoje constrói a aprovação de amanhã.', source: 'Provérbio de estudo' },
+  { text: 'Não é sobre saber tudo em um dia, mas aprender um pouco todos os dias.', source: 'Sabedoria popular' },
+  { text: 'Pequenos avanços diários somam grandes resultados no dia da prova.', source: 'Provérbio de estudo' },
+  { text: 'Estudar um pouco todos os dias vence o esforço irregular de última hora.', source: 'Prática de estudo' },
+  { text: 'Cada tópico revisado hoje é uma dúvida a menos na prova.', source: 'Provérbio de estudo' },
 ];
 
-function normalizeAuthor(raw: unknown): string {
-  if (typeof raw !== 'string') return 'Autoria desconhecida';
-  const trimmed = raw.trim();
-  if (!trimmed || trimmed.toLowerCase() === 'desconhecido') return 'Autoria desconhecida';
-  return trimmed;
-}
-
-async function fetchRandomPortugueseQuote(signal: AbortSignal): Promise<MotivationalQuote> {
-  try {
-    const res = await fetch('https://rodrigoborges.dev/api/frases/random', {
-      signal,
-      cache: 'no-store',
-    });
-    if (res.ok) {
-      const data = (await res.json()) as { text?: unknown; author?: unknown };
-      if (typeof data.text === 'string' && data.text.trim()) {
-        return { text: data.text.trim(), author: normalizeAuthor(data.author) };
-      }
-    }
-  } catch (err) {
-    if (signal.aborted) throw err;
-  }
-
-  try {
-    const res = await fetch('https://www.fraseestoica.com.br/api', {
-      signal,
-      cache: 'no-store',
-    });
-    if (res.ok) {
-      const data = (await res.json()) as { quote?: unknown; author?: unknown };
-      if (typeof data.quote === 'string' && data.quote.trim()) {
-        return { text: data.quote.trim(), author: normalizeAuthor(data.author) };
-      }
-    }
-  } catch (err) {
-    if (signal.aborted) throw err;
-  }
-
-  const index = Math.floor(Math.random() * FALLBACK_QUOTES.length);
-  return FALLBACK_QUOTES[index];
-}
-
 export function MotivationalQuoteCard() {
-  const [quote, setQuote] = useState<MotivationalQuote | null>(null);
-  const [loading, setLoading] = useState(true);
-  const controllerRef = useRef<AbortController | null>(null);
+  const [index, setIndex] = useState(() => Math.floor(Math.random() * STUDY_PROVERBS.length));
+  const quote = STUDY_PROVERBS[index];
 
-  const loadQuote = useCallback(async () => {
-    controllerRef.current?.abort();
-    const controller = new AbortController();
-    controllerRef.current = controller;
-    const timeoutId = window.setTimeout(() => controller.abort(), 4500);
-
-    setLoading(true);
-    try {
-      const next = await fetchRandomPortugueseQuote(controller.signal);
-      if (!controller.signal.aborted) {
-        setQuote(next);
-      }
-    } catch {
-      if (!controller.signal.aborted) {
-        const fallback = FALLBACK_QUOTES[Math.floor(Math.random() * FALLBACK_QUOTES.length)];
-        setQuote((prev) => prev ?? fallback);
-      }
-    } finally {
-      window.clearTimeout(timeoutId);
-      if (!controller.signal.aborted) {
-        setLoading(false);
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadQuote();
-    return () => {
-      controllerRef.current?.abort();
-    };
-  }, [loadQuote]);
+  const handleNext = () => {
+    setIndex((prev) => (prev + 1) % STUDY_PROVERBS.length);
+  };
 
   return (
     <Card
@@ -103,30 +31,21 @@ export function MotivationalQuoteCard() {
       <figure className="flex flex-1 flex-col justify-center gap-3">
         <div className="flex items-start gap-3">
           <Quote className="mt-1 size-4 shrink-0 text-primary/80" aria-hidden="true" />
-          {quote ? (
-            <blockquote className="text-base leading-relaxed font-medium text-fg">
-              “{quote.text}”
-            </blockquote>
-          ) : (
-            <p className="text-sm text-fg-muted" role="status">
-              Buscando frase motivacional…
-            </p>
-          )}
+          <blockquote className="text-base leading-relaxed font-medium text-fg">
+            “{quote.text}”
+          </blockquote>
         </div>
-        {quote && (
-          <figcaption className="pl-7 text-xs font-medium text-fg-muted">
-            {quote.author}
-          </figcaption>
-        )}
+        <figcaption className="pl-7 text-xs font-medium text-fg-muted">
+          {quote.source}
+        </figcaption>
       </figure>
       <div className="flex justify-end">
         <button
           type="button"
-          onClick={() => void loadQuote()}
-          disabled={loading}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline disabled:opacity-60 max-lg:min-h-11 max-lg:px-2"
+          onClick={handleNext}
+          className="inline-flex min-h-9 max-lg:min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-primary hover:underline"
         >
-          <RefreshCw className={cn('size-3.5', loading && 'animate-spin')} aria-hidden="true" />
+          <RefreshCw className="size-3.5" aria-hidden="true" />
           Nova frase
         </button>
       </div>

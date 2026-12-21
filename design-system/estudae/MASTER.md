@@ -37,9 +37,10 @@ de progresso. Não imponha uma altura fixa aos cards para alinhar conteúdos dif
 
 ## Cor, leitura e interação
 
-O vermelho continua sendo a ação principal. No tema escuro, sua variante é
-mais clara e usa texto vinho escuro nos botões. O texto de apoio foi ajustado
-nos dois temas. As cores de disciplinas continuam sendo identificadores.
+O azul institucional (`#1e40af` no tema claro, `#2447C5` e `#96AEFF` no tema escuro)
+é a cor da ação principal, combinado ao âmbar (`#b45309` / `#D97706`) nos acentos
+e marca. O texto de apoio foi ajustado nos dois temas. As cores de disciplinas
+continuam sendo identificadores.
 
 Textos longos quebram linha; truncamento fica reservado a listas e navegação.
 Mantenha foco visível, estados selecionados explícitos e movimento reduzido.

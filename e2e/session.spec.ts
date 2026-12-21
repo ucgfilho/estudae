@@ -11,7 +11,6 @@ async function refreshWorkspace(page: Page) {
 test('recarregar recupera a sessão pelo cookie quando o cadastro local da sessão é perdido', async ({ workspace: page }) => {
   await page.evaluate(() => localStorage.removeItem('bnb_auth_session_v2'));
   await page.reload();
-  await page.getByTestId('contest-card-default').click({ timeout: 6000 });
   await expect(page.getByRole('heading', { name: 'Visão geral', exact: true })).toBeVisible();
 });
 

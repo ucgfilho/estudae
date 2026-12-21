@@ -1,11 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import {
+  BookOpen,
   CheckCircle2,
   FileText,
-  Lock,
-  Sparkles,
   Upload,
-  Wand2,
   X,
 } from 'lucide-react';
 import {
@@ -39,6 +37,7 @@ export function EditalUploadBox({
   allowTemplate = true,
   disabled = false,
 }: EditalUploadBoxProps) {
+  const textareaId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [readingFile, setReadingFile] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -116,39 +115,24 @@ export function EditalUploadBox({
   };
 
   if (!isUnlocked) {
-    return (
-      <div
-        data-testid="edital-upload-locked"
-        className="rounded-xl bg-surface-muted/40 p-4 text-center space-y-1.5 opacity-75"
-      >
-        <div className="mx-auto size-9 rounded-full bg-surface-muted flex items-center justify-center text-fg-subtle">
-          <Lock className="size-4" />
-        </div>
-        <div className="text-xs font-semibold text-fg">
-          Envio do Edital Verticalizado Bloqueado
-        </div>
-        <p className="text-[11px] text-fg-muted max-w-sm mx-auto leading-relaxed">
-          Escolha primeiro qual concurso você deseja prestar no menu acima para liberar o envio do seu Edital Verticalizado.
-        </p>
-      </div>
-    );
+    return null;
   }
 
   return (
     <div
       data-testid="edital-upload-unlocked"
-      className="rounded-xl bg-primary-soft/10 p-3.5 space-y-3 animate-fade-in"
+      className="rounded-xl bg-primary-soft/20 p-3.5 space-y-3 animate-fade-in"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <div className="size-7 rounded-lg bg-primary/15 text-primary flex items-center justify-center shrink-0">
-            <FileText className="size-4" />
+            <FileText className="size-4" aria-hidden="true" />
           </div>
           <div>
             <div className="text-xs font-semibold text-fg wrap-anywhere">
-              Edital Verticalizado — {effectiveContestName}
+              Edital verticalizado: {effectiveContestName}
             </div>
-            <div className="text-[11px] text-fg-muted">
+            <div className="text-xs text-fg-muted">
               Envie seu PDF/TXT/CSV ou cole os tópicos para gerar seu ciclo contínuo de estudos
             </div>
           </div>
@@ -160,7 +144,7 @@ export function EditalUploadBox({
             disabled={disabled || readingFile}
             aria-expanded={showTextEditor}
             onClick={() => setShowTextEditor((prev) => !prev)}
-            className="inline-flex flex-1 sm:flex-initial items-center justify-center rounded-lg bg-field px-3 py-1.5 max-lg:min-h-11 text-xs font-medium text-fg hover:bg-surface-muted transition"
+            className="inline-flex min-h-9 flex-1 sm:flex-initial items-center justify-center rounded-lg bg-field px-3 py-1.5 max-lg:min-h-11 text-xs font-medium text-fg hover:bg-surface-muted transition-colors"
           >
             {showTextEditor ? 'Ocultar editor' : 'Colar texto do edital'}
           </button>
@@ -169,9 +153,9 @@ export function EditalUploadBox({
               type="button"
               disabled={disabled || readingFile}
               onClick={handleLoadTemplateText}
-              className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-lg bg-primary/15 px-3 py-1.5 max-lg:min-h-11 text-xs font-semibold text-primary hover:bg-primary/25 transition"
+              className="inline-flex min-h-9 flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-lg bg-primary-soft px-3 py-1.5 max-lg:min-h-11 text-xs font-semibold text-primary hover:brightness-95 transition-colors"
             >
-              <Wand2 className="size-3.5" />
+              <FileText className="size-3.5" aria-hidden="true" />
               Usar edital base
             </button>
           )}
@@ -189,12 +173,12 @@ export function EditalUploadBox({
       />
 
       {editalFileName ? (
-        <div className="flex items-center justify-between gap-2 rounded-lg bg-success-soft/20 px-3 py-2 text-xs">
+        <div className="flex items-center justify-between gap-2 rounded-lg bg-success-soft/30 px-3 py-2 text-xs">
           <div className="flex items-center gap-2 min-w-0">
-            <CheckCircle2 className="size-4 text-success shrink-0" />
+            <CheckCircle2 className="size-4 text-success shrink-0" aria-hidden="true" />
             <div className="min-w-0">
               <div className="font-semibold text-fg wrap-anywhere">{editalFileName}</div>
-              <div className="text-[11px] text-fg-muted">
+              <div className="text-xs text-fg-muted">
                 Edital processado: {parsedPreview?.disciplineCount ?? 0} disciplinas e{' '}
                 {parsedPreview?.topicCount ?? 0} tópicos disponíveis no ciclo
               </div>
@@ -206,10 +190,10 @@ export function EditalUploadBox({
               onEditalTextChange('');
               onEditalFileNameChange(null);
             }}
-            className="p-1 max-lg:size-11 inline-flex items-center justify-center rounded-lg text-fg-muted hover:text-danger hover:bg-surface transition shrink-0"
+            className="p-1 max-lg:size-11 inline-flex items-center justify-center rounded-lg text-fg-muted hover:text-danger hover:bg-surface transition-colors shrink-0"
             aria-label="Remover arquivo de edital"
           >
-            <X className="size-4" />
+            <X className="size-4" aria-hidden="true" />
           </button>
         </div>
       ) : (
@@ -218,17 +202,17 @@ export function EditalUploadBox({
           disabled={disabled || readingFile}
           onClick={() => fileInputRef.current?.click()}
           className={cn(
-            'w-full flex flex-col items-center justify-center gap-1.5 rounded-lg bg-surface/80 hover:bg-surface px-4 py-3.5 text-center transition cursor-pointer',
+            'w-full flex flex-col items-center justify-center gap-1.5 rounded-lg bg-surface/85 hover:bg-surface px-4 py-3.5 text-center transition-colors cursor-pointer',
             (disabled || readingFile) && 'opacity-60 cursor-not-allowed',
           )}
         >
-          <Upload className="size-5 text-primary" />
+          <Upload className="size-5 text-primary" aria-hidden="true" />
           <div className="text-xs font-semibold text-fg">
             {readingFile
               ? 'Extraindo disciplinas e tópicos do arquivo...'
               : 'Clique para enviar seu Edital Verticalizado (PDF, TXT, CSV ou MD)'}
           </div>
-          <div className="text-[11px] text-fg-muted">
+          <div className="text-xs text-fg-muted">
             Opcional: se não enviar arquivo agora, usaremos o edital estruturado de{' '}
             <strong>{effectiveContestName}</strong> ({parsedPreview?.disciplineCount ?? 0}{' '}
             disciplinas / {parsedPreview?.topicCount ?? 0} tópicos)
@@ -237,17 +221,18 @@ export function EditalUploadBox({
       )}
 
       {fileError && (
-        <div className="rounded-lg bg-danger-soft/30 px-3 py-2 text-[11px] text-danger">
+        <div role="alert" className="rounded-lg bg-danger-soft/30 px-3 py-2 text-xs text-danger">
           {fileError}
         </div>
       )}
 
       <Collapsible open={showTextEditor}>
         <div className="space-y-1.5">
-          <label className="block text-[11px] font-medium text-fg">
+          <label htmlFor={textareaId} className="block text-xs font-medium text-fg">
             Conteúdo do Edital Verticalizado (Disciplinas e Tópicos)
           </label>
           <textarea
+            id={textareaId}
             rows={5}
             value={editalText}
             onChange={(e) => {
@@ -265,8 +250,8 @@ export function EditalUploadBox({
       </Collapsible>
 
       {parsedPreview && (
-        <div className="flex items-start gap-2 bg-surface/90 rounded-lg px-3 py-2 text-[11px] text-fg-muted">
-          <Sparkles className="size-3.5 text-primary shrink-0 mt-0.5" />
+        <div className="flex items-start gap-2 bg-surface/90 rounded-lg px-3 py-2 text-xs text-fg-muted">
+          <BookOpen className="size-3.5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
           <div>
             <span className="font-semibold text-fg">Resumo do edital:</span> As{' '}
             <strong className="text-fg">{parsedPreview.disciplineCount} disciplinas</strong> e{' '}

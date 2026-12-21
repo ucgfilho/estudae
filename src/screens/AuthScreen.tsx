@@ -204,9 +204,9 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
 
           <div className="auth-pitch">
             <p className="auth-eyebrow">Planejamento para concursos</p>
-            <p className="auth-display">Seu edital.<br /> <span>Seu plano.</span></p>
+            <p className="auth-display">Organize seu edital em um <span>ciclo contínuo.</span></p>
             <p className="auth-description">
-              Transforme os tópicos do seu edital em um ciclo contínuo de estudos e organize
+              Transforme os tópicos do seu edital em sessões sequenciais de estudo e acompanhe
               cada concurso no seu próprio painel.
             </p>
           </div>
@@ -263,7 +263,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                   inert={!isRegister || undefined}
                 >
                   <div className="auth-collapse-inner">
-                    <div className="auth-collapse-item pb-4">
+                    <div className="auth-collapse-item pb-3">
                       <Field label="Seu nome completo" required={isRegister}>
                         <InputWithIcon
                           type="text"

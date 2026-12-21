@@ -76,7 +76,6 @@ test('gera e persiste cartões apenas para a anotação selecionada', async ({ w
   expect(calls).toBe(2);
 
   await page.goto('/');
-  await page.getByTestId('contest-card-default').click();
   await navigate(page, 'Caderno de erros');
   const reopened = await editNote(page, 'Anotação de busca E2E');
   await expect(reopened.getByText('Flashcards relacionados (3)')).toBeVisible();

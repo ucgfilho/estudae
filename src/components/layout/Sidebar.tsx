@@ -99,6 +99,7 @@ export function Sidebar({
     <>
       {/* Mobile backdrop */}
       {backdrop.render && (
+        // unslop-anything-ignore clickable-div
         <div
           data-state={backdrop.state}
           className={cn(
@@ -239,7 +240,7 @@ export function Sidebar({
               }}
               aria-label="Trocar concurso"
               title={contestCount && contestCount > 1 ? `Trocar concurso (${contestCount} disponíveis)` : 'Trocar concurso'}
-              className="group flex w-full cursor-pointer items-center overflow-hidden rounded-lg bg-surface-muted/40 p-2.5 max-lg:[@media(max-height:500px)]:p-2 text-left transition-colors hover:bg-surface-muted lg:px-[7px]"
+              className="group flex w-full cursor-pointer items-center gap-2.5 overflow-hidden rounded-lg bg-surface-muted/40 p-2.5 max-lg:[@media(max-height:500px)]:p-2 text-left transition-colors hover:bg-surface-muted lg:px-2"
             >
               <div className="sidebar-label min-w-0 flex-1 lg:whitespace-nowrap">
                 <div

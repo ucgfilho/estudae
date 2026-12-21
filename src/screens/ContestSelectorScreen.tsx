@@ -23,6 +23,7 @@ import { CONTEST_LIMIT_MESSAGE, MAX_USER_CONTESTS } from '../domain/contestLimit
 import { cn } from '../lib/utils';
 
 import { LoadingState } from '../components/ui/Display';
+import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { useToast } from '../components/ui/Toast';
 
 const ProfileModal = lazy(() =>
@@ -45,6 +46,8 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
   const [showNewModal, setShowNewModal] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [manageMode, setManageMode] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<UserContestProfile | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const toast = useToast();
 
@@ -90,16 +93,26 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
     }
   }, [initializing, pendingContest, handleChoose]);
 
-  const handleDelete = async (e: React.MouseEvent, contest: UserContestProfile) => {
-    e.stopPropagation();
+  const handleDelete = (contest: UserContestProfile) => {
     if (contests.length <= 1) {
       setErrorMsg('Mantenha pelo menos um concurso ativo na sua conta.');
       return;
     }
+    setPendingDelete(contest);
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingDelete || deleting) return;
+    setDeleting(true);
+    setErrorMsg(null);
     try {
-      await deleteContestProfile(contest.id);
+      await deleteContestProfile(pendingDelete.id);
+      setPendingDelete(null);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Não foi possível remover o concurso.');
+      setPendingDelete(null);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -181,70 +194,69 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
             return (
               <div
                 key={contest.id}
-                role="button"
-                tabIndex={0}
-                data-testid={`contest-card-${contest.id}`}
-                onClick={() => handleChoose(contest)}
-                onKeyDown={(e) => {
-                  if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-                    e.preventDefault();
-                    void handleChoose(contest);
-                  }
-                }}
                 className={cn(
-                  'group relative w-full max-w-[260px] min-[440px]:w-[calc(50%_-_0.5rem)] min-[440px]:max-w-[208px] sm:w-52 rounded-xl bg-surface p-5 flex flex-col items-center text-center transition-colors duration-150 cursor-pointer select-none',
+                  'group relative w-full max-w-[260px] min-[440px]:w-[calc(50%_-_0.5rem)] min-[440px]:max-w-[208px] sm:w-52 rounded-xl bg-surface flex flex-col transition-colors duration-150',
                   'hover:bg-surface-muted',
                   isCurrent && 'bg-primary-soft',
-                  isLoading && 'opacity-75 pointer-events-none',
+                  isLoading && 'opacity-75',
                 )}
               >
+                <button
+                  type="button"
+                  data-testid={`contest-card-${contest.id}`}
+                  disabled={initializing || isLoading}
+                  onClick={() => void handleChoose(contest)}
+                  className="flex flex-1 flex-col items-center p-5 text-center rounded-xl cursor-pointer disabled:cursor-wait"
+                >
+                  {/* Emblema do concurso */}
+                  <div
+                    className="w-20 sm:w-24 min-h-20 sm:min-h-24 p-2 rounded-xl flex flex-col items-center justify-center text-white font-bold mb-3.5 wrap-anywhere"
+                    style={{
+                      backgroundColor: contest.accentColor || '#1E40AF',
+                    }}
+                  >
+                    <span className="text-xl sm:text-2xl tracking-tight">
+                      {contest.shortName}
+                    </span>
+                  </div>
+
+                  <div className="w-full wrap-anywhere font-semibold text-base text-fg group-hover:text-primary transition-colors">
+                    {contest.name}
+                  </div>
+                  <div className="w-full wrap-anywhere text-sm leading-relaxed text-fg-muted mt-1">{contest.role}</div>
+
+                  <div className="mt-auto flex w-full flex-wrap items-center justify-center gap-3 pt-4 text-xs text-fg-subtle">
+                    <span className="inline-flex items-center gap-1">
+                      <BookOpen className="size-3.5 text-primary" aria-hidden="true" />
+                      {contest.disciplineCount} disc.
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <CalendarRange className="size-3.5 text-accent" aria-hidden="true" />
+                      Ciclo
+                    </span>
+                  </div>
+
+                  <div className="h-4 mt-1 flex items-center justify-center">
+                    {isLoading && (
+                      <span role="status" className="text-xs font-semibold text-primary">
+                        Abrindo painel...
+                      </span>
+                    )}
+                  </div>
+                </button>
+
                 {manageMode && contests.length > 1 && (
                   <button
                     type="button"
-                    onClick={(e) => handleDelete(e, contest)}
+                    disabled={initializing}
+                    onClick={() => handleDelete(contest)}
                     title="Excluir concurso"
                     aria-label={`Excluir concurso ${contest.name}`}
-                    className="absolute top-2 right-2 size-8 max-lg:size-11 rounded-full bg-danger/10 text-danger hover:bg-danger hover:text-status-fg flex items-center justify-center transition"
+                    className="absolute top-2 right-2 size-8 max-lg:size-11 rounded-full bg-danger-soft text-danger hover:bg-danger hover:text-status-fg flex items-center justify-center transition-colors"
                   >
-                    <Trash2 className="size-3.5 max-lg:size-4" />
+                    <Trash2 className="size-3.5 max-lg:size-4" aria-hidden="true" />
                   </button>
                 )}
-
-                {/* Emblema do concurso */}
-                <div
-                  className="w-20 sm:w-24 min-h-20 sm:min-h-24 p-2 rounded-xl flex flex-col items-center justify-center text-white font-bold mb-3.5 wrap-anywhere"
-                  style={{
-                    backgroundColor: contest.accentColor || '#1E40AF',
-                  }}
-                >
-                  <span className="text-xl sm:text-2xl tracking-tight">
-                    {contest.shortName}
-                  </span>
-                </div>
-
-                <div className="w-full wrap-anywhere font-semibold text-base text-fg group-hover:text-primary transition-colors">
-                  {contest.name}
-                </div>
-                <div className="w-full wrap-anywhere text-sm leading-relaxed text-fg-muted mt-1">{contest.role}</div>
-
-                <div className="mt-auto flex w-full flex-wrap items-center justify-center gap-3 pt-4 text-[11px] text-fg-subtle">
-                  <span className="inline-flex items-center gap-1">
-                    <BookOpen className="size-3 text-primary" />
-                    {contest.disciplineCount} disc.
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <CalendarRange className="size-3 text-accent" />
-                    Ciclo
-                  </span>
-                </div>
-
-                <div className="h-4 mt-1 flex items-center justify-center">
-                  {isLoading && (
-                    <span className="text-[11px] font-semibold text-primary animate-pulse">
-                      Abrindo painel...
-                    </span>
-                  )}
-                </div>
               </div>
             );
           })}
@@ -310,6 +322,16 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
           <ProfileModal open={profileOpen} onClose={() => setProfileOpen(false)} />
         </Suspense>
       )}
+
+      <ConfirmModal
+        open={pendingDelete !== null}
+        onClose={() => { if (!deleting) setPendingDelete(null); }}
+        title={pendingDelete ? `Excluir concurso ${pendingDelete.name}?` : 'Excluir concurso?'}
+        message="Os dados, disciplinas e histórico de estudos deste concurso serão removidos da sua conta."
+        confirmLabel="Excluir concurso"
+        loading={deleting}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

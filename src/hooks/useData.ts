@@ -82,3 +82,29 @@ export function useToday(): string {
   const now = useNow(30_000);
   return todayKey(now);
 }
+
+/**
+ * Tique a cada segundo via Web Worker quando um cronômetro está ativo:
+ * evita throttling de timers da thread principal em abas em segundo plano.
+ */
+export function useWorkerTick(enabled: boolean): number {
+  const [tick, setTick] = useState(() => Date.now());
+  useEffect(() => {
+    if (!enabled) return;
+    setTick(Date.now());
+    if (typeof Worker === 'undefined') {
+      const id = window.setInterval(() => setTick(Date.now()), 1000);
+      return () => window.clearInterval(id);
+    }
+    const url = URL.createObjectURL(
+      new Blob(['setInterval(() => postMessage(0), 1000)'], { type: 'text/javascript' }),
+    );
+    const worker = new Worker(url);
+    worker.onmessage = () => setTick(Date.now());
+    return () => {
+      worker.terminate();
+      URL.revokeObjectURL(url);
+    };
+  }, [enabled]);
+  return tick;
+}

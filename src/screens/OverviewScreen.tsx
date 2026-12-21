@@ -6,7 +6,6 @@ import {
   BookOpen,
   BookOpenCheck,
   Plus,
-  ArrowRight,
   TrendingUp,
   BarChart3,
   Trophy,
@@ -226,9 +225,9 @@ export function OverviewScreen() {
             <button
               type="button"
               onClick={() => navigate('/revisoes')}
-              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline max-lg:min-h-11 max-lg:px-2"
+              className="inline-flex min-h-9 max-lg:min-h-11 items-center rounded-lg px-2 text-xs font-medium text-primary hover:underline"
             >
-              Ir para revisões <ArrowRight className="size-3" aria-hidden="true" />
+              Ir para revisões
             </button>
           }
         >
@@ -275,7 +274,7 @@ export function OverviewScreen() {
                       className="shrink-0 max-sm:w-full text-primary"
                       onClick={openReviewNote}
                     >
-                      Ver revisão
+                      {linkedNote ? 'Abrir anotação' : 'Ver no caderno'}
                     </Button>
                   </li>
                 );

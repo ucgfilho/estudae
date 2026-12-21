@@ -472,13 +472,14 @@ export function Select({
                 const isItemPlaceholder = opt.value === '';
 
                 return (
-                  <div
+                  <button
                     key={`${opt.value}-${index}`}
+                    type="button"
                     id={`${listboxId}-option-${index}`}
                     data-index={index}
                     role="option"
                     aria-selected={isSelected}
-                    aria-disabled={opt.disabled}
+                    disabled={opt.disabled}
                     onClick={() => {
                       if (opt.disabled) return;
                       handleSelectValue(opt.value);
@@ -487,7 +488,7 @@ export function Select({
                       if (!opt.disabled) setHighlightedIndex(index);
                     }}
                     className={cn(
-                      'group flex items-center justify-between rounded-md cursor-pointer select-none transition-colors',
+                      'group flex w-full items-center justify-between rounded-md text-left cursor-pointer select-none transition-colors',
                       size === 'sm' ? 'px-2 py-1 text-xs' : 'px-2.5 py-1.5 text-sm',
                       'max-lg:min-h-11 max-lg:px-3 max-lg:text-sm',
                       isSelected
@@ -510,7 +511,7 @@ export function Select({
                         aria-hidden="true"
                       />
                     )}
-                  </div>
+                  </button>
                 );
               })}
             </div>

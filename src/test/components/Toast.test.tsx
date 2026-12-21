@@ -277,8 +277,7 @@ describe('Toast FIFO queue', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Qual concurso você vai estudar agora?' })).toBeInTheDocument();
-      expect(screen.getByTestId('selector-profile-button')).not.toBeDisabled();
+      expect(screen.getByRole('heading', { name: 'Visão geral' })).toBeInTheDocument();
     });
     const liveRegionsAfterAuth = document.querySelectorAll('[aria-live="polite"]');
     expect(liveRegionsAfterAuth).toHaveLength(1);

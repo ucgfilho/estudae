@@ -25,7 +25,6 @@ export async function registerWorkspace(page: Page) {
   await page.getByTestId('contest-dropdown-trigger').click();
   await page.getByTestId('contest-option-bnb-ti').click();
   await button(page, 'Criar conta e iniciar meu ciclo').click();
-  await page.getByTestId('contest-card-default').click();
   await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible();
 }
 

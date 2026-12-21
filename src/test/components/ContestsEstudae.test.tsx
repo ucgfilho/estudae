@@ -53,8 +53,7 @@ describe("estudaê — Multi-Concursos, Edital Verticalizado e Perfis Estilo Net
     // Alterna para a aba de cadastro
     fireEvent.click(screen.getByRole("tab", { name: /cadastrar conta/i }));
 
-    // Antes de escolher o concurso, a área de envio do edital verticalizado deve estar bloqueada
-    expect(screen.getByTestId("edital-upload-locked")).toBeInTheDocument();
+    // Antes de escolher o concurso, a área de envio do edital verticalizado não é exibida
     expect(
       screen.queryByTestId("edital-upload-unlocked"),
     ).not.toBeInTheDocument();
@@ -75,7 +74,7 @@ describe("estudaê — Multi-Concursos, Edital Verticalizado e Perfis Estilo Net
       screen.queryByTestId("edital-upload-locked"),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText(/Edital Verticalizado — Polícia Federal/i),
+      screen.getByText(/Edital verticalizado: Polícia Federal/i),
     ).toBeInTheDocument();
   });
 
@@ -105,12 +104,19 @@ Tecnologia da Informação e Ciência de Dados:
     expect(cycle.some(activity => activity.topic?.title.includes('Aprendizado de Máquina'))).toBe(true);
   });
 
-  it("exibe a tela de seleção de concursos estilo Netflix ao logar e redireciona para o dashboard ao escolher um concurso", async () => {
+  it("entra direto no dashboard ao restaurar sessão e abre a seleção de concursos pelo botão Trocar concurso", async () => {
     setAuthSession(REAL_SESSION);
 
     render(<App />);
 
-    // Deve exibir a tela estilo Netflix com os concursos do usuário
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { name: /visão geral/i }),
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId("sidebar-switch-contest-button"));
+
     const selectorScreen = await screen.findByTestId("contest-selector-screen");
     expect(selectorScreen).toBeInTheDocument();
     expect(
@@ -120,7 +126,6 @@ Tecnologia da Informação e Ciência de Dados:
     ).toBeInTheDocument();
     expect(screen.getByTestId("new-contest-card-button")).toBeInTheDocument();
 
-    // Clica no card do concurso padrão para entrar no dashboard específico
     const defaultCard = screen.getByTestId("contest-card-default");
     fireEvent.click(defaultCard);
 
@@ -241,7 +246,7 @@ Tecnologia da Informação e Ciência de Dados:
     fireEvent.click(screen.getByRole("tab", { name: /cadastrar conta/i }));
     const nameInput = screen.getByRole("textbox", { name: /seu nome completo/i });
     expect(nameInput).toBeRequired();
-    expect(screen.getByTestId("edital-upload-locked")).toBeInTheDocument();
+    expect(screen.getByTestId("contest-dropdown-trigger")).toBeInTheDocument();
 
     // Volta para login: campos entram em fase de saída (sem bloquear validação do login) e desmontam após exitMs
     fireEvent.click(screen.getByRole("tab", { name: /já tenho conta/i }));

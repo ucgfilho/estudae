@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Flame, Play, Clock, ArrowRight, Repeat2, Target, CheckCircle2, Trophy } from 'lucide-react';
+import { Flame, Play, Clock, Repeat2, CheckCircle2, Trophy, Target } from 'lucide-react';
 import { Card, DisciplineDot, Badge, PanelProgressFill } from '../ui/Display';
 import { Button } from '../ui/Button';
 import { ProgressRing } from './ProgressRing';
@@ -78,7 +78,7 @@ export function DailyMissionCard({
     activeGoals.length > 0 &&
     (!hasTimeGoal || p.studiedMinutes >= p.goalMinutes) &&
     (!hasQuestionGoal || p.questionsToday >= questionGoal);
-  const nameOf = (id: string) => discMap.get(id)?.name ?? (id === 'simulado' ? 'Simulado Geral BNB' : 'Disciplina');
+  const nameOf = (id: string) => discMap.get(id)?.name ?? (id === 'simulado' ? 'Simulado geral' : 'Disciplina');
 
   return (
     <Card
@@ -92,16 +92,14 @@ export function DailyMissionCard({
           <section className="panel-padding flex min-w-0 flex-col gap-5 rounded-xl bg-primary-soft/60" aria-label="Sua próxima sessão">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="flex items-center gap-2 text-sm font-semibold text-primary">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand text-primary-fg">
-                  <Play className="size-4" aria-hidden="true" />
-                </span>
+                <Repeat2 className="size-4 shrink-0" aria-hidden="true" />
                 {timer ? 'Sessão em andamento' : 'Próxima atividade do ciclo'}
               </p>
               {!timer && next && <Badge tone="primary">Sessão {next.position}</Badge>}
             </div>
 
-            <div className="space-y-3">
-              <h3 className="flex items-start gap-2.5 text-2xl font-semibold leading-tight tracking-tight text-fg sm:text-3xl">
+            <div className="space-y-2.5">
+              <h3 className="flex items-start gap-2.5 text-xl font-semibold leading-snug tracking-tight text-fg sm:text-2xl">
                 {(timer || next) && <span className="grid h-[1lh] shrink-0 place-items-center"><DisciplineDot color={timer ? activeDiscipline?.color ?? '#1E40AF' : next.discipline.color} className="size-3" /></span>}
                 <span className="min-w-0">
                   {timer ? nameOf(timer.disciplineId) : next?.discipline.name ??
@@ -218,8 +216,8 @@ export function DailyMissionCard({
               <h3 id="mission-queue-title" className="text-sm font-semibold text-fg">Na sequência do ciclo</h3>
               <p className="mt-1 text-xs leading-relaxed text-fg-muted">Uma atividade por vez, no seu ritmo.</p>
             </div>
-            <button type="button" onClick={onOpenCycle} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline">
-              Ver ciclo de estudos <ArrowRight className="size-4" aria-hidden="true" />
+            <button type="button" onClick={onOpenCycle} className="inline-flex min-h-9 max-lg:min-h-11 items-center rounded-lg px-2 text-sm font-medium text-primary hover:underline">
+              Ver ciclo de estudos
             </button>
           </div>
           {(next || upcomingEntries.length > 0) ? <ol className="grid gap-3 @min-[38rem]:grid-cols-3" aria-label="Próximas atividades do ciclo">
@@ -235,7 +233,7 @@ export function DailyMissionCard({
                     <div className="min-w-0 w-full space-y-1">
                       <p className="flex items-start gap-2 text-sm font-semibold leading-snug text-fg">
                         {disc && <span className="grid h-[1lh] shrink-0 place-items-center"><DisciplineDot color={disc.color} /></span>}
-                        <span className="min-w-0">{disc?.name ?? (session.disciplineId === 'simulado' ? 'Simulado Geral BNB' : 'Sessão de estudo')}</span>
+                        <span className="min-w-0">{disc?.name ?? (session.disciplineId === 'simulado' ? 'Simulado geral' : 'Sessão de estudo')}</span>
                       </p>
                       {subtitle && <p className="text-xs leading-relaxed text-fg-muted">{subtitle}</p>}
                     </div>

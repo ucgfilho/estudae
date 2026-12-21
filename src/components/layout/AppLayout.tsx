@@ -10,7 +10,7 @@ import {
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { CelebrationLayer } from '../motivation/CelebrationLayer';
-import { useActiveTimer, useDisciplines, useSettings } from '../../hooks/useData';
+import { useActiveTimer, useDisciplines, useSettings, useWorkerTick } from '../../hooks/useData';
 import { elapsedSeconds } from '../../domain/timer';
 import { formatClock } from '../../lib/format';
 import {
@@ -27,61 +27,14 @@ interface AppLayoutProps {
   onSwitchContestScreen?: () => void;
 }
 
-/**
- * Tique a cada segundo a partir de um Web Worker: timers da thread principal
- * são limitados pelo navegador em abas em segundo plano; os de workers não.
- */
-function useWorkerTick(enabled: boolean): number {
-  const [tick, setTick] = useState(() => Date.now());
-  useEffect(() => {
-    if (!enabled) return;
-    setTick(Date.now());
-    if (typeof Worker === 'undefined') {
-      const id = window.setInterval(() => setTick(Date.now()), 1000);
-      return () => window.clearInterval(id);
-    }
-    const url = URL.createObjectURL(
-      new Blob(['setInterval(() => postMessage(0), 1000)'], { type: 'text/javascript' }),
-    );
-    const worker = new Worker(url);
-    worker.onmessage = () => setTick(Date.now());
-    return () => {
-      worker.terminate();
-      URL.revokeObjectURL(url);
-    };
-  }, [enabled]);
-  return tick;
-}
-
-export function AppLayout({ onSwitchContestScreen }: AppLayoutProps) {
-  const { pathname } = useLocation();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(
-    () => window.localStorage.getItem('estudae_sidebar_collapsed') === 'true',
-  );
-
-  useEffect(() => {
-    window.localStorage.setItem('estudae_sidebar_collapsed', String(sidebarCollapsed));
-  }, [sidebarCollapsed]);
+function TimerTitleSync({
+  activeContest,
+}: {
+  activeContest?: UserContestProfile;
+}) {
   const activeTimer = useActiveTimer();
   const disciplines = useDisciplines();
-  const settings = useSettings();
   const now = useWorkerTick(Boolean(activeTimer && activeTimer.status === 'running'));
-
-  const [activeContest, setActiveContest] = useState<UserContestProfile>(() =>
-    getActiveContestProfile(),
-  );
-  const [contestCount, setContestCount] = useState<number>(() => getUserContests().length);
-
-  useEffect(() => {
-    const sync = () => {
-      setActiveContest(getActiveContestProfile());
-      setContestCount(getUserContests().length);
-    };
-    sync();
-    return subscribeContests(sync);
-  }, [settings?.contestId, settings?.contestName, disciplines.length]);
-
   const discMap = useMemo(() => new Map(disciplines.map((d) => [d.id, d])), [disciplines]);
 
   // Mostra o tempo do cronômetro no rótulo da aba do navegador: tempo decorrido - "nome da disciplina"
@@ -110,6 +63,36 @@ export function AppLayout({ onSwitchContestScreen }: AppLayoutProps) {
     [],
   );
 
+  return null;
+}
+
+export function AppLayout({ onSwitchContestScreen }: AppLayoutProps) {
+  const { pathname } = useLocation();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(
+    () => window.localStorage.getItem('estudae_sidebar_collapsed') === 'true',
+  );
+
+  useEffect(() => {
+    window.localStorage.setItem('estudae_sidebar_collapsed', String(sidebarCollapsed));
+  }, [sidebarCollapsed]);
+  const disciplines = useDisciplines();
+  const settings = useSettings();
+
+  const [activeContest, setActiveContest] = useState<UserContestProfile>(() =>
+    getActiveContestProfile(),
+  );
+  const [contestCount, setContestCount] = useState<number>(() => getUserContests().length);
+
+  useEffect(() => {
+    const sync = () => {
+      setActiveContest(getActiveContestProfile());
+      setContestCount(getUserContests().length);
+    };
+    sync();
+    return subscribeContests(sync);
+  }, [settings?.contestId, settings?.contestName, disciplines.length]);
+
   const mobileQuickLinks = [
     { to: '/', label: 'Início', icon: LayoutDashboard },
     { to: '/estudar-agora', label: 'Estudar', icon: Timer },
@@ -135,17 +118,17 @@ export function AppLayout({ onSwitchContestScreen }: AppLayoutProps) {
         onSwitchContestScreen={onSwitchContestScreen}
       />
       <div className="flex flex-1 flex-col overflow-hidden min-w-0 lg:bg-[var(--navigation-background)]">
+        <TimerTitleSync activeContest={activeContest} />
         <Header
           activeContest={activeContest}
-          timerNow={now}
         />
         <main
           id="main-content"
-          className="flex-1 bg-canvas lg:rounded-tl-xl overflow-y-auto overflow-x-hidden overscroll-y-contain px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:pb-[calc(6rem+env(safe-area-inset-bottom))] max-lg:[@media(max-height:480px)]:pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-20 focus:outline-hidden"
+          className="flex-1 bg-canvas lg:rounded-tl-xl overflow-y-auto overflow-x-hidden overscroll-y-contain px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:pb-[calc(6rem+env(safe-area-inset-bottom))] max-lg:[@media(max-height:480px)]:pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-20"
           tabIndex={-1}
         >
           <div key={pathname} className="mx-auto w-full min-w-0 max-w-7xl animate-fade-in">
-            <Outlet context={now} />
+            <Outlet />
           </div>
         </main>
 

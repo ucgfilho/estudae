@@ -70,7 +70,6 @@ test('mantém a próxima rodada na fila e credita XP apenas após concluir as re
 
   await page.clock.setFixedTime(new Date('2026-11-23T15:00:00Z'));
   await page.goto('/');
-  await page.getByTestId('contest-card-default').click();
   await navigate(page, 'Revisões');
   await expect(complete).toBeVisible();
   await expect(page.getByText('Revisão 1 de 5', { exact: true })).toBeVisible();

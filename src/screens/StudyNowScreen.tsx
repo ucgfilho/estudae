@@ -6,9 +6,8 @@ import {
   Square,
   Trash2,
   Plus,
-  Calendar,
-  Sparkles,
   CheckCircle,
+  CheckCircle2,
   X,
   Maximize2,
   Flame,
@@ -29,6 +28,7 @@ import {
   useQuestionLogs,
   useSettings,
   useActiveTimer,
+  useWorkerTick,
 } from '../hooks/useData';
 import {
   startAdHocTimer,
@@ -47,7 +47,6 @@ import { formatMinutes } from '../lib/format';
 import type { StudySession } from '../db/types';
 import { errorMessage, cn } from '../lib/utils';
 import { todayKey } from '../lib/dates';
-import { useOutletContext } from 'react-router-dom';
 
 export function StudyNowScreen() {
   const disciplines = useDisciplines();
@@ -57,7 +56,7 @@ export function StudyNowScreen() {
   const settings = useSettings();
   const activeTimer = useActiveTimer();
 
-  const now = useOutletContext<number>();
+  const now = useWorkerTick(Boolean(activeTimer && activeTimer.status === 'running'));
 
   // Form states for ad-hoc session
   const [adHocDisciplineId, setAdHocDisciplineId] = useState('');
@@ -144,7 +143,7 @@ export function StudyNowScreen() {
   const running = activeTimer?.status === 'running';
   const timerDiscipline = activeTimer ? discMap.get(activeTimer.disciplineId) : undefined;
   const timerDisciplineName = timerDiscipline?.name ??
-    (activeTimer?.disciplineId === 'simulado' ? 'Simulado Geral BNB' : 'Sessão de estudo');
+    (activeTimer?.disciplineId === 'simulado' ? 'Simulado geral' : 'Sessão de estudo');
   const timerDisciplineColor = timerDiscipline?.color ?? 'var(--primary)';
 
   // Daily progress (post-session summary)
@@ -265,7 +264,11 @@ export function StudyNowScreen() {
     <div className="page-stack @container">
       <PageHeader
         title="Estudar agora"
-        description="Inicie o cronômetro para registrar seu tempo de estudo com foco."
+        description={
+          activeTimer
+            ? 'Sessão em andamento. Anote dúvidas ou pontos-chave nas notas abaixo.'
+            : 'Inicie o cronômetro para registrar seu tempo de estudo com foco.'
+        }
       />
 
       {error && (
@@ -299,9 +302,9 @@ export function StudyNowScreen() {
 
             <div className="mx-auto flex max-w-2xl flex-col items-center gap-5 px-1 py-6 text-center sm:gap-7 sm:py-12 [@media(max-height:500px)]:gap-4 [@media(max-height:500px)]:py-4">
               <div className="max-w-md space-y-1">
-                <h2 className="flex items-center justify-center gap-2 text-base font-semibold text-fg">
-                  <DisciplineDot color={timerDisciplineColor} />
-                  {timerDisciplineName}
+                <h2 className="inline-grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 text-left text-base font-semibold text-fg">
+                  <span className="grid h-[1lh] shrink-0 place-items-center"><DisciplineDot color={timerDisciplineColor} /></span>
+                  <span>{timerDisciplineName}</span>
                 </h2>
                 {activeTopicTitle && <p className="text-sm text-fg-muted">{activeTopicTitle}</p>}
                 {activeTimer.objective && activeTimer.objective.trim() !== activeTopicTitle && (
@@ -313,7 +316,7 @@ export function StudyNowScreen() {
 
               {reached && !timeGoalsDisabled && !goalBannerDismissed && (
                 <div className="flex items-center gap-2 rounded-lg bg-success-soft px-3 py-1 text-left text-xs font-medium text-success">
-                  <Sparkles className="size-4 shrink-0" aria-hidden />
+                  <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
                   <span>Meta atingida. Finalize a sessão ou faça uma pausa de 5 min.</span>
                   <IconButton
                     label="Fechar aviso"
@@ -468,14 +471,14 @@ export function StudyNowScreen() {
           )}
 
           <CycleRecommendation />
-          <div className="grid items-start gap-6 @min-[48rem]:grid-cols-2">
-            {/* Option A: Start Planned Session (Prioritized when schedule exists — Decision Reduction) */}
-            <Card
-              title="Iniciar sessão planejada"
-              description="Execute uma sessão planejada manualmente no calendário."
-              className={cn(plannedCandidates.length > 0 && 'bg-primary-soft/50')}
-            >
-              {plannedCandidates.length > 0 ? (
+          <div className={cn('grid items-start gap-6', plannedCandidates.length > 0 && '@min-[48rem]:grid-cols-2')}>
+            {/* Option A: Start Planned Session (Shown when schedule exists — Decision Reduction) */}
+            {plannedCandidates.length > 0 && (
+              <Card
+                title="Iniciar sessão planejada"
+                description="Execute uma sessão planejada manualmente no calendário."
+                className="bg-primary-soft/50"
+              >
                 <div className="space-y-4">
                   <Field label="Selecione a sessão planejada" required>
                     <Select
@@ -487,7 +490,7 @@ export function StudyNowScreen() {
                         const d = discMap.get(s.disciplineId);
                         const isSimulado = s.disciplineId === 'simulado';
                         const isToday = s.date === today;
-                        const label = d?.name ?? (isSimulado ? 'Simulado Geral BNB' : s.disciplineId);
+                        const label = d?.name ?? (isSimulado ? 'Simulado geral' : s.disciplineId);
                         return (
                           <option key={s.id} value={s.id}>
                             {isToday ? '[HOJE]' : `[${s.date}]`} {label} ({s.plannedMinutes} min){' '}
@@ -513,7 +516,7 @@ export function StudyNowScreen() {
                               ) : isSimulado ? (
                                 <DisciplineDot color="#1E40AF" />
                               ) : null}
-                              {d?.name ?? (isSimulado ? 'Simulado Geral BNB' : s.disciplineId)}
+                              {d?.name ?? (isSimulado ? 'Simulado geral' : s.disciplineId)}
                             </div>
                             <div className="text-fg-muted">Duração planejada: {s.plannedMinutes} min</div>
                             {s.objective && <div className="text-fg-muted">Objetivo: {s.objective}</div>}
@@ -534,16 +537,8 @@ export function StudyNowScreen() {
                     Iniciar sessão selecionada
                   </Button>
                 </div>
-              ) : (
-                <div className="py-10 text-center space-y-3">
-                  <Calendar className="mx-auto size-8 text-fg-subtle" />
-                  <p className="text-sm font-medium text-fg">Nenhuma sessão planejada pendente</p>
-                  <p className="text-xs text-fg-muted max-w-xs mx-auto">
-                    Planeje uma sessão no calendário ou use o formulário de sessão avulsa.
-                  </p>
-                </div>
-              )}
-            </Card>
+              </Card>
+            )}
 
             {/* Option B: Start Ad-Hoc Session */}
             <Card
@@ -575,9 +570,9 @@ export function StudyNowScreen() {
                     <button
                       type="button"
                       onClick={() => setTopicModalOpen(true)}
-                      className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 max-lg:min-h-11 max-lg:px-2"
+                      className="text-xs font-semibold text-primary hover:underline inline-flex min-h-9 max-lg:min-h-11 items-center gap-1 px-2 rounded-lg"
                     >
-                      <Plus className="size-3" /> Criar tópico
+                      <Plus className="size-3" aria-hidden="true" /> Criar tópico
                     </button>
                   </div>
                   <Select
@@ -600,7 +595,7 @@ export function StudyNowScreen() {
                       <button
                         type="button"
                         onClick={() => setTopicModalOpen(true)}
-                        className="inline-flex max-lg:min-h-11 items-center font-medium text-primary hover:underline"
+                        className="inline-flex min-h-9 max-lg:min-h-11 items-center font-medium text-primary hover:underline"
                       >
                         Adicionar tópico
                       </button>
@@ -628,7 +623,7 @@ export function StudyNowScreen() {
                           aria-pressed={adHocPlannedMinutes === String(mins)}
                           onClick={() => setAdHocPlannedMinutes(String(mins))}
                           className={cn(
-                            'rounded-md px-2 py-0.5 max-lg:px-3.5 max-lg:py-2 max-lg:min-h-11 text-xs font-medium transition-colors',
+                            'rounded-lg px-2.5 min-h-9 max-lg:px-3.5 max-lg:min-h-11 text-xs font-medium transition-colors',
                             adHocPlannedMinutes === String(mins)
                               ? 'bg-brand text-primary-fg font-semibold'
                               : 'bg-surface-muted text-fg-muted hover:bg-surface-muted/80 hover:text-fg'

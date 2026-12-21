@@ -65,7 +65,6 @@ test('reaproveita conclusão em concurso existente e permite reabrir só o tópi
   await openContest(page, 'new');
   await expect(status(page, equivalentTitle)).toHaveText('Em andamento');
   await page.reload();
-  await page.getByTestId(/^contest-card-/).filter({ hasText: 'Concurso reaproveitamento' }).click();
   await expect(status(page, equivalentTitle)).toHaveText('Em andamento');
 });
 

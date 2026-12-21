@@ -1,8 +1,7 @@
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { useState, useEffect, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
-  Settings as SettingsIcon,
   Timer as TimerIcon,
   CalendarDays,
   LogOut,
@@ -13,9 +12,9 @@ import { Badge } from '../ui/Display';
 import { Avatar } from '../ui/Avatar';
 import { ProfileModal } from '../profile/ProfileModal';
 import { tierOf } from '../motivation/RankCard';
-import { useSettings, useActiveTimer, useSessions, useReviews } from '../../hooks/useData';
+import { useSettings, useActiveTimer, useSessions, useReviews, useToday, useWorkerTick } from '../../hooks/useData';
 import { getAuthSession, logoutUser, subscribeAuth } from '../../services/auth';
-import { todayKey, formatLongDate } from '../../lib/dates';
+import { formatLongDate } from '../../lib/dates';
 import { daysUntil } from '../../domain/metrics';
 import { computeRank } from '../../domain/rank';
 import { elapsedSeconds } from '../../domain/timer';
@@ -27,12 +26,36 @@ import type { UserContestProfile } from '../../services/contests';
 
 interface HeaderProps {
   activeContest?: UserContestProfile;
-  timerNow: number;
+}
+
+function HeaderTimerChip({
+  timer,
+  onOpen,
+}: {
+  timer: NonNullable<ReturnType<typeof useActiveTimer>>;
+  onOpen: () => void;
+}) {
+  const timerNow = useWorkerTick(timer.status === 'running');
+  const timerSeconds = elapsedSeconds(timer, timerNow);
+
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="inline-flex control-height items-center gap-1.5 sm:gap-2 rounded-lg bg-primary-soft px-2.5 text-xs font-semibold text-primary transition-colors hover:brightness-95"
+      title="Sessão de estudo em andamento: abrir o cronômetro"
+    >
+      <TimerIcon className="size-3.5" aria-hidden="true" />
+      <span className="hidden sm:inline">
+        {timer.status === 'paused' ? 'Pausado' : 'Em foco'}
+      </span>
+      <span className="tabular-nums">{formatClock(timerSeconds)}</span>
+    </button>
+  );
 }
 
 export function Header({
   activeContest,
-  timerNow,
 }: HeaderProps) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [authUser, setAuthUser] = useState(() => getAuthSession()?.user ?? null);
@@ -40,9 +63,10 @@ export function Header({
   const sessions = useSessions();
   const reviews = useReviews();
   const timer = useActiveTimer();
-  const today = todayKey(timerNow);
+  const today = useToday();
   const navigate = useNavigate();
   const toast = useToast();
+  const longDateLabel = formatLongDate(today);
 
   const rankState = useMemo(
     () => computeRank({ sessions, reviews, settings, today }),
@@ -50,11 +74,6 @@ export function Header({
   );
   const rankTier = tierOf(rankState.rankIndex);
   const RankIcon = rankTier.icon;
-  const rankIconColor = rankState.rankIndex < 4 ? 'text-slate-700'
-    : rankState.rankIndex < 8 ? 'text-blue-700'
-    : rankState.rankIndex < 12 ? 'text-amber-800'
-    : rankState.rankIndex < 15 ? 'text-violet-700'
-    : 'text-emerald-800';
 
   useEffect(() => {
     return subscribeAuth(() => {
@@ -68,11 +87,9 @@ export function Header({
 
   const examDaysLeft = daysUntil(settings?.examDate ?? null, today);
 
-  const timerSeconds = timer ? elapsedSeconds(timer, timerNow) : 0;
-
   return (
     <>
-      <header className="sticky top-0 z-20 flex min-h-14 py-1 max-lg:min-h-[calc(3.5rem+env(safe-area-inset-top))] max-lg:pt-[calc(0.25rem+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-2 navigation-chrome bg-surface pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))]">
+      <header className="sticky top-0 [@media(max-height:480px)]:static z-20 flex min-h-14 py-1 max-lg:min-h-[calc(3.5rem+env(safe-area-inset-top))] max-lg:pt-[calc(0.25rem+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-2 navigation-chrome bg-surface pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))]">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <BnbLogo className="size-7 shrink-0 lg:hidden rounded-lg" />
 
@@ -88,8 +105,8 @@ export function Header({
 
           <div className="hidden md:flex min-w-0 items-center gap-2">
             <CalendarDays className="size-4 shrink-0 text-fg-subtle" />
-            <span className="truncate text-xs sm:text-sm font-medium text-fg capitalize">
-              {formatLongDate(today)}
+            <span className="truncate text-xs sm:text-sm font-medium text-fg" title={longDateLabel}>
+              {longDateLabel}
             </span>
           </div>
 
@@ -110,18 +127,7 @@ export function Header({
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <ThemeToggle />
           {timer && (
-            <button
-              type="button"
-              onClick={() => navigate('/estudar-agora')}
-              className="inline-flex control-height items-center gap-1.5 sm:gap-2 rounded-lg bg-primary-soft px-2.5 text-xs font-semibold text-primary transition-colors hover:brightness-95"
-              title="Sessão de estudo em andamento — Clique para abrir o cronômetro"
-            >
-              <TimerIcon className="size-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">
-                {timer.status === 'paused' ? 'Pausado' : 'Em foco'}
-              </span>
-              <span className="tabular-nums">{formatClock(timerSeconds)}</span>
-            </button>
+            <HeaderTimerChip timer={timer} onOpen={() => navigate('/estudar-agora')} />
           )}
 
           {authUser && (
@@ -136,11 +142,9 @@ export function Header({
               <span
                 data-testid="header-rank-icon"
                 title={`Patente atual: ${rankState.rank.name} (${rankState.xp} XP)`}
-                className={cn(
-                  'hidden sm:inline-flex size-5 shrink-0 items-center justify-center rounded-md bg-white',
-                )}
+                className="hidden sm:inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-surface-muted text-fg"
               >
-                <RankIcon className={cn('size-3.5', rankIconColor)} strokeWidth={2.5} aria-hidden="true" />
+                <RankIcon className="size-3.5" strokeWidth={2.25} aria-hidden="true" />
               </span>
               <Avatar name={authUser.name || authUser.email} src={authUser.avatarUrl} size="xs" />
               <span className="hidden max-w-36 truncate font-medium text-fg md:block">
@@ -149,10 +153,6 @@ export function Header({
               <Pencil className="hidden sm:block size-3 text-fg-subtle shrink-0" aria-hidden="true" />
             </button>
           )}
-
-          <Link to="/configuracoes" aria-label="Configurações" title="Configurações" className="hidden size-10 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-surface-muted hover:text-fg lg:inline-flex">
-            <SettingsIcon className="size-4" aria-hidden="true" />
-          </Link>
 
           <IconButton
             label="Sair da conta"

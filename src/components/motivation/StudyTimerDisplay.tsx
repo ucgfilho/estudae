@@ -27,7 +27,7 @@ export function StudyTimerDisplay({ elapsed, planned, showGoal = true }: StudyTi
             className="study-timer-progress block w-full"
           />
           <p className="text-xs font-medium text-fg-muted">
-            Meta de {formatMinutes(Math.round(planned / 60))}
+            Tempo decorrido · Meta de {formatMinutes(Math.round(planned / 60))}
           </p>
         </div>
       )}

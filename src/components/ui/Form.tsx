@@ -114,7 +114,7 @@ export function Checkbox({ label, description, className, id: customId, ...rest 
       />
       <div
         className={cn(
-          'mt-0.5 size-4 max-lg:size-5 shrink-0 rounded bg-field transition-all flex items-center justify-center',
+          'mt-0.5 size-4 max-lg:size-5 shrink-0 rounded bg-field transition-[background-color,opacity] flex items-center justify-center',
           'group-hover:bg-primary-soft',
           'peer-checked:bg-brand peer-checked:text-primary-fg peer-checked:[&_svg]:opacity-100',
           'peer-disabled:opacity-50 peer-disabled:cursor-not-allowed'
@@ -150,14 +150,14 @@ export function Radio({ label, description, className, id: customId, ...rest }: 
       />
       <div
         className={cn(
-          'mt-0.5 size-4 max-lg:size-5 shrink-0 rounded-full bg-field transition-all flex items-center justify-center',
+          'mt-0.5 size-4 max-lg:size-5 shrink-0 rounded-full bg-field transition-[background-color,opacity] flex items-center justify-center',
           'group-hover:bg-primary-soft',
           'peer-checked:bg-primary/10 peer-checked:[&_span]:opacity-100 peer-checked:[&_span]:scale-100',
           'peer-disabled:opacity-50 peer-disabled:cursor-not-allowed'
         )}
         aria-hidden="true"
       >
-        <span className="size-2 rounded-full bg-primary opacity-0 scale-0 transition-all" />
+        <span className="size-2 rounded-full bg-primary opacity-0 scale-0 transition-[opacity,transform]" />
       </div>
       <div className="min-w-0 text-sm wrap-anywhere text-fg">
         <span className="font-medium text-fg">{label}</span>

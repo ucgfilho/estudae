@@ -249,7 +249,6 @@ test('arrastar um tópico reordena a lista e mantém a ordem após recarga', asy
   await page.mouse.up();
   await expect(rows.nth(1)).toHaveAttribute('data-sort-id', id!);
   await page.reload();
-  await page.getByTestId('contest-card-default').click();
   await expect(rows.nth(1)).toHaveAttribute('data-sort-id', id!);
 });
 

@@ -24,10 +24,7 @@ const StudyWorkspace = lazy(() =>
 export function App() {
   const [session, setSession] = useState<AuthSessionDto | null>(() => getAuthSession());
   const [initialized, setInitialized] = useState(false);
-  const [showContestSelector, setShowContestSelector] = useState<boolean>(() => {
-    const initial = getAuthSession();
-    return Boolean(initial && initial.sessionId !== TEST_LOCAL_SESSION_ID);
-  });
+  const [showContestSelector, setShowContestSelector] = useState(false);
 
   useEffect(() => {
     let previousSessionId = getAuthSession()?.sessionId;
@@ -36,7 +33,7 @@ export function App() {
       if (previousSessionId !== next?.sessionId) {
         previousSessionId = next?.sessionId;
         db.clearMemory();
-        setShowContestSelector(Boolean(next && next.sessionId !== TEST_LOCAL_SESSION_ID));
+        if (!next) setShowContestSelector(false);
       }
       setSession(next);
     });
@@ -108,9 +105,9 @@ export function App() {
   if (!session) {
     screen = (
       <AuthScreen
-        onAuthenticated={() => {
+        onAuthenticated={(mode) => {
           setSession(getAuthSession());
-          setShowContestSelector(true);
+          setShowContestSelector(mode === 'login');
         }}
       />
     );
