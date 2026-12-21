@@ -254,19 +254,18 @@ export function RankCard(input: RankInput) {
       <Disclosure
         className="mt-5 border-t border-border/70 pt-3"
         summaryClassName="flex min-h-9 max-lg:min-h-11 items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold text-fg-muted hover:bg-surface-muted/60 hover:text-fg transition-colors"
-        summary={
+        summary={(expanded) => (
           <>
             <span className="flex items-center gap-2">
               <Swords className="size-3.5 text-primary" aria-hidden />
               <span>Escada de patentes e histórico</span>
             </span>
             <span className="inline-flex items-center gap-1 text-xs font-medium text-fg-subtle">
-              <span className="group-data-[expanded=true]:hidden">Expandir</span>
-              <span className="hidden group-data-[expanded=true]:inline">Recolher</span>
-              <ChevronDown className="size-4 shrink-0 transition-transform duration-240 ease-emphasized group-data-[expanded=true]:rotate-180" aria-hidden />
+              {expanded ? 'Recolher' : 'Expandir'}
+              <ChevronDown className={cn('size-4 shrink-0 transition-transform duration-240 ease-emphasized', expanded && 'rotate-180')} aria-hidden />
             </span>
           </>
-        }
+        )}
       >
         <div className="mt-4 space-y-5">
           {/* 1. Escada de patentes */}

@@ -57,7 +57,7 @@ export function Collapsible({
 }
 
 interface DisclosureProps {
-  summary: ReactNode;
+  summary: ReactNode | ((expanded: boolean) => ReactNode);
   summaryClassName?: string;
   children: ReactNode;
   defaultOpen?: boolean;
@@ -107,7 +107,7 @@ export function Disclosure({
           summaryClassName,
         )}
       >
-        {summary}
+        {typeof summary === 'function' ? summary(expanded) : summary}
       </summary>
       <Collapsible open={expanded} exitMs={exitMs} innerClassName={contentClassName}>
         {children}
