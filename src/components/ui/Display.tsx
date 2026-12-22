@@ -116,16 +116,16 @@ export function EmptyState({ icon, title, description, action, className }: { ic
 
 export function LoadingState({ label = 'Carregando…', className }: { label?: string; className?: string }) {
   return (
-    <div role="status" aria-live="polite" className={cn('loading-state', className)}>
-      <div className="loading-panel">
-        <div className="loading-brand-row">
-          <span className="loading-wordmark">estudaê</span>
-          <span className="loading-status"><span aria-hidden="true" />Preparando</span>
+    <div role="status" aria-live="polite" className={cn('flex min-h-44 w-full items-center justify-center px-4 py-8', className)}>
+      <div className="w-full max-w-md rounded-2xl border border-border bg-surface px-6 py-6 shadow-sm">
+        <div className="mb-5 flex items-center justify-between gap-4">
+          <span className="text-lg font-bold tracking-tight text-fg">estudaê</span>
+          <span className="text-xs text-fg-subtle">Carregando</span>
         </div>
-        <div className="loading-rule" aria-hidden="true"><span /></div>
-        <p className="loading-label">{label}</p>
-        <p className="loading-hint">Organizando seu ambiente de estudos</p>
-        <div className="loading-progress" aria-hidden="true"><span /></div>
+        <p className="text-sm font-medium leading-relaxed text-fg">{label}</p>
+        <div className="loading-progress mt-5 h-1 overflow-hidden rounded-full bg-primary/10" aria-hidden="true">
+          <span />
+        </div>
       </div>
     </div>
   );
@@ -336,19 +336,27 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
 export function PanelProgressFill({
   percent,
   reached,
+  direction = 'horizontal',
   testId,
 }: {
   percent: number;
   reached: boolean;
+  direction?: 'horizontal' | 'vertical';
   testId?: string;
 }) {
   if (reached || percent <= 0) return null;
+  const fillPercent = Math.min(100, Math.max(0, percent));
   return (
     <div
       aria-hidden="true"
       data-testid={testId}
-      className="pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r from-emerald-500/22 via-emerald-500/16 to-emerald-400/10 border-r border-emerald-500/35 transition-[width] duration-700 ease-out in-data-[theme=dark]:from-emerald-500/28 in-data-[theme=dark]:via-emerald-500/20 in-data-[theme=dark]:to-emerald-400/12"
-      style={{ width: `${Math.min(100, Math.max(0, percent))}%` }}
+      className={cn(
+        'pointer-events-none absolute border-emerald-500/35 from-emerald-500/22 via-emerald-500/16 to-emerald-400/10 ease-out in-data-[theme=dark]:from-emerald-500/28 in-data-[theme=dark]:via-emerald-500/20 in-data-[theme=dark]:to-emerald-400/12',
+        direction === 'vertical'
+          ? 'inset-x-0 bottom-0 w-full border-t bg-gradient-to-t transition-[height] duration-700'
+          : 'inset-y-0 left-0 border-r bg-gradient-to-r transition-[width] duration-700',
+      )}
+      style={direction === 'vertical' ? { height: `${fillPercent}%` } : { width: `${fillPercent}%` }}
     />
   );
 }

@@ -147,7 +147,7 @@ export function DailyMissionCard({
             )}
             aria-labelledby="mission-progress-title"
           >
-            <PanelProgressFill percent={dailyFillPercent} reached={dailyGoalReached} testId="daily-progress-fill" />
+            <PanelProgressFill percent={dailyFillPercent} reached={dailyGoalReached} direction="vertical" testId="daily-progress-fill" />
             <h3 id="mission-progress-title" className="relative z-10 flex items-center gap-2 text-sm font-semibold text-fg">
               <span className="grid size-8 shrink-0 place-items-center">
                 {dailyGoalReached ? (
