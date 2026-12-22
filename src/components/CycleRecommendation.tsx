@@ -144,7 +144,7 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
     } catch (err) { setError(errorMessage(err)); }
     finally { setLoading(false); }
   }
-  return <div className="@container space-y-5">
+  return <div className="@container space-y-4">
     {due > 0 && <Alert tone="warning" title="Reserve um momento para revisar">
       <Link to="/revisoes" className="font-medium underline">{due === 1 ? '1 revisão para fazer' : `${due} revisões para fazer`}</Link>. Depois, continue seu ciclo daqui.
     </Alert>}
@@ -155,7 +155,7 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
         : 'Adicione ou ative as disciplinas do seu edital para começar.'}</p>
       <Button onClick={() => navigate(timer ? '/estudar-agora' : '/disciplinas')}>{timer ? 'Retomar sessão em andamento' : 'Configurar disciplinas'}</Button>
     </Card> : <>
-      <div className={showQueue ? 'grid gap-5 @min-[56rem]:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]' : ''}>
+      <div className={showQueue ? 'grid gap-4 @min-[56rem]:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]' : ''}>
         <section className="@container flex min-w-0 flex-col overflow-hidden rounded-xl bg-surface" aria-labelledby="cycle-next">
           <header className="flex flex-wrap items-center justify-between gap-3 bg-primary-soft/40 px-(--panel-padding) py-4">
             <h2 id="cycle-next" className="section-title flex min-w-0 items-center gap-2">
@@ -164,15 +164,15 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
             </h2>
             <Badge tone="primary">Sessão {next.position}</Badge>
           </header>
-          <div className="panel-padding grid flex-1 content-between gap-5 @min-[32rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <div className="space-y-2.5">
+          <div className="panel-padding grid flex-1 content-between gap-4 @min-[32rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="space-y-2">
               <p className="text-xs font-medium text-fg-muted">{next.discipline.kind === 'technical' ? 'Conhecimentos específicos' : 'Conhecimentos básicos'}</p>
               <h3 className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 text-xl font-semibold leading-snug text-fg sm:text-2xl">
                 <span className="grid h-[1lh] place-items-center"><DisciplineDot color={next.discipline.color} /></span>
                 <span>{next.discipline.name}</span>
               </h3>
               <p className="flex items-start gap-2 text-sm leading-relaxed text-fg-muted">
-                <BookOpen className="mt-0.5 size-4" aria-hidden />
+                <BookOpen className="mt-1 size-4" aria-hidden />
                 <span>{next.topic?.title ?? 'Nenhum assunto ativo. Você pode estudar a disciplina ou cadastrar um assunto.'}</span>
               </p>
             </div>
@@ -185,7 +185,7 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
                 <legend className="text-sm font-medium text-fg">Tempo de estudo</legend>
                 <p className="mt-1 text-xs text-fg-muted">Escolha quanto tempo você tem agora.</p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  {[25, 45, 60].map(value => <button type="button" key={value} aria-pressed={Number(minutes || next.minutes) === value} onClick={() => setMinutes(String(value))} className={`control-height max-sm:flex-1 rounded-lg px-2.5 sm:px-3 text-sm font-medium transition-colors ${Number(minutes || next.minutes) === value ? 'bg-primary-soft text-primary' : 'bg-field text-fg-muted hover:bg-surface-muted'}`}>{value} min</button>)}
+                  {[25, 45, 60].map(value => <button type="button" key={value} aria-pressed={Number(minutes || next.minutes) === value} onClick={() => setMinutes(String(value))} className={`control-height max-sm:flex-1 rounded-lg px-2 sm:px-3 text-sm font-medium transition-colors ${Number(minutes || next.minutes) === value ? 'bg-primary-soft text-primary' : 'bg-field text-fg-muted hover:bg-surface-muted'}`}>{value} min</button>)}
                   <div className="flex max-sm:w-full items-center gap-2"><Input aria-label="Duração personalizada em minutos" type="number" min={1} max={720} className="w-24 max-sm:flex-1" value={minutes} placeholder={String(next.minutes)} onChange={e => setMinutes(e.target.value)} /><span className="text-xs text-fg-muted">min</span></div>
                 </div>
               </fieldset>
@@ -197,7 +197,7 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 @min-[32rem]:col-span-2">
               <p className="flex items-start gap-2 text-xs leading-relaxed text-fg-muted">
-                <Repeat2 className="mt-0.5 size-4" aria-hidden />
+                <Repeat2 className="mt-1 size-4" aria-hidden />
                 <span>Ao finalizar, a próxima sessão fica disponível. Sua posição fica salva.</span>
               </p>
               <div className="ml-auto flex items-center gap-1">
@@ -224,7 +224,7 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
             </div>
           </div>
         </section>
-        {showQueue && <aside className="flex min-w-0 flex-col gap-5">
+        {showQueue && <aside className="flex min-w-0 flex-col gap-4">
           <Card title="Como seu estudo é dividido" className="flex flex-1 flex-col" bodyClassName="flex flex-1 flex-col justify-center gap-4">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"><span className="text-4xl font-semibold tracking-tight text-primary">80<span className="text-xl">%</span></span><span className="text-sm text-fg-muted">Específicos</span></div>
             <div className="flex h-2 shrink-0 overflow-hidden rounded-full bg-surface-muted" aria-hidden><div className="w-4/5 bg-primary" /></div>
@@ -232,7 +232,7 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
             <p className="text-xs leading-relaxed text-fg-muted">Quatro sessões de específicos e uma de básicos. As disciplinas se alternam dentro de cada área.</p>
             {!hasBothAreas && <p className="text-xs text-warning">Seu edital tem apenas uma área ativa. Ela ocupa todas as sessões disponíveis.</p>}
           </Card>
-          <div className="flex items-center gap-3 rounded-xl bg-surface px-(--panel-padding) py-4"><CheckCircle2 className="size-5 shrink-0 text-primary" aria-hidden /><div><p className="text-sm font-semibold text-fg">{completed} {completed === 1 ? 'sessão concluída' : 'sessões concluídas'}</p><p className="mt-0.5 text-xs text-fg-muted">Cada sessão é um passo no seu edital.</p></div></div>
+          <div className="flex items-center gap-3 rounded-xl bg-surface px-(--panel-padding) py-4"><CheckCircle2 className="size-5 shrink-0 text-primary" aria-hidden /><div><p className="text-sm font-semibold text-fg">{completed} {completed === 1 ? 'sessão concluída' : 'sessões concluídas'}</p><p className="mt-1 text-xs text-fg-muted">Cada sessão é um passo no seu edital.</p></div></div>
         </aside>}
       </div>
     </>}
@@ -308,7 +308,7 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
         </ol>}
       </div>
       <Button
-        className="mt-5 max-sm:w-full"
+        className="mt-4 max-sm:w-full"
         variant="subtle"
         aria-controls="cycle-queue"
         aria-expanded={expanded}

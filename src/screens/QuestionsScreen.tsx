@@ -177,7 +177,7 @@ export function QuestionsScreen() {
       />
 
       {actionError && (
-        <Alert tone="danger" title="Não foi possível concluir a ação" onClose={() => setActionError(null)}>
+        <Alert tone="danger" title="A ação não foi concluída" onClose={() => setActionError(null)}>
           {actionError}
         </Alert>
       )}
@@ -235,7 +235,7 @@ export function QuestionsScreen() {
         }
       >
         <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-1.5 pb-1">
+          <div className="flex flex-wrap items-center gap-1 pb-1">
             <span className="text-xs font-medium text-fg-subtle mr-1">Período:</span>
             {[
               { id: 'all', label: 'Todo o período' },
@@ -248,7 +248,7 @@ export function QuestionsScreen() {
                 type="button"
                 aria-pressed={activeDatePreset === p.id}
                 onClick={() => applyDatePreset(p.id as 'all' | 'today' | '7d' | '30d')}
-                className={`rounded-full px-2.5 py-1 max-lg:px-3.5 max-lg:py-2 max-lg:min-h-11 text-xs font-medium transition-colors ${
+                className={`rounded-full px-2 py-1 max-lg:px-3 max-lg:py-2 max-lg:min-h-11 text-xs font-medium transition-colors ${
                   activeDatePreset === p.id
                     ? 'bg-brand text-primary-fg shadow-sm'
                     : 'bg-surface-muted text-fg-muted hover:bg-surface-muted/80 hover:text-fg'
@@ -336,7 +336,7 @@ export function QuestionsScreen() {
                   setFilterDisciplineId(isSelected ? '' : d.disciplineId);
                   setFilterTopicId('');
                 }}
-                className={`flex min-w-0 flex-col justify-between gap-1.5 rounded-lg p-3 text-left transition-colors ${
+                className={`flex min-w-0 flex-col justify-between gap-1 rounded-lg p-3 text-left transition-colors ${
                   isSelected
                     ? 'bg-primary-soft'
                     : 'bg-surface-muted hover:bg-primary-soft/50'
@@ -344,7 +344,7 @@ export function QuestionsScreen() {
                 title={isSelected ? 'Clique para remover o filtro' : `Filtrar por ${d.name}`}
               >
                 <div className="flex w-full items-start justify-between gap-2 text-xs font-medium">
-                  <span className="flex min-w-0 flex-1 items-start gap-1.5">
+                  <span className="flex min-w-0 flex-1 items-start gap-1">
                     <span className="grid h-[1lh] shrink-0 place-items-center">
                       <DisciplineDot color={d.color} />
                     </span>
@@ -386,11 +386,11 @@ export function QuestionsScreen() {
                 return (
                   <div
                     key={log.id}
-                    className="flex flex-col justify-between rounded-xl bg-surface-muted/45 ring-1 ring-border/80 in-data-[theme=dark]:bg-surface-muted/60 in-data-[theme=dark]:ring-0 p-3.5 space-y-3 text-xs"
+                    className="flex flex-col justify-between rounded-xl bg-surface-muted/45 ring-1 ring-border/80 in-data-[theme=dark]:bg-surface-muted/60 in-data-[theme=dark]:ring-0 p-3 space-y-3 text-xs"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 font-semibold text-sm text-fg">
+                        <div className="flex items-center gap-1 font-semibold text-sm text-fg">
                           {d && <DisciplineDot color={d.color} />}
                           <span className="wrap-break-word">{d?.name ?? '—'}</span>
                         </div>
@@ -416,7 +416,7 @@ export function QuestionsScreen() {
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg bg-surface px-3 py-2 tabular-nums">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-surface px-3 py-2 tabular-nums">
                       <span>
                         Total: <strong className="text-fg">{log.total}</strong>
                       </span>
@@ -439,7 +439,7 @@ export function QuestionsScreen() {
                       )}
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                    <div className="flex items-center justify-between gap-2 pt-1">
                       <span className="min-w-0 flex-1 text-fg-muted wrap-break-word">
                         {log.source ? `Fonte: ${log.source}` : 'Sem banca informada'}
                       </span>
@@ -490,15 +490,15 @@ export function QuestionsScreen() {
               <table className="w-full text-left text-sm">
               <thead className="bg-surface-muted/40 text-xs font-semibold text-fg-muted">
                 <tr>
-                  <th className="py-2.5 px-1.5 xl:px-3">Data</th>
-                  <th className="py-2.5 px-1.5 xl:px-3">Disciplina e conteúdo</th>
-                  <th className="py-2.5 px-1.5 xl:px-3">Banca ou fonte</th>
-                  <th className="py-2.5 px-1.5 xl:px-3 text-center">Total</th>
-                  <th className="py-2.5 px-1.5 xl:px-3 text-center">Acertos</th>
-                  <th className="py-2.5 px-1.5 xl:px-3 text-center">Erros</th>
-                  <th className="hidden xl:table-cell py-2.5 px-3 text-center">Branco</th>
-                  <th className="py-2.5 px-1.5 xl:px-3 text-center whitespace-nowrap">% Acerto</th>
-                  <th className="py-2.5 px-1.5 xl:px-3 text-right">Ações</th>
+                  <th className="py-2 px-1 xl:px-3">Data</th>
+                  <th className="py-2 px-1 xl:px-3">Disciplina e conteúdo</th>
+                  <th className="py-2 px-1 xl:px-3">Banca ou fonte</th>
+                  <th className="py-2 px-1 xl:px-3 text-center">Total</th>
+                  <th className="py-2 px-1 xl:px-3 text-center">Acertos</th>
+                  <th className="py-2 px-1 xl:px-3 text-center">Erros</th>
+                  <th className="hidden xl:table-cell py-2 px-3 text-center">Branco</th>
+                  <th className="py-2 px-1 xl:px-3 text-center whitespace-nowrap">% Acerto</th>
+                  <th className="py-2 px-1 xl:px-3 text-right">Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -510,26 +510,26 @@ export function QuestionsScreen() {
 
                   return (
                     <tr key={log.id} className="even:bg-surface-muted/60 hover:bg-surface-muted transition-colors">
-                      <td className="py-2.5 px-2 xl:px-3 whitespace-nowrap font-medium text-xs tabular-nums">
+                      <td className="py-2 px-2 xl:px-3 whitespace-nowrap font-medium text-xs tabular-nums">
                         {formatDate(log.date)}
                       </td>
-                      <td className="py-2.5 px-2 xl:px-3 max-w-[165px] xl:max-w-[280px]">
-                        <div className="flex items-center gap-1.5 font-medium text-fg">
+                      <td className="py-2 px-2 xl:px-3 max-w-[165px] xl:max-w-[280px]">
+                        <div className="flex items-center gap-1 font-medium text-fg">
                           {d && <DisciplineDot color={d.color} />}
                           <span className="wrap-anywhere">{d?.name ?? '—'}</span>
                         </div>
                         {t && <div className="text-xs text-fg-subtle wrap-anywhere">{t.title}</div>}
                       </td>
-                      <td className="py-2.5 px-2 xl:px-3 text-xs text-fg-muted max-w-[105px] xl:max-w-[220px]">
+                      <td className="py-2 px-2 xl:px-3 text-xs text-fg-muted max-w-[105px] xl:max-w-[220px]">
                         <div className="wrap-anywhere">{log.source || '—'}</div>
                       </td>
-                      <td className="py-2.5 px-1.5 xl:px-3 text-center font-semibold tabular-nums">
+                      <td className="py-2 px-1 xl:px-3 text-center font-semibold tabular-nums">
                         {log.total}
                       </td>
-                      <td className="py-2.5 px-1.5 xl:px-3 text-center text-success font-semibold tabular-nums">
+                      <td className="py-2 px-1 xl:px-3 text-center text-success font-semibold tabular-nums">
                         {log.correct}
                       </td>
-                      <td className="py-2.5 px-1.5 xl:px-3 text-center text-danger font-semibold tabular-nums">
+                      <td className="py-2 px-1 xl:px-3 text-center text-danger font-semibold tabular-nums">
                         <div className="inline-flex items-center justify-center gap-1">
                           <span>{log.incorrect}</span>
                           {notesByLogId.has(log.id) && (
@@ -542,10 +542,10 @@ export function QuestionsScreen() {
                           )}
                         </div>
                       </td>
-                      <td className="hidden xl:table-cell py-2.5 px-3 text-center text-fg-subtle tabular-nums">
+                      <td className="hidden xl:table-cell py-2 px-3 text-center text-fg-subtle tabular-nums">
                         {log.blank || '0'}
                       </td>
-                      <td className="py-2.5 px-1.5 xl:px-3 text-center font-bold tabular-nums whitespace-nowrap">
+                      <td className="py-2 px-1 xl:px-3 text-center font-bold tabular-nums whitespace-nowrap">
                         {acc !== null ? (
                           <span
                             className={
@@ -562,8 +562,8 @@ export function QuestionsScreen() {
                           '—'
                         )}
                       </td>
-                      <td className="py-2.5 px-2 xl:px-3 text-right whitespace-nowrap">
-                        <div className="inline-flex shrink-0 items-center justify-end gap-0.5 xl:gap-1">
+                      <td className="py-2 px-2 xl:px-3 text-right whitespace-nowrap">
+                        <div className="inline-flex shrink-0 items-center justify-end gap-1 xl:gap-1">
                           {log.incorrect > 0 && (
                             <IconButton
                               label={

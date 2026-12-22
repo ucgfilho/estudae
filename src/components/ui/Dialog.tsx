@@ -88,7 +88,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
           </div>
           <div className={cn('panel-padding min-h-0 overflow-y-auto overscroll-contain', !footer && 'max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]')}>{children}</div>
           {footer && (
-            <div className="flex shrink-0 flex-wrap justify-end gap-2 rounded-b-xl border-t border-border in-data-[theme=dark]:border-t-0 bg-surface-header px-(--panel-padding) py-3.5 max-sm:rounded-b-none max-sm:pb-[calc(0.875rem+env(safe-area-inset-bottom))] [@media(max-height:480px)]:py-2 max-sm:[&>*]:flex-auto">
+            <div className="flex shrink-0 flex-wrap justify-end gap-2 rounded-b-xl border-t border-border in-data-[theme=dark]:border-t-0 bg-surface-header px-(--panel-padding) py-3 max-sm:rounded-b-none max-sm:pb-[calc(0.875rem+env(safe-area-inset-bottom))] [@media(max-height:480px)]:py-2 max-sm:[&>*]:flex-auto">
               {footer}
             </div>
           )}

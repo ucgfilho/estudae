@@ -21,7 +21,7 @@ function renderInline(text: string): ReactNode[] {
     if (part.length > 3 && part.startsWith('~~') && part.endsWith('~~')) return <s key={i}>{renderInline(part.slice(2, -2))}</s>;
     if (part.length > 2 && part.startsWith('`') && part.endsWith('`'))
       return (
-        <code key={i} className="rounded bg-surface-muted px-1 py-0.5 text-[0.9em]">
+        <code key={i} className="rounded bg-surface-muted px-1 py-1 text-[0.9em]">
           {part.slice(1, -1)}
         </code>
       );
@@ -65,12 +65,12 @@ function parseBlocks(text: string): Block[] {
 /** Exibe o texto formatado, preservando a organização escrita pelo usuário. */
 export function FormattedText({ text, className }: { text: string; className?: string }) {
   return (
-    <div className={cn('space-y-1.5 leading-relaxed break-words', className)}>
+    <div className={cn('space-y-1 leading-relaxed break-words', className)}>
       {parseBlocks(text).map((b, i) => {
         if (b.type === 'ul' || b.type === 'ol') {
           const Tag = b.type;
           return (
-            <Tag key={i} className={cn('space-y-0.5 pl-5', b.type === 'ul' ? 'list-disc' : 'list-decimal')}>
+            <Tag key={i} className={cn('space-y-1 pl-4', b.type === 'ul' ? 'list-disc' : 'list-decimal')}>
               {b.items.map((it, j) => (
                 <li key={j}>{renderInline(it)}</li>
               ))}
@@ -79,7 +79,7 @@ export function FormattedText({ text, className }: { text: string; className?: s
         }
         if (b.type === 'quote') {
           return (
-            <blockquote key={i} className="rounded-md bg-surface-muted px-3 py-1.5 text-fg-muted italic">
+            <blockquote key={i} className="rounded-md bg-surface-muted px-3 py-1 text-fg-muted italic">
               {b.lines.map((l, j) => (
                 <div key={j}>{renderInline(l)}</div>
               ))}
@@ -196,7 +196,7 @@ export function RichTextEditor({ value, onChange, className, rows = 6, ...rest }
 
   return (
     <div className="field-feedback min-w-0 rounded-lg" aria-invalid={rest['aria-invalid']}>
-      <div role="toolbar" aria-label="Formatação de texto" className="flex flex-wrap items-center gap-0.5 rounded-t-lg bg-surface-muted p-1">
+      <div role="toolbar" aria-label="Formatação de texto" className="flex flex-wrap items-center gap-1 rounded-t-lg bg-surface-muted p-1">
         {TOOLS.map((t) => (
           <IconButton
             key={t.key}

@@ -81,7 +81,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             role={activeToast.tone === 'danger' ? 'alert' : 'status'}
             className={cn(
               activeToast.closing ? 'animate-toast-out' : 'animate-toast-in',
-              'pointer-events-auto flex items-center gap-3 rounded-lg border border-border bg-surface px-3.5 py-3 text-sm font-medium text-fg shadow-sm',
+              'pointer-events-auto flex items-center gap-3 rounded-lg border border-border bg-surface px-3 py-3 text-sm font-medium text-fg shadow-sm',
             )}
           >
             {activeToast.tone === 'success' ? (
@@ -94,7 +94,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => dismiss(activeToast.id)}
               aria-label="Fechar notificação"
-              className="inline-flex size-7 max-lg:size-11 max-lg:-my-1.5 max-lg:-mr-2 shrink-0 items-center justify-center rounded-lg text-fg-subtle hover:bg-black/5 hover:text-fg"
+              className="inline-flex size-7 max-lg:size-11 max-lg:-my-1 max-lg:-mr-2 shrink-0 items-center justify-center rounded-lg text-fg-subtle hover:bg-black/5 hover:text-fg"
             >
               <X className="size-4" />
             </button>

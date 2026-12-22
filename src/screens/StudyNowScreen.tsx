@@ -300,7 +300,7 @@ export function StudyNowScreen() {
               </Button>
             </div>
 
-            <div className="mx-auto flex max-w-2xl flex-col items-center gap-5 px-1 py-6 text-center sm:gap-7 sm:py-12 [@media(max-height:500px)]:gap-4 [@media(max-height:500px)]:py-4">
+            <div className="mx-auto flex max-w-2xl flex-col items-center gap-4 px-1 py-6 text-center sm:gap-6 sm:py-12 [@media(max-height:500px)]:gap-4 [@media(max-height:500px)]:py-4">
               <div className="max-w-md space-y-1">
                 <h2 className="inline-grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 text-left text-base font-semibold text-fg">
                   <span className="grid h-[1lh] shrink-0 place-items-center"><DisciplineDot color={timerDisciplineColor} /></span>
@@ -361,12 +361,12 @@ export function StudyNowScreen() {
               </div>
 
               <div className="hidden lg:block text-[11px] text-fg-subtle">
-                Atalho: pressione <kbd className="rounded bg-surface-muted px-1.5 py-0.5 text-[10px]">Espaço</kbd> para pausar ou retomar
+                Atalho: pressione <kbd className="rounded bg-surface-muted px-1 py-1 text-[10px]">Espaço</kbd> para pausar ou retomar
               </div>
             </div>
 
             {/* Quick study notes during session */}
-            <div className="mx-auto w-full max-w-2xl pt-5">
+            <div className="mx-auto w-full max-w-2xl pt-4">
               <Field label="Notas rápidas durante o estudo" hint="Suas anotações serão salvas junto com o registro da sessão.">
                 <Textarea
                   rows={3}
@@ -425,7 +425,7 @@ export function StudyNowScreen() {
                   </div>
                   <div className="rounded-lg bg-surface-muted/50 p-3">
                     <p className="text-xs font-medium text-fg-muted">Sequência</p>
-                    <p className="mt-1 flex items-center gap-1.5 text-lg font-semibold tabular-nums text-fg">
+                    <p className="mt-1 flex items-center gap-1 text-lg font-semibold tabular-nums text-fg">
                       <Flame className="size-4 text-accent" aria-hidden />
                       {streak} {streak === 1 ? 'dia' : 'dias'}
                     </p>
@@ -502,7 +502,7 @@ export function StudyNowScreen() {
                   </Field>
 
                   {selectedPlannedSessionId && (
-                    <div className="rounded-lg bg-surface-muted/30 p-3.5 text-xs space-y-1.5">
+                    <div className="rounded-lg bg-surface-muted/30 p-3 text-xs space-y-1">
                       {(() => {
                         const s = sessions.find((x) => x.id === selectedPlannedSessionId);
                         if (!s) return null;
@@ -564,7 +564,7 @@ export function StudyNowScreen() {
                   </Select>
                 </Field>
 
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   <div className="flex flex-wrap items-center justify-between gap-1">
                     <label htmlFor="study-topic" className="text-sm font-medium text-fg">Tópico ou conteúdo</label>
                     <button
@@ -615,7 +615,7 @@ export function StudyNowScreen() {
                         required
                       />
                     </Field>
-                    <div className="flex flex-wrap gap-1.5 mt-2">
+                    <div className="flex flex-wrap gap-1 mt-2">
                       {[25, 45, 60, 90, 120].map((mins) => (
                         <button
                           key={mins}
@@ -623,7 +623,7 @@ export function StudyNowScreen() {
                           aria-pressed={adHocPlannedMinutes === String(mins)}
                           onClick={() => setAdHocPlannedMinutes(String(mins))}
                           className={cn(
-                            'rounded-lg px-2.5 min-h-9 max-lg:px-3.5 max-lg:min-h-11 text-xs font-medium transition-colors',
+                            'rounded-lg px-2 min-h-9 max-lg:px-3 max-lg:min-h-11 text-xs font-medium transition-colors',
                             adHocPlannedMinutes === String(mins)
                               ? 'bg-brand text-primary-fg font-semibold'
                               : 'bg-surface-muted text-fg-muted hover:bg-surface-muted/80 hover:text-fg'

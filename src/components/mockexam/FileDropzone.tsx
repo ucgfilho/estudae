@@ -29,7 +29,7 @@ export function FileDropzone({ label, hint, accept, file, required, onFile }: Fi
   };
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1">
       <span className="text-sm font-medium text-fg">
         {label}
         {required && (
@@ -58,7 +58,7 @@ export function FileDropzone({ label, hint, accept, file, required, onFile }: Fi
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
           className={cn(
-            'flex min-h-32 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl px-4 py-5 text-center transition-colors',
+            'flex min-h-32 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-4 py-4 text-center transition-colors',
 
             file ? 'bg-success-soft' : dragging ? 'bg-primary-soft' : 'bg-surface-muted hover:bg-surface-elevated',
           )}

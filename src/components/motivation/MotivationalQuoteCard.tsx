@@ -35,7 +35,7 @@ export function MotivationalQuoteCard() {
             “{quote.text}”
           </blockquote>
         </div>
-        <figcaption className="pl-7 text-xs font-medium text-fg-muted">
+        <figcaption className="pl-6 text-xs font-medium text-fg-muted">
           {quote.source}
         </figcaption>
       </figure>
@@ -43,7 +43,7 @@ export function MotivationalQuoteCard() {
         <button
           type="button"
           onClick={handleNext}
-          className="inline-flex min-h-9 max-lg:min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-primary hover:underline"
+          className="inline-flex min-h-9 max-lg:min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-medium text-primary hover:underline"
         >
           <RefreshCw className="size-3.5" aria-hidden="true" />
           Nova frase

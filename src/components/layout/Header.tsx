@@ -42,7 +42,7 @@ function HeaderTimerChip({
     <button
       type="button"
       onClick={onOpen}
-      className="inline-flex control-height items-center gap-1.5 sm:gap-2 rounded-lg bg-primary-soft px-2.5 text-xs font-semibold text-primary transition-colors hover:brightness-95"
+      className="inline-flex control-height items-center gap-1 sm:gap-2 rounded-lg bg-primary-soft px-2 text-xs font-semibold text-primary transition-colors hover:brightness-95"
       title="Sessão de estudo em andamento: abrir o cronômetro"
     >
       <TimerIcon className="size-3.5" aria-hidden="true" />
@@ -136,7 +136,7 @@ export function Header({
               data-testid="header-profile-button"
               onClick={() => setProfileOpen(true)}
               title={`Editar perfil (${authUser.name} · Patente: ${rankState.rank.name} · ${rankState.xp} XP)`}
-              className="inline-flex control-height min-w-11 items-center justify-center gap-2 rounded-lg bg-surface hover:bg-surface-muted px-2.5 max-sm:px-2 py-1.5 text-xs font-medium text-fg transition-colors cursor-pointer"
+              className="inline-flex control-height min-w-11 items-center justify-center gap-2 rounded-lg bg-surface hover:bg-surface-muted px-2 max-sm:px-2 py-1 text-xs font-medium text-fg transition-colors cursor-pointer"
               aria-label="Editar perfil"
             >
               <span

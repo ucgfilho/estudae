@@ -14,9 +14,9 @@ const variants: Record<Variant, string> = {
 
 // A mesma escala de altura é usada por campos, selects e botões.
 const sizes: Record<Size, string> = {
-  sm: 'control-height-sm px-3 text-sm gap-1.5',
+  sm: 'control-height-sm px-3 text-sm gap-1',
   md: 'control-height px-4 text-sm gap-2',
-  lg: 'control-height-lg px-5 text-sm gap-2',
+  lg: 'control-height-lg px-4 text-sm gap-2',
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -37,7 +37,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        'action-button inline-flex min-w-0 max-w-full shrink-0 items-center justify-center rounded-lg py-1.5 text-center leading-5 font-medium wrap-anywhere transition-colors',
+        'action-button inline-flex min-w-0 max-w-full shrink-0 items-center justify-center rounded-lg py-1 text-center leading-5 font-medium wrap-anywhere transition-colors',
         'disabled:cursor-not-allowed disabled:opacity-55',
         variants[variant],
         sizes[size],

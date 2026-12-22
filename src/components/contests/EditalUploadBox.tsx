@@ -121,7 +121,7 @@ export function EditalUploadBox({
   return (
     <div
       data-testid="edital-upload-unlocked"
-      className="rounded-xl bg-primary-soft/20 p-3.5 space-y-3 animate-fade-in"
+      className="rounded-xl bg-primary-soft/20 p-3 space-y-3 animate-fade-in"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -144,7 +144,7 @@ export function EditalUploadBox({
             disabled={disabled || readingFile}
             aria-expanded={showTextEditor}
             onClick={() => setShowTextEditor((prev) => !prev)}
-            className="inline-flex min-h-9 flex-1 sm:flex-initial items-center justify-center rounded-lg bg-field px-3 py-1.5 max-lg:min-h-11 text-xs font-medium text-fg hover:bg-surface-muted transition-colors"
+            className="inline-flex min-h-9 flex-1 sm:flex-initial items-center justify-center rounded-lg bg-field px-3 py-1 max-lg:min-h-11 text-xs font-medium text-fg hover:bg-surface-muted transition-colors"
           >
             {showTextEditor ? 'Ocultar editor' : 'Colar texto do edital'}
           </button>
@@ -153,7 +153,7 @@ export function EditalUploadBox({
               type="button"
               disabled={disabled || readingFile}
               onClick={handleLoadTemplateText}
-              className="inline-flex min-h-9 flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-lg bg-primary-soft px-3 py-1.5 max-lg:min-h-11 text-xs font-semibold text-primary hover:brightness-95 transition-colors"
+              className="inline-flex min-h-9 flex-1 sm:flex-initial items-center justify-center gap-1 rounded-lg bg-primary-soft px-3 py-1 max-lg:min-h-11 text-xs font-semibold text-primary hover:brightness-95 transition-colors"
             >
               <FileText className="size-3.5" aria-hidden="true" />
               Usar edital base
@@ -202,7 +202,7 @@ export function EditalUploadBox({
           disabled={disabled || readingFile}
           onClick={() => fileInputRef.current?.click()}
           className={cn(
-            'w-full flex flex-col items-center justify-center gap-1.5 rounded-lg bg-surface/85 hover:bg-surface px-4 py-3.5 text-center transition-colors cursor-pointer',
+            'w-full flex flex-col items-center justify-center gap-1 rounded-lg bg-surface/85 hover:bg-surface px-4 py-3 text-center transition-colors cursor-pointer',
             (disabled || readingFile) && 'opacity-60 cursor-not-allowed',
           )}
         >
@@ -227,7 +227,7 @@ export function EditalUploadBox({
       )}
 
       <Collapsible open={showTextEditor}>
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           <label htmlFor={textareaId} className="block text-xs font-medium text-fg">
             Conteúdo do Edital Verticalizado (Disciplinas e Tópicos)
           </label>
@@ -244,14 +244,14 @@ export function EditalUploadBox({
               }
             }}
             placeholder={`Exemplo:\nLíngua Portuguesa:\n1. Compreensão e interpretação de textos\n2. Ortografia oficial\n\nConhecimentos Específicos:\n1. Arquitetura de Software\n2. Banco de Dados`}
-            className="field-feedback w-full rounded-lg p-2.5 text-xs text-fg"
+            className="field-feedback w-full rounded-lg p-2 text-xs text-fg"
           />
         </div>
       </Collapsible>
 
       {parsedPreview && (
         <div className="flex items-start gap-2 bg-surface/90 rounded-lg px-3 py-2 text-xs text-fg-muted">
-          <BookOpen className="size-3.5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+          <BookOpen className="size-3.5 text-primary shrink-0 mt-1" aria-hidden="true" />
           <div>
             <span className="font-semibold text-fg">Resumo do edital:</span> As{' '}
             <strong className="text-fg">{parsedPreview.disciplineCount} disciplinas</strong> e{' '}

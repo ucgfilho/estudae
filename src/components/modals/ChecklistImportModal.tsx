@@ -94,7 +94,7 @@ export function ChecklistImportModal({
 
         <div>
           <div className="flex items-center justify-between pb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-fg-subtle flex items-center gap-1.5">
+            <span className="text-xs font-semibold uppercase tracking-wider text-fg-subtle flex items-center gap-1">
               <ListChecks className="size-4" /> Prévia da importação
             </span>
             <span className="text-xs font-medium text-fg-muted">
@@ -116,7 +116,7 @@ export function ChecklistImportModal({
                     {item.title}
                   </div>
                   {item.subtopics.length > 0 && (
-                    <div className="pl-5 space-y-0.5 text-xs text-fg-muted">
+                    <div className="pl-4 space-y-1 text-xs text-fg-muted">
                       {item.subtopics.map((sub, sIdx) => (
                         <div key={sIdx} className="flex items-center gap-2">
                           <span className="size-1 rounded-full bg-fg-subtle shrink-0" aria-hidden />

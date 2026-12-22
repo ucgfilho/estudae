@@ -72,7 +72,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
         <div className="space-y-4 max-h-[60vh] overflow-y-auto overscroll-contain pr-1">
           {results.topics.length > 0 && (
             <div>
-              <div className="text-xs font-semibold uppercase tracking-wider text-fg-subtle flex items-center gap-1.5 mb-2">
+              <div className="text-xs font-semibold uppercase tracking-wider text-fg-subtle flex items-center gap-1 mb-2">
                 <BookOpen className="size-3.5" /> Tópicos
               </div>
               <div className="space-y-1">
@@ -102,7 +102,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
 
           {results.sessions.length > 0 && (
             <div>
-              <div className="text-xs font-semibold uppercase tracking-wider text-fg-subtle flex items-center gap-1.5 mb-2">
+              <div className="text-xs font-semibold uppercase tracking-wider text-fg-subtle flex items-center gap-1 mb-2">
                 <Calendar className="size-3.5" /> Sessões de Estudo
               </div>
               <div className="space-y-1">
@@ -118,9 +118,9 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
                       }}
                       className="w-full text-left p-2 max-lg:p-3 max-lg:min-h-11 rounded-lg hover:bg-surface-muted flex items-center justify-between gap-2 text-sm group"
                     >
-                      <div className="min-w-0 space-y-0.5">
+                      <div className="min-w-0 space-y-1">
                         <div className="font-medium text-fg wrap-anywhere">{s.objective || 'Sessão de estudo'}</div>
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-fg-muted wrap-anywhere">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted wrap-anywhere">
                           <span>{formatDate(s.date)}</span>
                           {d?.name && <span>{d.name}</span>}
                           <span className="tabular-nums">{s.plannedMinutes} min</span>
@@ -136,7 +136,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
 
           {results.errorNotes.length > 0 && (
             <div>
-              <div className="text-xs font-semibold uppercase tracking-wider text-fg-subtle flex items-center gap-1.5 mb-2">
+              <div className="text-xs font-semibold uppercase tracking-wider text-fg-subtle flex items-center gap-1 mb-2">
                 <AlertOctagon className="size-3.5" /> Caderno de Erros
               </div>
               <div className="space-y-1">

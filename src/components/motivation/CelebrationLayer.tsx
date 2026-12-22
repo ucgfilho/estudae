@@ -189,9 +189,9 @@ export function CelebrationLayer() {
         </div>
 
         {chips.length > 0 && (
-          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Detalhes da conquista">
+          <ul className="mt-3 flex flex-wrap gap-1" aria-label="Detalhes da conquista">
             {chips.map((c) => (
-              <li key={c} className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium text-fg-muted tabular-nums">
+              <li key={c} className="rounded-full bg-surface-muted px-2 py-1 text-xs font-medium text-fg-muted tabular-nums">
                 {c}
               </li>
             ))}

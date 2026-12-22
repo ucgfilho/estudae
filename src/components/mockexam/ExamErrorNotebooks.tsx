@@ -141,7 +141,7 @@ export function ExamErrorNotebooks({ exam, disciplines }: { exam: MockExam; disc
       title="Cadernos de erros desta prova"
       description="Cadernos de erros associados a este simulado com revisões espaçadas independentes."
     >
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4">
         {error && (
           <Alert tone="danger" onClose={() => setError(null)}>
             {error}
@@ -160,7 +160,7 @@ export function ExamErrorNotebooks({ exam, disciplines }: { exam: MockExam; disc
         {associatedNotes.length > 0 ? (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-fg-subtle flex items-center gap-1.5">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-fg-subtle flex items-center gap-1">
                 <BookOpen className="size-3.5" />
                 <span>Cadernos vinculados a esta prova ({associatedNotes.length})</span>
               </h4>
@@ -223,7 +223,7 @@ export function ExamErrorNotebooks({ exam, disciplines }: { exam: MockExam; disc
                         </Badge>
                       </div>
 
-                      <div className="flex flex-wrap shrink-0 items-center gap-1.5">
+                      <div className="flex flex-wrap shrink-0 items-center gap-1">
                         <Button
                           variant="secondary"
                           size="sm"
@@ -271,7 +271,7 @@ export function ExamErrorNotebooks({ exam, disciplines }: { exam: MockExam; disc
                     </div>
 
                     {note.sourceReference && (
-                      <div className="text-xs text-fg-subtle flex items-center gap-1.5 font-medium">
+                      <div className="text-xs text-fg-subtle flex items-center gap-1 font-medium">
                         <BookOpen className="size-3.5 shrink-0" />
                         <span>{note.sourceReference}</span>
                       </div>
@@ -339,7 +339,7 @@ export function ExamErrorNotebooks({ exam, disciplines }: { exam: MockExam; disc
               <h4 className="text-xs font-semibold uppercase tracking-wider text-fg-subtle">
                 Gerar cadernos em lote pelas matérias com erros
               </h4>
-              <p className="text-xs text-fg-muted mt-0.5">
+              <p className="text-xs text-fg-muted mt-1">
                 Selecione as disciplinas para criar cadernos agrupando todas as questões erradas detectadas no gabarito.
               </p>
             </div>

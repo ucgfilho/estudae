@@ -98,7 +98,7 @@ export function ExamSetup({ disciplines, onCreated }: ExamSetupProps) {
 
   return (
     <Card title="Enviar gabarito" description="Seus arquivos são lidos no próprio navegador e não são enviados a nenhum servidor.">
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4">
         <FileDropzone
           label="Gabarito"
           hint="PDF, TXT ou CSV com as respostas certas"
@@ -112,7 +112,7 @@ export function ExamSetup({ disciplines, onCreated }: ExamSetupProps) {
 
         <Disclosure
           className="rounded-lg bg-surface-muted px-3 py-2"
-          summaryClassName="flex max-lg:min-h-11 items-center justify-between gap-2 text-sm font-medium text-fg-muted max-lg:py-1.5"
+          summaryClassName="flex max-lg:min-h-11 items-center justify-between gap-2 text-sm font-medium text-fg-muted max-lg:py-1"
           summary={
             <>
               <span>Prefere colar ou corrigir o gabarito em texto?</span>
@@ -175,7 +175,7 @@ export function ExamSetup({ disciplines, onCreated }: ExamSetupProps) {
         {keyOk && parsed && (
           <Disclosure
             className="rounded-lg bg-surface-muted px-3 py-2"
-            summaryClassName="flex max-lg:min-h-11 items-center justify-between gap-2 text-sm font-medium text-fg-muted max-lg:py-1.5"
+            summaryClassName="flex max-lg:min-h-11 items-center justify-between gap-2 text-sm font-medium text-fg-muted max-lg:py-1"
             summary={
               <>
                 <span>Opcional: informar as disciplinas por faixa de questões</span>
@@ -230,7 +230,7 @@ export function ExamSetup({ disciplines, onCreated }: ExamSetupProps) {
         <div className="flex flex-col gap-3 pt-4 sm:flex-row sm:items-center sm:justify-between">
           <ul className="flex flex-col gap-1 text-xs" aria-label="O que falta para continuar">
             {checklist.map((item) => (
-              <li key={item.text} className={item.done ? 'flex items-center gap-1.5 text-success' : 'flex items-center gap-1.5 text-fg-muted'}>
+              <li key={item.text} className={item.done ? 'flex items-center gap-1 text-success' : 'flex items-center gap-1 text-fg-muted'}>
                 {item.done ? <CheckCircle2 className="size-4" aria-hidden /> : <Circle className="size-4" aria-hidden />}
                 <span>{item.text}</span>
                 {item.done && <span className="sr-only"> (concluído)</span>}

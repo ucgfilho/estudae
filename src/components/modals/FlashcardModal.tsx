@@ -211,7 +211,7 @@ export function FlashcardModal({
 
           <fieldset className="min-w-0">
             <legend className="text-sm font-medium text-fg">Gabarito <span className="text-danger" aria-hidden="true">*</span></legend>
-            <div className="mt-1.5 grid grid-cols-2 gap-3">
+            <div className="mt-1 grid grid-cols-2 gap-3">
               <div className="rounded-lg bg-surface-muted/30 p-3">
                 <Radio
                   name="flashcard-answer"
@@ -219,7 +219,7 @@ export function FlashcardModal({
                   checked={answer === 'certo'}
                   onChange={() => setAnswer('certo')}
                   label={
-                    <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1">
                       <CheckCircle2 className="size-4 text-success" />
                       Certo
                     </span>
@@ -233,7 +233,7 @@ export function FlashcardModal({
                   checked={answer === 'errado'}
                   onChange={() => setAnswer('errado')}
                   label={
-                    <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1">
                       <XCircle className="size-4 text-danger" />
                       Errado
                     </span>

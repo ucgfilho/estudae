@@ -77,7 +77,7 @@ export function FocusMode({ timer, elapsed, disciplineName, disciplineColor, top
         </Button>
       </header>
 
-      <div className="mx-auto my-auto flex w-full max-w-2xl flex-col items-center gap-6 py-6 text-center sm:gap-9 sm:py-8 [@media(max-height:480px)]:gap-3 [@media(max-height:480px)]:py-2">
+      <div className="mx-auto my-auto flex w-full max-w-2xl flex-col items-center gap-6 py-6 text-center sm:gap-8 sm:py-8 [@media(max-height:480px)]:gap-3 [@media(max-height:480px)]:py-2">
         <div className="max-w-md space-y-1">
           <p className="mb-2 text-xs font-medium text-fg-muted [@media(max-height:480px)]:mb-1">{running ? 'Em foco' : 'Sessão pausada'}</p>
           <h2 className="flex items-center justify-center gap-2 text-base font-semibold text-fg sm:text-lg">
@@ -92,7 +92,7 @@ export function FocusMode({ timer, elapsed, disciplineName, disciplineColor, top
 
         <StudyTimerDisplay elapsed={elapsed} planned={planned} showGoal={showTimeGoal} />
 
-        <div className="flex w-full max-w-sm flex-wrap items-center justify-center gap-2.5 sm:w-auto sm:max-w-none">
+        <div className="flex w-full max-w-sm flex-wrap items-center justify-center gap-2 sm:w-auto sm:max-w-none">
           <Button
             data-autofocus
             variant="primary"
@@ -115,7 +115,7 @@ export function FocusMode({ timer, elapsed, disciplineName, disciplineColor, top
 
         <p className="min-h-5 text-sm font-medium text-fg-muted [@media(max-height:480px)]:min-h-0" aria-live="polite">
           {reached ? (
-            <span className="inline-flex items-center gap-1.5 text-success">
+            <span className="inline-flex items-center gap-1 text-success">
               <Coffee className="size-4" aria-hidden /> Meta atingida. Faça uma pausa de 5 min antes do próximo bloco.
             </span>
           ) : showTimeGoal && remainingMin <= 5 && planned > 0 ? (
@@ -125,8 +125,8 @@ export function FocusMode({ timer, elapsed, disciplineName, disciplineColor, top
       </div>
 
       <p className="hidden shrink-0 text-center text-xs text-fg-subtle lg:block">
-        <kbd className="rounded bg-surface-muted px-1.5 py-0.5 text-[10px]">Espaço</kbd> pausa ou retoma ·{' '}
-        <kbd className="rounded bg-surface-muted px-1.5 py-0.5 text-[10px]">Esc</kbd> sai do modo foco
+        <kbd className="rounded bg-surface-muted px-1 py-1 text-[10px]">Espaço</kbd> pausa ou retoma ·{' '}
+        <kbd className="rounded bg-surface-muted px-1 py-1 text-[10px]">Esc</kbd> sai do modo foco
       </p>
     </div>,
     document.body,

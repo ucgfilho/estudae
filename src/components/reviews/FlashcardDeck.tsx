@@ -278,7 +278,7 @@ export function FlashcardDeck({ reviews, notes, disciplines, onComplete }: Props
               <Badge tone="neutral">Ciclo de {current.intervalDays}d</Badge>
               <span className="text-xs text-fg-muted wrap-anywhere">{displayTitle}</span>
             </div>
-            <div className="my-4 sm:my-5 flex-1">
+            <div className="my-4 sm:my-4 flex-1">
               {card ? (
                 <FormattedText text={card.statement} className="text-base sm:text-lg leading-relaxed" />
               ) : (
@@ -297,7 +297,7 @@ export function FlashcardDeck({ reviews, notes, disciplines, onComplete }: Props
                 </div>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
               <Button
                 variant="secondary"
                 className="min-h-12"
@@ -332,7 +332,7 @@ export function FlashcardDeck({ reviews, notes, disciplines, onComplete }: Props
               {correct ? <CheckCircle2 className="size-6 shrink-0" /> : <XCircle className="size-6 shrink-0" />}
               {correct ? 'Você acertou!' : 'Você errou'}
             </div>
-            <div className="my-4 sm:my-5 flex-1 space-y-3">
+            <div className="my-4 sm:my-4 flex-1 space-y-3">
               <p className="text-sm sm:text-base">
                 <strong>Gabarito:</strong> {card?.answer === 'certo' ? 'Certo' : 'Errado'}
               </p>

@@ -34,7 +34,7 @@ export function Field({ label, hint, error, required, className, children }: Fie
     ? cloneElement(children, { id, 'aria-invalid': error ? true : undefined, 'aria-describedby': describedBy, required })
     : children;
   return (
-    <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
+    <div className={cn('flex min-w-0 flex-col gap-1', className)}>
       <label htmlFor={id} className="text-sm font-medium wrap-anywhere text-fg">
         {label}
         {required && (
@@ -114,7 +114,7 @@ export function Checkbox({ label, description, className, id: customId, ...rest 
       />
       <div
         className={cn(
-          'mt-0.5 size-4 max-lg:size-5 shrink-0 rounded bg-field transition-[background-color,opacity] flex items-center justify-center',
+          'mt-1 size-4 max-lg:size-5 shrink-0 rounded bg-field transition-[background-color,opacity] flex items-center justify-center',
           'group-hover:bg-primary-soft',
           'peer-checked:bg-brand peer-checked:text-primary-fg peer-checked:[&_svg]:opacity-100',
           'peer-disabled:opacity-50 peer-disabled:cursor-not-allowed'
@@ -150,7 +150,7 @@ export function Radio({ label, description, className, id: customId, ...rest }: 
       />
       <div
         className={cn(
-          'mt-0.5 size-4 max-lg:size-5 shrink-0 rounded-full bg-field transition-[background-color,opacity] flex items-center justify-center',
+          'mt-1 size-4 max-lg:size-5 shrink-0 rounded-full bg-field transition-[background-color,opacity] flex items-center justify-center',
           'group-hover:bg-primary-soft',
           'peer-checked:bg-primary/10 peer-checked:[&_span]:opacity-100 peer-checked:[&_span]:scale-100',
           'peer-disabled:opacity-50 peer-disabled:cursor-not-allowed'

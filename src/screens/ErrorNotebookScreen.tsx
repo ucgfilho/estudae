@@ -175,7 +175,7 @@ export function ErrorNotebookScreen() {
       />
 
       {actionError && (
-        <Alert tone="danger" title="Não foi possível concluir a ação" onClose={() => setActionError(null)}>
+        <Alert tone="danger" title="A ação não foi concluída" onClose={() => setActionError(null)}>
           {actionError}
         </Alert>
       )}
@@ -190,10 +190,10 @@ export function ErrorNotebookScreen() {
         ] as const).map(([status, label, count]) => (
           <button key={status} type="button" aria-pressed={filterStatus === status && !focusedNoteId}
             onClick={() => { if (focusedNoteId) setSearchParams({}); setFilterStatus(status); }}
-            className={cn('inline-flex min-h-11 items-center justify-between sm:justify-start gap-2 rounded-xl px-3.5 text-sm transition-colors',
+            className={cn('inline-flex min-h-11 items-center justify-between sm:justify-start gap-2 rounded-xl px-3 text-sm transition-colors',
               filterStatus === status && !focusedNoteId ? 'bg-primary-soft font-semibold text-primary' : 'bg-surface text-fg-muted hover:bg-surface-muted')}>
             <span>{label}</span>
-            <span className="rounded-full bg-surface-muted/80 px-2 py-0.5 text-xs font-medium tabular-nums">{count}</span>
+            <span className="rounded-full bg-surface-muted/80 px-2 py-1 text-xs font-medium tabular-nums">{count}</span>
           </button>
         ))}
       </div>
@@ -336,26 +336,26 @@ export function ErrorNotebookScreen() {
               >
                 <div className="space-y-4 panel-padding">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="rounded-md bg-surface-muted px-2.5 py-1 font-medium text-fg-muted">
+                    <span className="rounded-md bg-surface-muted px-2 py-1 font-medium text-fg-muted">
                       {ERROR_TYPE_LABELS[note.errorType]}
                     </span>
                     {note.mockExamTitle && (
-                      <span className="rounded-md bg-surface-muted px-2.5 py-1 text-fg-muted">
+                      <span className="rounded-md bg-surface-muted px-2 py-1 text-fg-muted">
                         Prova: {note.mockExamTitle}
                       </span>
                     )}
                     {note.sourceReference && (
-                      <span className="rounded-md bg-surface-muted px-2.5 py-1 text-fg-muted">
+                      <span className="rounded-md bg-surface-muted px-2 py-1 text-fg-muted">
                         Referência: {note.sourceReference}
                       </span>
                     )}
                     {(note.flashcards?.length ?? 0) > 0 && (
-                      <span className="rounded-md bg-surface-muted px-2.5 py-1 text-fg-muted tabular-nums">
+                      <span className="rounded-md bg-surface-muted px-2 py-1 text-fg-muted tabular-nums">
                         {note.flashcards?.length} {note.flashcards?.length === 1 ? 'flashcard' : 'flashcards'}
                       </span>
                     )}
                     {note.nextReviewDate && (
-                      <span className="rounded-md bg-surface-muted px-2.5 py-1 text-fg-muted tabular-nums">
+                      <span className="rounded-md bg-surface-muted px-2 py-1 text-fg-muted tabular-nums">
                         Próxima revisão: {formatDate(note.nextReviewDate)}
                       </span>
                     )}
@@ -364,7 +364,7 @@ export function ErrorNotebookScreen() {
                     <h3 className="text-sm font-semibold">Aprendizado</h3>
                     <FormattedText text={note.explanation} />
                   </div>
-                  <div className="border-t border-border/60 pt-3.5">
+                  <div className="border-t border-border/60 pt-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <Button
                       variant="secondary"

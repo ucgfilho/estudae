@@ -489,7 +489,7 @@ export function Select({
                     }}
                     className={cn(
                       'group flex w-full items-center justify-between rounded-md text-left cursor-pointer select-none transition-colors',
-                      size === 'sm' ? 'px-2 py-1 text-xs' : 'px-2.5 py-1.5 text-sm',
+                      size === 'sm' ? 'px-2 py-1 text-xs' : 'px-2 py-1 text-sm',
                       'max-lg:min-h-11 max-lg:px-3 max-lg:text-sm',
                       isSelected
                         ? cn('font-medium', valueClassName?.(opt.value) ?? 'bg-primary/15 text-primary')

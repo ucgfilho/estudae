@@ -89,7 +89,7 @@ export function DailyMissionCard({
     >
       <div className="space-y-6">
         <div className="grid gap-4 @min-[42rem]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] @min-[42rem]:gap-6">
-          <section className="panel-padding flex min-w-0 flex-col gap-5 rounded-xl bg-primary-soft/60" aria-label="Sua próxima sessão">
+          <section className="panel-padding flex min-w-0 flex-col gap-4 rounded-xl bg-primary-soft/60" aria-label="Sua próxima sessão">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="flex items-center gap-2 text-sm font-semibold text-primary">
                 <Repeat2 className="size-4 shrink-0" aria-hidden="true" />
@@ -98,8 +98,8 @@ export function DailyMissionCard({
               {!timer && next && <Badge tone="primary">Sessão {next.position}</Badge>}
             </div>
 
-            <div className="space-y-2.5">
-              <h3 className="flex items-start gap-2.5 text-xl font-semibold leading-snug tracking-tight text-fg sm:text-2xl">
+            <div className="space-y-2">
+              <h3 className="flex items-start gap-2 text-xl font-semibold leading-snug tracking-tight text-fg sm:text-2xl">
                 {(timer || next) && <span className="grid h-[1lh] shrink-0 place-items-center"><DisciplineDot color={timer ? activeDiscipline?.color ?? '#1E40AF' : next.discipline.color} className="size-3" /></span>}
                 <span className="min-w-0">
                   {timer ? nameOf(timer.disciplineId) : next?.discipline.name ??
@@ -113,7 +113,7 @@ export function DailyMissionCard({
                       : 'Adicione ou ative as disciplinas do seu edital para começar.'}
               </p>
               {(timer || next) && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-fg-muted">
-                {(timer || next) && !timeGoalsDisabled && <span className="inline-flex items-center gap-1.5 font-medium tabular-nums text-fg">
+                {(timer || next) && !timeGoalsDisabled && <span className="inline-flex items-center gap-1 font-medium tabular-nums text-fg">
                   <Clock className="size-4 text-primary" aria-hidden="true" />
                   {timer ? timer.plannedSeconds / 60 : next.minutes} min
                 </span>}
@@ -133,8 +133,8 @@ export function DailyMissionCard({
               >
                 {timer ? 'Retomar sessão em andamento' : next ? 'Iniciar estudo do ciclo' : 'Configurar disciplinas'}
               </Button>
-              <p className="flex items-start gap-1.5 text-xs leading-relaxed text-fg-muted">
-                <Repeat2 className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+              <p className="flex items-start gap-1 text-xs leading-relaxed text-fg-muted">
+                <Repeat2 className="mt-1 size-3.5 shrink-0" aria-hidden="true" />
                 Continue de onde parou. Sua posição no ciclo fica salva.
               </p>
             </div>
@@ -142,7 +142,7 @@ export function DailyMissionCard({
 
           <section
             className={cn(
-              'relative overflow-hidden panel-padding flex min-w-0 flex-col gap-5 rounded-xl bg-surface-muted',
+              'relative overflow-hidden panel-padding flex min-w-0 flex-col gap-4 rounded-xl bg-surface-muted',
               dailyGoalReached && 'accuracy-gold-glass',
             )}
             aria-labelledby="mission-progress-title"
@@ -190,16 +190,16 @@ export function DailyMissionCard({
               )}
             </div>
 
-            <div className={cn('relative z-10 mt-auto space-y-3 rounded-lg p-3.5', dailyGoalReached ? 'bg-surface/45 backdrop-blur-xs' : 'bg-surface-inset')}>
-              <div className="flex items-start gap-2.5">
-                <CheckCircle2 className={cn('mt-0.5 size-4 shrink-0', completedToday > 0 ? 'text-success' : 'text-fg-muted')} aria-hidden="true" />
+            <div className={cn('relative z-10 mt-auto space-y-3 rounded-lg p-3', dailyGoalReached ? 'bg-surface/45 backdrop-blur-xs' : 'bg-surface-inset')}>
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className={cn('mt-1 size-4 shrink-0', completedToday > 0 ? 'text-success' : 'text-fg-muted')} aria-hidden="true" />
                 <p className="text-xs font-medium leading-relaxed text-fg">
                   {completedToday === 1 ? '1 sessão do ciclo concluída hoje' : `${completedToday} sessões do ciclo concluídas hoje`}
                 </p>
               </div>
-              <div className="flex items-start gap-2.5">
-                <Flame className={cn('mt-0.5 size-4 shrink-0', streak > 0 ? 'text-accent' : 'text-fg-muted')} aria-hidden="true" />
-                <div className="space-y-0.5 text-xs leading-relaxed">
+              <div className="flex items-start gap-2">
+                <Flame className={cn('mt-1 size-4 shrink-0', streak > 0 ? 'text-accent' : 'text-fg-muted')} aria-hidden="true" />
+                <div className="space-y-1 text-xs leading-relaxed">
                   <p className="font-medium tabular-nums text-fg">{streak} {streak === 1 ? 'dia seguido' : 'dias seguidos'}</p>
                   <p className="text-fg-muted">
                     {p.studiedMinutes > 0 ? 'Sequência mantida hoje.' : streak > 0 ? 'Estude hoje para manter a sequência.' : 'Comece sua sequência hoje.'}

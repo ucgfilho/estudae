@@ -185,7 +185,7 @@ export function OverviewScreen() {
       />
 
       {actionError && (
-        <Alert tone="danger" title="Não foi possível concluir a ação" onClose={() => setActionError(null)}>
+        <Alert tone="danger" title="A ação não foi concluída" onClose={() => setActionError(null)}>
           {actionError}
         </Alert>
       )}
@@ -209,7 +209,7 @@ export function OverviewScreen() {
       />
 
       {/* Prioridades #4 e #5: Revisões realmente pendentes e Pendências importantes do calendário */}
-      <div className="grid gap-5 @min-[48rem]:grid-cols-2 @min-[48rem]:gap-y-0">
+      <div className="grid gap-4 @min-[48rem]:grid-cols-2 @min-[48rem]:gap-y-0">
         {/* Revisões realmente pendentes (vencidas + hoje) */}
         <Card
           className="@min-[48rem]:row-span-2 @min-[48rem]:grid @min-[48rem]:grid-rows-subgrid"
@@ -257,7 +257,7 @@ export function OverviewScreen() {
                   }
                 };
                 return (
-                  <li key={rev.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 rounded-lg bg-surface-muted px-3 py-2.5">
+                  <li key={rev.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 rounded-lg bg-surface-muted px-3 py-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2 text-xs">
                         {disc && <DisciplineDot color={disc.color} />}
@@ -266,7 +266,7 @@ export function OverviewScreen() {
                           {isOverdue ? 'Vencida' : 'Para hoje'}
                         </Badge>
                       </div>
-                      <p className="mt-0.5 wrap-anywhere text-sm font-medium text-fg">{displayTitle}</p>
+                      <p className="mt-1 wrap-anywhere text-sm font-medium text-fg">{displayTitle}</p>
                     </div>
                     <Button
                       variant="secondary"
@@ -281,7 +281,7 @@ export function OverviewScreen() {
               })}
             </ul>
           ) : (
-            <div className="control-height-lg flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-muted/50 px-3.5 py-3 text-sm">
+            <div className="control-height-lg flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-muted/50 px-3 py-3 text-sm">
               <span className="flex items-center gap-2 text-fg-muted">
                 <CheckCircle className="size-4 text-success shrink-0" aria-hidden="true" />
                 Nenhuma revisão pendente para hoje.
@@ -392,7 +392,7 @@ export function OverviewScreen() {
               <Trophy className="size-4 text-primary" aria-hidden="true" />
               <span>Patente, constância e regras de XP</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 text-xs text-fg-subtle">
+            <span className="inline-flex items-center gap-1 text-xs text-fg-subtle">
               <span className="group-data-[expanded=true]:hidden">Expandir</span>
               <span className="hidden group-data-[expanded=true]:inline">Recolher</span>
               <ChevronDown className="size-4 shrink-0 transition-transform duration-240 ease-emphasized group-data-[expanded=true]:rotate-180" aria-hidden="true" />

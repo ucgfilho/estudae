@@ -136,7 +136,7 @@ export function ContestSearchSelect({
   const triggerBadgeColor = selectedTemplate ? selectedTemplate.color : '#1e40af';
 
   return (
-    <div ref={containerRef} className="space-y-2.5" onKeyDown={handlePopupKeyDown}>
+    <div ref={containerRef} className="space-y-2" onKeyDown={handlePopupKeyDown}>
       <div className="flex items-center justify-between gap-2">
         <label id={labelId} htmlFor={triggerId} className="block text-sm font-medium text-fg">
           {label} {required && <span className="text-danger" aria-hidden="true">*</span>}
@@ -163,14 +163,14 @@ export function ContestSearchSelect({
           data-testid="contest-dropdown-trigger"
           onClick={() => setOpen((prev) => !prev)}
           className={cn(
-            'field-feedback w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-sm',
+            'field-feedback w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm',
             selectedTemplate ? 'text-fg' : 'text-fg-muted',
             disabled && 'opacity-60 cursor-not-allowed',
           )}
         >
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
             <div
-              className="min-w-8 h-8 px-1.5 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 shadow-xs"
+              className="min-w-8 h-8 px-1 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 shadow-xs"
               style={{
                 backgroundColor: triggerBadgeColor,
                 color: badgeForeground(triggerBadgeColor),
@@ -220,7 +220,7 @@ export function ContestSearchSelect({
           <div
             data-state={popover.state}
             className={cn(
-              'absolute z-50 mt-1.5 w-full rounded-xl bg-surface-elevated shadow-lg overflow-hidden ring-1 ring-border',
+              'absolute z-50 mt-1 w-full rounded-xl bg-surface-elevated shadow-lg overflow-hidden ring-1 ring-border',
               popover.state === 'open' ? 'animate-popover-in' : 'animate-popover-out pointer-events-none',
             )}
           >
@@ -237,7 +237,7 @@ export function ContestSearchSelect({
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Pesquisar concurso, cargo ou banca..."
                   data-testid="contest-search-input"
-                  className="input-base control-height pl-9 pr-11 text-sm"
+                  className="input-base control-height pl-8 pr-10 text-sm"
                 />
                 {query && (
                   <button
@@ -256,7 +256,7 @@ export function ContestSearchSelect({
               id={listboxId}
               role="listbox"
               aria-labelledby={labelId}
-              className="max-h-64 overflow-y-auto overscroll-contain p-1.5 space-y-2"
+              className="max-h-64 overflow-y-auto overscroll-contain p-1 space-y-2"
             >
               {groupedContests.length === 0 ? (
                 <div className="p-3 text-center space-y-2">
@@ -274,7 +274,7 @@ export function ContestSearchSelect({
                       setOpen(false);
                       triggerRef.current?.focus();
                     }}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 max-lg:py-2.5 max-lg:min-h-11 text-xs font-medium text-primary-fg hover:bg-primary-hover"
+                    className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-brand px-3 py-1 max-lg:py-2 max-lg:min-h-11 text-xs font-medium text-primary-fg hover:bg-primary-hover"
                   >
                     <Plus className="size-3.5" aria-hidden="true" />
                     Usar &ldquo;{query.trim()}&rdquo; como Concurso Personalizado
@@ -282,7 +282,7 @@ export function ContestSearchSelect({
                 </div>
               ) : (
                 groupedContests.map(([category, items]) => (
-                  <div key={category} className="space-y-0.5">
+                  <div key={category} className="space-y-1">
                     <div className="px-2 py-1 text-xs font-semibold text-fg-subtle">
                       {category}
                     </div>
@@ -301,13 +301,13 @@ export function ContestSearchSelect({
                             triggerRef.current?.focus();
                           }}
                           className={cn(
-                            'w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 max-lg:py-2.5 max-lg:min-h-11 text-left text-xs transition-colors',
+                            'w-full flex items-center justify-between gap-2 rounded-lg px-2 py-2 max-lg:py-2 max-lg:min-h-11 text-left text-xs transition-colors',
                             isSelected
                               ? 'bg-primary-soft text-primary font-semibold'
                               : 'text-fg hover:bg-surface-muted',
                           )}
                         >
-                          <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="flex items-center gap-2 min-w-0">
                             <span
                               className="min-w-7 h-6 px-1 rounded-md flex items-center justify-center text-[11px] font-bold shrink-0"
                               style={{

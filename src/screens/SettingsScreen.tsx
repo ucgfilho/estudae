@@ -245,7 +245,7 @@ export function SettingsScreen() {
         description="Defina as metas que acompanham seu progresso."
         bodyClassName="@container"
       >
-        <div className="grid gap-x-4 gap-y-1.5 -mb-2.5 @min-[27rem]:grid-cols-2 @min-[44rem]:grid-cols-3 [&>div]:row-span-3 [&>div]:grid [&>div]:grid-rows-subgrid [&>div]:pb-2.5">
+        <div className="grid gap-x-4 gap-y-1 -mb-2 @min-[27rem]:grid-cols-2 @min-[44rem]:grid-cols-3 [&>div]:row-span-3 [&>div]:grid [&>div]:grid-rows-subgrid [&>div]:pb-2">
           <Field label="Meta diária de estudo (min)" hint="Opcional. Use 0 para estudar sem uma meta de tempo.">
             <Input
               type="number"
@@ -349,7 +349,7 @@ export function SettingsScreen() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg bg-surface-muted/30 p-4">
             <div>
               <div className="font-semibold text-sm text-fg">Exportar cópia de segurança</div>
-              <p className="text-xs text-fg-muted mt-0.5">
+              <p className="text-xs text-fg-muted mt-1">
                 Gera um arquivo com todas as suas disciplinas, tópicos, sessões, questões e caderno de erros.
               </p>
             </div>
@@ -367,7 +367,7 @@ export function SettingsScreen() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg bg-surface-muted/30 p-4">
             <div>
               <div className="font-semibold text-sm text-fg">Restaurar cópia de segurança</div>
-              <p className="text-xs text-fg-muted mt-0.5">
+              <p className="text-xs text-fg-muted mt-1">
                 Importa um arquivo JSON previamente salvo. Os dados serão validados antes de qualquer sobrescrita.
               </p>
             </div>
@@ -397,7 +397,7 @@ export function SettingsScreen() {
             summary={
               <>
                 <span>Excluir dados ou conta</span>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-normal text-fg-muted">
+                <span className="inline-flex items-center gap-1 text-[11px] font-normal text-fg-muted">
                   <span className="group-data-[expanded=true]:hidden">Expandir opções</span>
                   <span className="hidden group-data-[expanded=true]:inline">Recolher</span>
                   <ChevronDown className="size-4 shrink-0 transition-transform duration-240 ease-emphasized group-data-[expanded=true]:rotate-180" aria-hidden="true" />
@@ -406,10 +406,10 @@ export function SettingsScreen() {
             }
           >
             <div className="mt-4 space-y-3 pt-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg bg-surface p-3.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg bg-surface p-3">
                 <div>
                   <div className="font-semibold text-sm text-fg">Reiniciar a plataforma</div>
-                  <p className="text-xs text-fg-muted mt-0.5">
+                  <p className="text-xs text-fg-muted mt-1">
                     Apaga todos os registros de estudo, questões e sessões e recria as disciplinas iniciais.
                   </p>
                 </div>
@@ -424,12 +424,12 @@ export function SettingsScreen() {
                 </Button>
               </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg bg-surface p-3.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg bg-surface p-3">
                 <div>
                   <div className="font-semibold text-sm text-fg">
                     Excluir conta e dados pessoais
                   </div>
-                  <p className="text-xs text-fg-muted mt-0.5">
+                  <p className="text-xs text-fg-muted mt-1">
                     Elimina permanentemente seu cadastro e todos os dados vinculados no banco de dados.
                   </p>
                 </div>
@@ -463,27 +463,27 @@ export function SettingsScreen() {
                 O arquivo de backup de <strong>{formatDate(pendingBackup.backup.exportedAt.slice(0, 10))}</strong> é válido.
               </p>
               <ul className="divide-y divide-border/40 rounded-lg bg-surface-muted px-3 py-1 text-xs">
-                <li className="flex items-center justify-between py-1.5">
+                <li className="flex items-center justify-between py-1">
                   <span className="text-fg-muted">Disciplinas</span>
                   <strong className="tabular-nums text-fg">{pendingBackup.counts.disciplines}</strong>
                 </li>
-                <li className="flex items-center justify-between py-1.5">
+                <li className="flex items-center justify-between py-1">
                   <span className="text-fg-muted">Tópicos</span>
                   <strong className="tabular-nums text-fg">{pendingBackup.counts.topics}</strong>
                 </li>
-                <li className="flex items-center justify-between py-1.5">
+                <li className="flex items-center justify-between py-1">
                   <span className="text-fg-muted">Sessões de estudo</span>
                   <strong className="tabular-nums text-fg">{pendingBackup.counts.sessions}</strong>
                 </li>
-                <li className="flex items-center justify-between py-1.5">
+                <li className="flex items-center justify-between py-1">
                   <span className="text-fg-muted">Lançamentos de questões</span>
                   <strong className="tabular-nums text-fg">{pendingBackup.counts.questionLogs}</strong>
                 </li>
-                <li className="flex items-center justify-between py-1.5">
+                <li className="flex items-center justify-between py-1">
                   <span className="text-fg-muted">Caderno de erros</span>
                   <strong className="tabular-nums text-fg">{pendingBackup.counts.errorNotes}</strong>
                 </li>
-                <li className="flex items-center justify-between py-1.5">
+                <li className="flex items-center justify-between py-1">
                   <span className="text-fg-muted">Revisões</span>
                   <strong className="tabular-nums text-fg">{pendingBackup.counts.reviews}</strong>
                 </li>

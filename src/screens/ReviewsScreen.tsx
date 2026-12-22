@@ -88,7 +88,7 @@ export function ReviewsScreen() {
       />
 
       {actionError && (
-        <Alert tone="danger" title="Não foi possível concluir a ação" onClose={() => setActionError(null)}>
+        <Alert tone="danger" title="A ação não foi concluída" onClose={() => setActionError(null)}>
           {actionError}
         </Alert>
       )}
@@ -124,21 +124,21 @@ export function ReviewsScreen() {
                 const stats = review.flashcardStats;
 
                 return (
-                  <li key={review.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 rounded-xl bg-surface-muted px-3.5 py-3">
-                    <div className="min-w-0 flex-1 basis-56 space-y-1.5">
+                  <li key={review.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 rounded-xl bg-surface-muted px-3 py-3">
+                    <div className="min-w-0 flex-1 basis-56 space-y-1">
                       <p className="font-medium text-fg leading-snug wrap-anywhere">{resolveReviewDisplayTitle(review, note)}</p>
                       <div className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
                         {discipline && (
-                          <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-fg wrap-anywhere">
+                          <span className="inline-flex min-w-0 items-center gap-1 font-medium text-fg wrap-anywhere">
                             <DisciplineDot color={discipline.color} />
                             {discipline.name}
                           </span>
                         )}
-                        <span className="rounded-md bg-surface px-2 py-0.5 text-[11px] text-fg-muted">
+                        <span className="rounded-md bg-surface px-2 py-1 text-[11px] text-fg-muted">
                           Intervalo de {review.intervalDays} {review.intervalDays === 1 ? 'dia' : 'dias'}
                         </span>
                         {stats && (
-                          <span className="rounded-md bg-surface px-2 py-0.5 text-[11px] tabular-nums text-fg-muted">
+                          <span className="rounded-md bg-surface px-2 py-1 text-[11px] tabular-nums text-fg-muted">
                             {stats.hits} {stats.hits === 1 ? 'acerto' : 'acertos'}, {stats.misses} {stats.misses === 1 ? 'erro' : 'erros'}
                           </span>
                         )}

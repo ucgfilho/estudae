@@ -125,7 +125,7 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
       <div className="contest-selector-glow contest-selector-glow-secondary" aria-hidden="true" />
       {/* Topo com Logo estudaê e botão Sair */}
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 sm:px-8 sm:py-6">
-        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <BnbLogo className="size-9 sm:size-10 shrink-0 rounded-xl shadow-md" />
           <div className="min-w-0">
             <div className="text-base sm:text-xl font-bold tracking-tight text-fg whitespace-nowrap">
@@ -137,7 +137,7 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <ThemeToggle />
           {authUser && (
             <button
@@ -147,7 +147,7 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
               onClick={() => setProfileOpen(true)}
               title={`Editar perfil (${authUser.name})`}
               aria-label={`Editar perfil (${authUser.name})`}
-              className="inline-flex control-height min-w-11 items-center justify-center gap-2 rounded-lg bg-surface px-2 sm:px-2.5 text-xs font-medium text-fg transition cursor-pointer"
+              className="inline-flex control-height min-w-11 items-center justify-center gap-2 rounded-lg bg-surface px-2 sm:px-2 text-xs font-medium text-fg transition cursor-pointer"
             >
               <Avatar name={authUser.name || authUser.email} src={authUser.avatarUrl} size="sm" />
               <span className="hidden sm:inline-block max-w-36 truncate font-semibold text-fg">
@@ -161,7 +161,7 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
             onClick={() => {
               void logoutUser().catch(() => toast.error('Não foi possível encerrar a sessão. Tente novamente.'));
             }}
-            className="inline-flex control-height min-w-11 items-center justify-center gap-1.5 rounded-lg bg-surface px-2.5 sm:px-3 text-xs font-medium text-fg-muted hover:text-danger transition cursor-pointer"
+            className="inline-flex control-height min-w-11 items-center justify-center gap-1 rounded-lg bg-surface px-2 sm:px-3 text-xs font-medium text-fg-muted hover:text-danger transition cursor-pointer"
           >
             <LogOut className="size-3.5 shrink-0" />
             <span>Sair</span>
@@ -181,7 +181,7 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
         </div>
 
         {errorMsg && (
-          <div className="mb-6 rounded-xl bg-danger-soft/30 px-4 py-2.5 text-xs text-danger max-w-md">
+          <div className="mb-6 rounded-xl bg-danger-soft/30 px-4 py-2 text-xs text-danger max-w-md">
             {errorMsg}
           </div>
         )}
@@ -206,11 +206,11 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
                   data-testid={`contest-card-${contest.id}`}
                   disabled={initializing || isLoading}
                   onClick={() => void handleChoose(contest)}
-                  className="flex flex-1 flex-col items-center p-5 text-center rounded-xl cursor-pointer disabled:cursor-wait"
+                  className="flex flex-1 flex-col items-center p-4 text-center rounded-xl cursor-pointer disabled:cursor-wait"
                 >
                   {/* Emblema do concurso */}
                   <div
-                    className="w-20 sm:w-24 min-h-20 sm:min-h-24 p-2 rounded-xl flex flex-col items-center justify-center text-white font-bold mb-3.5 wrap-anywhere"
+                    className="w-20 sm:w-24 min-h-20 sm:min-h-24 p-2 rounded-xl flex flex-col items-center justify-center text-white font-bold mb-3 wrap-anywhere"
                     style={{
                       backgroundColor: contest.accentColor || '#1E40AF',
                     }}
@@ -268,15 +268,15 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
             disabled={initializing || atContestLimit}
             aria-describedby={atContestLimit ? "contest-limit" : undefined}
             onClick={() => setShowNewModal(true)}
-            className="group w-full max-w-[260px] min-[440px]:w-[calc(50%_-_0.5rem)] min-[440px]:max-w-[208px] sm:w-52 rounded-xl bg-surface/50 hover:bg-primary-soft/15 p-5 flex flex-col items-center text-center transition-colors duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+            className="group w-full max-w-[260px] min-[440px]:w-[calc(50%_-_0.5rem)] min-[440px]:max-w-[208px] sm:w-52 rounded-xl bg-surface/50 hover:bg-primary-soft/15 p-4 flex flex-col items-center text-center transition-colors duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <div className="size-20 sm:size-24 rounded-xl bg-surface-muted group-hover:bg-primary/15 text-fg-muted group-hover:text-primary flex items-center justify-center mb-3.5 transition-colors duration-150">
+            <div className="size-20 sm:size-24 rounded-xl bg-surface-muted group-hover:bg-primary/15 text-fg-muted group-hover:text-primary flex items-center justify-center mb-3 transition-colors duration-150">
               <Plus className="size-9 stroke-[2]" />
             </div>
             <div className="font-bold text-sm sm:text-base text-fg group-hover:text-primary transition">
               Novo concurso
             </div>
-            <div className="text-xs text-fg-muted mt-0.5">
+            <div className="text-xs text-fg-muted mt-1">
               {atContestLimit ? "Limite atingido" : "Adicionar à minha conta"}
             </div>
           </button>
@@ -292,7 +292,7 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
               type="button"
               disabled={initializing}
               onClick={() => setManageMode((prev) => !prev)}
-              className="rounded-lg bg-surface px-4 py-2 max-lg:py-2.5 max-lg:min-h-11 text-xs font-semibold text-fg-muted hover:text-fg transition"
+              className="rounded-lg bg-surface px-4 py-2 max-lg:py-2 max-lg:min-h-11 text-xs font-semibold text-fg-muted hover:text-fg transition"
             >
               {manageMode ? 'Concluir gerenciamento' : 'Gerenciar concursos'}
             </button>

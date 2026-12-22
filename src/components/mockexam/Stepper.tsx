@@ -15,7 +15,7 @@ export function Stepper({ current }: { current: ExamStep }) {
           const done = step < current;
           const active = step === current;
           return (
-            <li key={label} className="flex min-w-0 flex-col items-center gap-1.5 text-center sm:flex-row sm:gap-2 sm:text-left" aria-current={active ? 'step' : undefined}>
+            <li key={label} className="flex min-w-0 flex-col items-center gap-1 text-center sm:flex-row sm:gap-2 sm:text-left" aria-current={active ? 'step' : undefined}>
               <span
                 className={cn(
                   'flex size-6 sm:size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold',

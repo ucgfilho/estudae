@@ -59,7 +59,7 @@ export function ExamResult({ exam, disciplines, accuracyGoal }: ExamResultProps)
         {totals.accuracy !== null && !bannerDismissed && (
           <div
             className={cn(
-              'relative flex items-center gap-4 rounded-xl p-4 pr-11',
+              'relative flex items-center gap-4 rounded-xl p-4 pr-10',
               totals.accuracy >= accuracyGoal ? 'bg-success/10' : 'bg-warning/10',
             )}
           >
@@ -161,18 +161,18 @@ export function ExamResult({ exam, disciplines, accuracyGoal }: ExamResultProps)
         <div>
           <h3 className="mb-1 text-sm font-semibold text-fg">Questão a questão</h3>
           <p className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
-            <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-success" aria-hidden /> Acerto</span>
-            <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-danger" aria-hidden /> Erro (sua resposta e gabarito)</span>
+            <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-success" aria-hidden /> Acerto</span>
+            <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-danger" aria-hidden /> Erro (sua resposta e gabarito)</span>
             <span className="inline-flex items-center gap-1"><Minus className="size-3.5" aria-hidden /> Em branco</span>
             <span className="inline-flex items-center gap-1"><CircleMinus className="size-3.5" aria-hidden /> Anulada</span>
           </p>
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] gap-1.5">
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] gap-1">
             {results.map((r) => (
               <li
                 key={r.number}
                 title={`Questão ${r.number}: gabarito ${fmtAnswer(r.correctAnswer)}, marcada ${r.marked ? fmtAnswer(r.marked) : 'em branco'}`}
                 className={cn(
-                  'flex h-11 w-full flex-col items-center justify-center rounded-md px-1.5 text-[11px] leading-tight tabular-nums',
+                  'flex h-11 w-full flex-col items-center justify-center rounded-md px-1 text-[11px] leading-tight tabular-nums',
                   r.outcome === 'correct' && 'bg-success/10 text-success',
                   r.outcome === 'wrong' && 'bg-danger/10 text-danger',
                   r.outcome === 'blank' && 'bg-surface-muted text-fg-muted',
@@ -180,7 +180,7 @@ export function ExamResult({ exam, disciplines, accuracyGoal }: ExamResultProps)
                 )}
               >
                 <span className="font-semibold">{r.number}</span>
-                <span className="inline-flex items-center gap-0.5">
+                <span className="inline-flex items-center gap-1">
                   {r.outcome === 'blank' && <Minus className="size-3" aria-label="em branco" />}
                   {r.outcome === 'annulled' && <CircleMinus className="size-3" aria-label="anulada" />}
                   {r.marked ?? ''}
@@ -197,7 +197,7 @@ export function ExamResult({ exam, disciplines, accuracyGoal }: ExamResultProps)
               <Trophy className="size-4" aria-hidden />
               Pontos fortes
             </h3>
-            <ul className="list-disc space-y-1.5 pl-5 text-sm text-fg">
+            <ul className="list-disc space-y-1 pl-4 text-sm text-fg">
               {analysis.strengths.map((t) => (
                 <li key={t}>{t}</li>
               ))}
@@ -208,7 +208,7 @@ export function ExamResult({ exam, disciplines, accuracyGoal }: ExamResultProps)
               <TrendingUp className="size-4" aria-hidden />
               O que melhorar
             </h3>
-            <ul className="list-disc space-y-1.5 pl-5 text-sm text-fg">
+            <ul className="list-disc space-y-1 pl-4 text-sm text-fg">
               {analysis.improvements.map((t) => (
                 <li key={t}>{t}</li>
               ))}

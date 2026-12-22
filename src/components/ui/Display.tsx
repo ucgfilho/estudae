@@ -17,7 +17,7 @@ const toneClasses: Record<Tone, string> = {
 export function Badge({ tone = 'neutral', icon, children, className }: { tone?: Tone; icon?: ReactNode; children: ReactNode; className?: string }) {
   const hasCustomDisplay = Boolean(className && /\b(hidden|flex|inline-flex|block|inline-block|grid|inline-grid)\b/.test(className));
   return (
-    <span className={cn(!hasCustomDisplay && 'inline-flex', 'min-w-0 max-w-full items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium leading-5 wrap-break-word', toneClasses[tone], className)}>
+    <span className={cn(!hasCustomDisplay && 'inline-flex', 'min-w-0 max-w-full items-center gap-1 rounded-full px-2 py-1 text-xs font-medium leading-5 wrap-break-word', toneClasses[tone], className)}>
       {icon}
       {children}
     </span>
@@ -105,7 +105,7 @@ export function ProgressBar({ value, max, label, tone = 'primary', className, sh
 
 export function EmptyState({ icon, title, description, action, className }: { icon?: ReactNode; title: string; description?: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div className={cn('flex min-w-0 flex-col items-center justify-center gap-3 rounded-xl bg-surface px-5 py-10 text-center ring-1 ring-border in-data-[theme=dark]:ring-0', className)}>
+    <div className={cn('flex min-w-0 flex-col items-center justify-center gap-3 rounded-xl bg-surface px-4 py-10 text-center ring-1 ring-border in-data-[theme=dark]:ring-0', className)}>
       {icon && <div className="text-fg-subtle" aria-hidden>{icon}</div>}
       <p className="text-base font-semibold text-fg">{title}</p>
       {description && <div className="max-w-md text-sm leading-relaxed text-fg-muted">{description}</div>}
@@ -118,11 +118,11 @@ export function LoadingState({ label = 'Carregando…', className }: { label?: s
   return (
     <div role="status" aria-live="polite" className={cn('flex min-h-44 w-full items-center justify-center px-4 py-8', className)}>
       <div className="w-full max-w-md rounded-2xl border border-border bg-surface px-6 py-6 shadow-sm">
-        <div className="mb-5">
+        <div className="mb-4">
           <span className="text-lg font-bold tracking-tight text-fg">estudaê</span>
         </div>
         <p className="text-sm font-medium leading-relaxed text-fg">{label}</p>
-        <div className="loading-progress mt-5 h-1 overflow-hidden rounded-full bg-primary/10" aria-hidden="true">
+        <div className="loading-progress mt-4 h-1 overflow-hidden rounded-full bg-primary/10" aria-hidden="true">
           <span />
         </div>
       </div>
@@ -218,18 +218,18 @@ export function Alert({
   return (
     <div
       className={cn(
-        'relative flex items-start gap-3 rounded-xl p-4 pr-14 text-sm leading-relaxed max-sm:flex-wrap',
+        'relative flex items-start gap-3 rounded-xl p-4 pr-12 text-sm leading-relaxed max-sm:flex-wrap',
         toneClasses[tone],
         className,
       )}
       role={tone === 'danger' ? 'alert' : 'status'}
     >
-      <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <Icon className="mt-1 size-4 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">
         {title && <p className="font-semibold">{title}</p>}
-        {children && <div className={cn(title ? 'mt-0.5 opacity-90' : 'font-medium')}>{children}</div>}
+        {children && <div className={cn(title ? 'mt-1 opacity-90' : 'font-medium')}>{children}</div>}
       </div>
-      {action && <div className="shrink-0 max-sm:basis-full max-sm:pl-6.5">{action}</div>}
+      {action && <div className="shrink-0 max-sm:basis-full max-sm:pl-6">{action}</div>}
       <button
         type="button"
         onClick={handleClose}
@@ -246,7 +246,7 @@ export function Alert({
 export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
-      <div className="min-w-0 flex-1 basis-72 space-y-1.5 sm:space-y-2">
+      <div className="min-w-0 flex-1 basis-72 space-y-1 sm:space-y-2">
         <h1 className="text-2xl sm:text-[1.75rem] font-bold tracking-tight text-fg leading-tight">{title}</h1>
         {description && <p className="max-w-prose text-sm text-fg-muted leading-relaxed">{description}</p>}
       </div>
@@ -321,7 +321,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'min-h-8 max-lg:min-h-11 max-sm:min-w-0 max-sm:flex-1 max-sm:whitespace-normal rounded-lg px-3 py-1.5 whitespace-nowrap text-sm font-medium leading-tight transition-colors',
+            'min-h-8 max-lg:min-h-11 max-sm:min-w-0 max-sm:flex-1 max-sm:whitespace-normal rounded-lg px-3 py-1 whitespace-nowrap text-sm font-medium leading-tight transition-colors',
             value === o.value ? 'bg-surface text-fg shadow-sm font-semibold' : 'text-fg-muted hover:text-fg',
           )}
         >

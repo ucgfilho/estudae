@@ -222,7 +222,7 @@ export function CalendarScreen() {
       />
 
       {actionError && (
-        <Alert tone="danger" title="Não foi possível concluir a ação" onClose={() => setActionError(null)}>
+        <Alert tone="danger" title="A ação não foi concluída" onClose={() => setActionError(null)}>
           {actionError}
         </Alert>
       )}
@@ -231,7 +231,7 @@ export function CalendarScreen() {
       {/* Navigation bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface p-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1">
             <IconButton
               label="Período anterior"
               icon={<ChevronLeft className="size-4" />}
@@ -266,7 +266,7 @@ export function CalendarScreen() {
             {/* Weekday headers */}
             <div className="grid grid-cols-7 gap-1 bg-surface-muted/50 px-1 text-center text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-fg-subtle">
               {WEEKDAY_LABELS.map((w) => (
-                <div key={w} className="py-2 sm:py-2.5">
+                <div key={w} className="py-2 sm:py-2">
                   <span className="sm:hidden">{w.slice(0, 1)}</span>
                   <span className="hidden sm:inline">{w}</span>
                 </div>
@@ -289,7 +289,7 @@ export function CalendarScreen() {
                     key={dayKey}
                     onClick={() => setCurrentDate(dayKey)}
                     className={cn(
-                      'group flex min-w-0 min-h-14 sm:min-h-18 flex-col gap-1 rounded-md p-1 transition-colors lg:min-h-26 lg:p-1.5 xl:min-h-30 xl:p-2 max-lg:cursor-pointer',
+                      'group flex min-w-0 min-h-14 sm:min-h-18 flex-col gap-1 rounded-md p-1 transition-colors lg:min-h-26 lg:p-1 xl:min-h-30 xl:p-2 max-lg:cursor-pointer',
                       isToday ? 'bg-primary-soft' : isCurMonth ? 'bg-surface-muted' : 'bg-surface text-fg-subtle',
                       isSelectedDay && 'max-lg:bg-primary-soft max-lg:ring-1 max-lg:ring-primary/45'
                     )}
@@ -332,7 +332,7 @@ export function CalendarScreen() {
 
                     {/* Mobile & Tablet compact indicators (< lg) */}
                     {daySessions.length > 0 && (
-                      <div className="mt-auto flex lg:hidden items-center justify-center gap-0.5 py-0.5 flex-wrap">
+                      <div className="mt-auto flex lg:hidden items-center justify-center gap-1 py-1 flex-wrap">
                         {daySessions.slice(0, 3).map((s) => {
                           const d = discMap.get(s.disciplineId);
                           const dotColor =
@@ -358,7 +358,7 @@ export function CalendarScreen() {
                     )}
 
                     {/* Desktop day session chips (lg+) */}
-                    <div className="hidden lg:block space-y-1 overflow-y-auto max-h-24 pr-0.5">
+                    <div className="hidden lg:block space-y-1 overflow-y-auto max-h-24 pr-1">
                       {daySessions.slice(0, 3).map((s) => {
                         return (
                           <button
@@ -369,7 +369,7 @@ export function CalendarScreen() {
                               openSessionDetail(s);
                             }}
                             className={cn(
-                              'w-full text-left rounded px-1.5 py-0.5 text-[11px] leading-tight line-clamp-2 wrap-anywhere transition-all',
+                              'w-full text-left rounded px-1 py-1 text-[11px] leading-tight line-clamp-2 wrap-anywhere transition-all',
                               s.status === 'concluida'
                                 ? 'bg-success-soft text-success line-through opacity-80'
                                 : s.status === 'perdida'
@@ -427,14 +427,14 @@ export function CalendarScreen() {
                         className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl bg-surface-muted/55 hover:bg-surface-muted p-3 text-left text-sm cursor-pointer active:bg-surface-muted/80 transition-colors"
                       >
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 font-semibold text-fg">
+                          <div className="flex items-center gap-1 font-semibold text-fg">
                             <DisciplineDot color={d?.color ?? '#1E40AF'} />
                             <span className="wrap-anywhere">
                               {subject}
                             </span>
                           </div>
                           {s.objective && s.objective !== subject && (
-                            <p className="mt-0.5 text-xs text-fg-muted wrap-anywhere">{s.objective}</p>
+                            <p className="mt-1 text-xs text-fg-muted wrap-anywhere">{s.objective}</p>
                           )}
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
@@ -504,7 +504,7 @@ export function CalendarScreen() {
                   </div>
 
                   {/* Sessions in day */}
-                  <div className="mt-2 space-y-1.5">
+                  <div className="mt-2 space-y-1">
                     {daySessions.map((s) => {
                       const d = discMap.get(s.disciplineId);
                       const subject = sessionSubject(s);
@@ -513,7 +513,7 @@ export function CalendarScreen() {
                           key={s.id}
                           onClick={() => openSessionDetail(s)}
                           className={cn(
-                            'flex min-h-11 flex-col justify-center rounded-lg p-2.5 text-xs cursor-pointer transition-all hover:shadow-xs',
+                            'flex min-h-11 flex-col justify-center rounded-lg p-2 text-xs cursor-pointer transition-all hover:shadow-xs',
                             s.status === 'concluida'
                               ? 'bg-success-soft'
                               : s.status === 'perdida'
@@ -522,7 +522,7 @@ export function CalendarScreen() {
                           )}
                         >
                           <div className="flex items-center justify-between gap-2 font-medium">
-                            <span className="flex items-center gap-1.5 wrap-anywhere">
+                            <span className="flex items-center gap-1 wrap-anywhere">
                               {d ? (
                                 <DisciplineDot color={d.color} />
                               ) : s.disciplineId === 'simulado' ? (
@@ -738,7 +738,7 @@ export function CalendarScreen() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <span className="text-xs text-fg-muted font-medium">Disciplina</span>
-                <div className="font-medium text-fg flex items-center gap-2 mt-0.5">
+                <div className="font-medium text-fg flex items-center gap-2 mt-1">
                   {discMap.get(selectedSessionDetail.disciplineId) ? (
                     <DisciplineDot color={discMap.get(selectedSessionDetail.disciplineId)!.color} />
                   ) : selectedSessionDetail.disciplineId === 'simulado' ? (
@@ -751,7 +751,7 @@ export function CalendarScreen() {
 
               <div>
                 <span className="text-xs text-fg-muted font-medium">Tópico</span>
-                <div className="font-medium text-fg mt-0.5">
+                <div className="font-medium text-fg mt-1">
                   {selectedSessionDetail.topicId
                     ? topicMap.get(selectedSessionDetail.topicId)?.title ?? 'Tópico removido'
                     : 'Geral (sem tópico)'}
@@ -762,17 +762,17 @@ export function CalendarScreen() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
                 <span className="text-xs text-fg-muted font-medium">Duração planejada</span>
-                <div className="font-medium text-fg mt-0.5 tabular-nums">{selectedSessionDetail.plannedMinutes} min</div>
+                <div className="font-medium text-fg mt-1 tabular-nums">{selectedSessionDetail.plannedMinutes} min</div>
               </div>
               <div>
                 <span className="text-xs text-fg-muted font-medium">Tempo realizado</span>
-                <div className="font-medium text-fg mt-0.5 tabular-nums">
+                <div className="font-medium text-fg mt-1 tabular-nums">
                   {Math.round(selectedSessionDetail.actualSeconds / 60)} min
                 </div>
               </div>
               <div>
                 <span className="text-xs text-fg-muted font-medium">Status atual</span>
-                <div className="mt-0.5">
+                <div className="mt-1">
                   <Badge
                     tone={
                       selectedSessionDetail.status === 'concluida'
@@ -795,7 +795,7 @@ export function CalendarScreen() {
             {selectedSessionDetail.objective && (
               <div>
                 <span className="text-xs text-fg-muted font-medium">Objetivo da sessão</span>
-                <p className="mt-1 text-fg bg-surface-muted/30 p-2.5 rounded-lg">
+                <p className="mt-1 text-fg bg-surface-muted/30 p-2 rounded-lg">
                   {selectedSessionDetail.objective}
                 </p>
               </div>
@@ -804,7 +804,7 @@ export function CalendarScreen() {
             {selectedSessionDetail.notes && (
               <div>
                 <span className="text-xs text-fg-muted font-medium">Anotações</span>
-                <p className="mt-1 whitespace-pre-line text-fg-muted bg-surface-muted/30 p-2.5 rounded-lg">
+                <p className="mt-1 whitespace-pre-line text-fg-muted bg-surface-muted/30 p-2 rounded-lg">
                   {selectedSessionDetail.notes}
                 </p>
               </div>
@@ -813,7 +813,7 @@ export function CalendarScreen() {
             {/* Execution History */}
             {selectedSessionDetail.history?.length > 0 && (
               <Disclosure
-                className="rounded-lg bg-surface-muted/20 p-2.5"
+                className="rounded-lg bg-surface-muted/20 p-2"
                 summaryClassName="flex max-lg:min-h-11 items-center justify-between gap-2 text-xs font-medium text-fg-muted"
                 summary={
                   <>
@@ -822,9 +822,9 @@ export function CalendarScreen() {
                   </>
                 }
               >
-                <ul className="mt-2.5 divide-y divide-border/40 text-xs text-fg-muted max-h-40 overflow-y-auto">
+                <ul className="mt-2 divide-y divide-border/40 text-xs text-fg-muted max-h-40 overflow-y-auto">
                   {selectedSessionDetail.history.map((h, i) => (
-                    <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-1.5 first:pt-0 last:pb-0">
+                    <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-1 first:pt-0 last:pb-0">
                       <span className="text-fg leading-relaxed wrap-anywhere">{h.description}</span>
                       <span className="shrink-0 tabular-nums text-[11px] text-fg-subtle">
                         {new Date(h.at).toLocaleDateString('pt-BR')} às {new Date(h.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}

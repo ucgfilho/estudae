@@ -148,7 +148,7 @@ export function DateInput({ className, disabled, min, max, value, onChange, onBl
           if (text !== '' && parseDisplay(text) === null) setText(toDisplay(value ?? ''));
           onBlur?.(e);
         }}
-        className={cn('input-base control-height h-full pr-10 max-lg:pr-11', className)}
+        className={cn('input-base control-height h-full pr-10 max-lg:pr-10', className)}
         {...rest}
       />
       <button
@@ -172,7 +172,7 @@ export function DateInput({ className, disabled, min, max, value, onChange, onBl
             data-state={presence.state}
             style={{ position: 'fixed', top: pos.top, bottom: pos.bottom, left: pos.left, width: pos.width }}
             className={cn(
-              'z-[60] max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain rounded-xl bg-surface p-3 max-lg:p-2.5 text-fg shadow-xl shadow-black/30 ring-1 ring-border in-data-[theme=dark]:ring-border-strong/50',
+              'z-[60] max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain rounded-xl bg-surface p-3 max-lg:p-2 text-fg shadow-xl shadow-black/30 ring-1 ring-border in-data-[theme=dark]:ring-border-strong/50',
               presence.state === 'open' ? 'animate-popover-in' : 'animate-popover-out pointer-events-none',
             )}
           >
@@ -195,7 +195,7 @@ export function DateInput({ className, disabled, min, max, value, onChange, onBl
                 <ChevronRight className="size-4" />
               </button>
             </div>
-            <div className="grid grid-cols-7 gap-0.5 text-center">
+            <div className="grid grid-cols-7 gap-1 text-center">
               {WEEKDAY_LABELS.map((w) => (
                 <span key={w} className="py-1 text-[10px] font-semibold uppercase text-fg-subtle">
                   {w.slice(0, 3)}

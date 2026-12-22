@@ -126,7 +126,7 @@ export function Sidebar({
       >
         {/* Branding header: estudaê */}
         <div className="flex h-14 max-lg:[@media(max-height:500px)]:h-12 shrink-0 items-center justify-between overflow-hidden px-4">
-          <div className="sidebar-label flex min-w-0 items-center gap-2.5 overflow-hidden lg:whitespace-nowrap">
+          <div className="sidebar-label flex min-w-0 items-center gap-2 overflow-hidden lg:whitespace-nowrap">
             <BnbLogo className="size-7 shrink-0 rounded-md" />
             <div className="min-w-0">
               <p className="text-sm font-bold tracking-tight text-fg whitespace-nowrap leading-tight">
@@ -153,7 +153,7 @@ export function Sidebar({
         </div>
 
         {/* Navigation list */}
-        <nav id="sidebar-links" aria-label="Menu principal" className="flex-1 overflow-y-auto overscroll-contain px-2.5 py-3 max-lg:[@media(max-height:500px)]:py-1.5 space-y-0.5">
+        <nav id="sidebar-links" aria-label="Menu principal" className="flex-1 overflow-y-auto overscroll-contain px-2 py-3 max-lg:[@media(max-height:500px)]:py-1 space-y-1">
           {NAV_ITEMS.map((item, idx) => {
             const Icon = item.icon;
             const isReviews = item.to === '/revisoes';
@@ -165,7 +165,7 @@ export function Sidebar({
                 {item.section && (
                   <div
                     className={cn(
-                      'px-2.5 pb-1 text-[11px] font-medium text-fg-subtle select-none',
+                      'px-2 pb-1 text-[11px] font-medium text-fg-subtle select-none',
                       idx > 0 && 'mt-3 pt-2',
                     )}
                   >
@@ -180,8 +180,8 @@ export function Sidebar({
                   end={item.to === '/'}
                   className={({ isActive }) =>
                     cn(
-                      'group flex items-center gap-2.5 overflow-hidden rounded-lg px-2.5 py-2 max-lg:min-h-12 max-lg:[@media(max-height:500px)]:min-h-11 max-lg:gap-3 text-sm font-medium transition-[color,background-color,padding] duration-200',
-                      collapsed && 'lg:pl-3.5 lg:pr-0',
+                      'group flex items-center gap-2 overflow-hidden rounded-lg px-2 py-2 max-lg:min-h-12 max-lg:[@media(max-height:500px)]:min-h-11 max-lg:gap-3 text-sm font-medium transition-[color,background-color,padding] duration-200',
+                      collapsed && 'lg:pl-3 lg:pr-0',
                       isActive
                         ? 'nav-selected font-semibold'
                         : 'text-fg-muted hover:bg-surface-muted hover:text-fg',
@@ -194,7 +194,7 @@ export function Sidebar({
                   {/* Indicadores discretos e relevantes (Regra 3: sem piscar durante o estudo) */}
                   {isStudy && isTimerRunning && (
                     <span
-                      className="sidebar-label inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary"
+                      className="sidebar-label inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/15 px-1 py-1 text-[10px] font-semibold text-primary"
                       title="Cronômetro em andamento"
                     >
                       <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
@@ -204,7 +204,7 @@ export function Sidebar({
                   {isReviews && pendingReviewsCount > 0 && (
                     <span
                       className={cn(
-                        'sidebar-label shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums leading-none',
+                        'sidebar-label shrink-0 rounded-full px-1 py-1 text-[10px] font-bold tabular-nums leading-none',
                         buckets.overdue.length > 0
                           ? 'bg-danger text-status-fg'
                           : 'bg-warning-soft text-warning',
@@ -216,7 +216,7 @@ export function Sidebar({
                   )}
                   {isErrors && pendingErrorsCount > 0 && (
                     <span
-                      className="sidebar-label shrink-0 rounded-full bg-surface-muted px-1.5 py-0.5 text-[10px] font-medium text-fg-muted tabular-nums leading-none"
+                      className="sidebar-label shrink-0 rounded-full bg-surface-muted px-1 py-1 text-[10px] font-medium text-fg-muted tabular-nums leading-none"
                       title={`${pendingErrorsCount} erro(s) registrado(s)`}
                     >
                       {pendingErrorsCount}
@@ -230,7 +230,7 @@ export function Sidebar({
 
         {/* Botão de Trocar Concurso na parte inferior */}
         {onSwitchContestScreen && (
-          <div className="p-2.5 max-lg:[@media(max-height:500px)]:p-1.5">
+          <div className="p-2 max-lg:[@media(max-height:500px)]:p-1">
             <button
               type="button"
               data-testid="sidebar-switch-contest-button"
@@ -240,7 +240,7 @@ export function Sidebar({
               }}
               aria-label="Trocar concurso"
               title={contestCount && contestCount > 1 ? `Trocar concurso (${contestCount} disponíveis)` : 'Trocar concurso'}
-              className="group flex w-full cursor-pointer items-center gap-2.5 overflow-hidden rounded-lg bg-surface-muted/40 p-2.5 max-lg:[@media(max-height:500px)]:p-2 text-left transition-colors hover:bg-surface-muted lg:px-2"
+              className="group flex w-full cursor-pointer items-center gap-2 overflow-hidden rounded-lg bg-surface-muted/40 p-2 max-lg:[@media(max-height:500px)]:p-2 text-left transition-colors hover:bg-surface-muted lg:px-2"
             >
               <div className="sidebar-label min-w-0 flex-1 lg:whitespace-nowrap">
                 <div
@@ -250,7 +250,7 @@ export function Sidebar({
                   {activeContest ? activeContest.name : 'Concurso ativo'}
                 </div>
                 <div
-                  className="text-[11px] text-fg-subtle max-lg:wrap-break-word lg:truncate mt-0.5 max-lg:[@media(max-height:500px)]:hidden"
+                  className="text-[11px] text-fg-subtle max-lg:wrap-break-word lg:truncate mt-1 max-lg:[@media(max-height:500px)]:hidden"
                   title={activeContest ? activeContest.role : 'Analista de Sistemas — Desenvolvimento'}
                 >
                   {activeContest ? activeContest.role : 'Analista de Sistemas — Desenvolvimento'}

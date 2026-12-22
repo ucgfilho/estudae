@@ -55,7 +55,7 @@ function QuestionRow({
                 aria-hidden
                 className={cn(
                   trueFalse
-                    ? 'flex h-10 max-lg:h-11 items-center justify-center gap-1.5 rounded-full px-3.5 max-lg:px-4 text-sm font-semibold transition-colors'
+                    ? 'flex h-10 max-lg:h-11 items-center justify-center gap-1 rounded-full px-3 max-lg:px-4 text-sm font-semibold transition-colors'
                     : 'flex h-10 max-lg:h-11 w-full max-w-10 max-lg:max-w-11 items-center justify-center rounded-full text-sm font-semibold transition-colors',
                   'bg-surface text-fg-muted hover:bg-surface-muted',
                   'peer-checked:bg-brand peer-checked:text-primary-fg',
@@ -130,8 +130,8 @@ export function AnswerSheet({ exam, disciplines }: { exam: MockExam; disciplines
           : 'Toque na letra que você escolheu em cada questão. Toque de novo para desmarcar. Suas marcações são salvas automaticamente.'
       }
     >
-      <div className="flex flex-col gap-5">
-        <div className="sticky top-0 z-10 -mx-1 flex flex-col gap-1.5 rounded-lg bg-surface/95 px-1 py-2 backdrop-blur-sm">
+      <div className="flex flex-col gap-4">
+        <div className="sticky top-0 z-10 -mx-1 flex flex-col gap-1 rounded-lg bg-surface/95 px-1 py-2 backdrop-blur-sm">
           <p className="text-sm font-medium text-fg" aria-live="polite">
             {marked} de {answerable.length} marcadas
           </p>

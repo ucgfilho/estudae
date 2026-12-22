@@ -294,7 +294,7 @@ export function PostponeReviewModal({
               </Badge>
             )}
           </div>
-          <div className="mt-2 text-xs text-fg-muted flex items-center gap-1.5">
+          <div className="mt-2 text-xs text-fg-muted flex items-center gap-1">
             <Clock className="size-3.5 text-fg-subtle" />
             <span>Prazo atual programado:</span>
             <strong className="text-fg">{formatDate(review.dueDate)}</strong>
@@ -303,10 +303,10 @@ export function PostponeReviewModal({
 
         {/* Quick Presets */}
         <div>
-          <label className="text-xs font-semibold uppercase text-fg-subtle block mb-1.5">
+          <label className="text-xs font-semibold uppercase text-fg-subtle block mb-1">
             Atalhos rápidos de adiamento
           </label>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1">
             {PRESETS.map((p) => {
               const target = addDays(baseDate, p.days);
               const isActive = selectedDate === target;
@@ -316,7 +316,7 @@ export function PostponeReviewModal({
                   type="button"
                   onClick={() => handlePresetClick(p.days)}
                   className={cn(
-                    'rounded-lg px-2.5 py-1 max-lg:px-3 max-lg:py-2 max-lg:min-h-11 text-xs font-medium transition-all cursor-pointer',
+                    'rounded-lg px-2 py-1 max-lg:px-3 max-lg:py-2 max-lg:min-h-11 text-xs font-medium transition-all cursor-pointer',
                     isActive
                       ? 'bg-brand text-primary-fg font-semibold shadow-xs'
                       : 'bg-surface hover:bg-surface-muted text-fg '
@@ -330,9 +330,9 @@ export function PostponeReviewModal({
         </div>
 
         {/* Calendar Picker Card */}
-        <div className="rounded-xl bg-surface p-3.5 shadow-xs">
+        <div className="rounded-xl bg-surface p-3 shadow-xs">
           {/* Calendar Month Navigation Header */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-2">
             <div className="flex items-center gap-1">
               <button
                 type="button"
@@ -360,7 +360,7 @@ export function PostponeReviewModal({
             <button
               type="button"
               onClick={() => setViewMonth(startOfMonth(today))}
-              className="inline-flex max-lg:min-h-11 items-center gap-1 rounded-md text-xs font-medium text-primary hover:underline cursor-pointer max-lg:px-2.5"
+              className="inline-flex max-lg:min-h-11 items-center gap-1 rounded-md text-xs font-medium text-primary hover:underline cursor-pointer max-lg:px-2"
             >
               <RotateCcw className="size-3" /> Mês atual
             </button>
@@ -369,7 +369,7 @@ export function PostponeReviewModal({
           {/* Weekday headers */}
           <div className="grid grid-cols-7 gap-1 text-center mb-1">
             {WEEKDAY_LABELS.map((w) => (
-              <span key={w} className="text-[11px] font-semibold text-fg-subtle py-0.5">
+              <span key={w} className="text-[11px] font-semibold text-fg-subtle py-1">
                 {w}
               </span>
             ))}

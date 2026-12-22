@@ -399,7 +399,7 @@ export function ErrorNoteModal({
         </div>
 
         {effectiveNote && (
-          <div className="rounded-lg bg-surface-muted/30 p-3 space-y-2.5">
+          <div className="rounded-lg bg-surface-muted/30 p-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-medium text-fg">
                 <Layers className="size-4 text-primary" />
@@ -456,10 +456,10 @@ export function ErrorNoteModal({
                 {effectiveNote.flashcards.map((card, idx) => (
                   <li
                     key={card.id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-lg bg-surface px-3 py-2.5 text-xs"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg bg-surface px-3 py-2 text-xs"
                   >
                     <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1">
                         <span className="font-semibold text-fg">Flashcard {idx + 1}</span>
                         <Badge tone={card.answer === 'certo' ? 'success' : 'danger'}>
                           {card.answer === 'certo' ? 'Certo' : 'Errado'}
@@ -468,7 +468,7 @@ export function ErrorNoteModal({
                       </div>
                       <p className="wrap-anywhere text-fg-muted leading-relaxed">{card.statement}</p>
                     </div>
-                    <div className="flex shrink-0 items-center justify-end gap-1.5 max-sm:pt-1">
+                    <div className="flex shrink-0 items-center justify-end gap-1 max-sm:pt-1">
                       <Button
                         type="button"
                         variant="secondary"

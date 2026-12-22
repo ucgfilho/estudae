@@ -77,7 +77,7 @@ export function ProfileModal({ open, onClose }: ProfileModalProps) {
         </>
       }
     >
-      <div className="space-y-5">
+      <div className="space-y-4">
         {error && (
           <Alert tone="danger" onClose={() => setError(null)}>
             {error}

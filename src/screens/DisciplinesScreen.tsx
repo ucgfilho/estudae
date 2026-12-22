@@ -268,7 +268,7 @@ export function DisciplinesScreen() {
       />
 
       {actionError && (
-        <Alert tone="danger" title="Não foi possível concluir a ação" onClose={() => setActionError(null)}>
+        <Alert tone="danger" title="A ação não foi concluída" onClose={() => setActionError(null)}>
           {actionError}
         </Alert>
       )}
@@ -276,7 +276,7 @@ export function DisciplinesScreen() {
 
       {/* Disciplines Selection Tabs */}
       <div className="overflow-x-auto pb-1">
-        <div className="inline-flex w-max min-w-full flex-nowrap gap-1.5 p-1 rounded-xl bg-surface">
+        <div className="inline-flex w-max min-w-full flex-nowrap gap-1 p-1 rounded-xl bg-surface">
           {disciplines.map((d) => {
             const isSelected = d.id === currentDiscipline?.id;
             return (
@@ -334,14 +334,14 @@ export function DisciplinesScreen() {
 
           {/* Topics Search and Filter Bar */}
           {disciplineTopics.length > 0 && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
               <div className="relative w-full sm:flex-1 sm:max-w-md">
                 <Input
                   type="text"
                   placeholder="Buscar tópico por palavra-chave..."
                   value={topicSearch}
                   onChange={(e) => setTopicSearch(e.target.value)}
-                  className="pr-11"
+                  className="pr-10"
                 />
                 {topicSearch ? (
                   <button
@@ -382,7 +382,7 @@ export function DisciplinesScreen() {
                     )}
                   >
                     {/* Main Topic Row */}
-                    <div className="flex flex-col justify-between gap-3 px-3 py-3 sm:p-3.5 @min-[46rem]:flex-row @min-[46rem]:items-center">
+                    <div className="flex flex-col justify-between gap-3 px-3 py-3 sm:p-3 @min-[46rem]:flex-row @min-[46rem]:items-center">
                       <div className="flex items-start sm:items-center gap-2 min-w-0 flex-1">
                         <span title="Arrastar para reordenar" className="cursor-grab touch-none max-sm:mt-1" data-drag-handle>
                           <GripVertical className="size-4 text-fg-subtle shrink-0" />
@@ -393,7 +393,7 @@ export function DisciplinesScreen() {
                             type="button"
                             onClick={() => toggleExpand(topic.id)}
                             aria-expanded={isExpanded}
-                            className="size-7 max-lg:size-11 inline-flex items-center justify-center rounded-lg hover:bg-surface-muted text-fg-subtle shrink-0 max-sm:-my-1.5"
+                            className="size-7 max-lg:size-11 inline-flex items-center justify-center rounded-lg hover:bg-surface-muted text-fg-subtle shrink-0 max-sm:-my-1"
                             title={isExpanded ? 'Recolher subtópicos' : 'Expandir subtópicos'}
                           >
                             <ChevronRight
@@ -417,7 +417,7 @@ export function DisciplinesScreen() {
                             {!topic.active && <Badge tone="danger">Desativado</Badge>}
                           </div>
                           {topic.notes && (
-                            <p className="mt-0.5 text-xs text-fg-muted wrap-anywhere">{topic.notes}</p>
+                            <p className="mt-1 text-xs text-fg-muted wrap-anywhere">{topic.notes}</p>
                           )}
                         </div>
                       </div>
@@ -494,13 +494,13 @@ export function DisciplinesScreen() {
 
                     {/* Subtopics List (nested) */}
                     <Collapsible open={isExpanded && subtopics.length > 0}>
-                      <div className="bg-surface-muted/30 px-3 sm:px-6 py-2 space-y-1.5" data-sort-group={`sub-${topic.id}`}>
+                      <div className="bg-surface-muted/30 px-3 sm:px-6 py-2 space-y-1" data-sort-group={`sub-${topic.id}`}>
                         {subtopics.map((sub, sIdx) => (
                           <div
                             key={sub.id}
                             data-sort-id={sub.id}
                             onPointerDown={(e) => handleSortPointerDown(e, sub.id, `sub-${topic.id}`)}
-                            className="flex flex-col justify-between gap-2.5 rounded-lg bg-surface p-2.5 sm:p-3 text-xs @min-[46rem]:flex-row @min-[46rem]:items-center"
+                            className="flex flex-col justify-between gap-2 rounded-lg bg-surface p-2 sm:p-3 text-xs @min-[46rem]:flex-row @min-[46rem]:items-center"
                           >
                             <div className="flex flex-wrap items-center gap-2 min-w-0">
                               <span className="touch-none" data-drag-handle><GripVertical className="size-3.5 text-fg-subtle cursor-grab shrink-0" /></span>
@@ -650,19 +650,19 @@ export function DisciplinesScreen() {
               loading={isDeletingAll}
               onClick={handleDeleteAll}
             >
-              Confirmar Exclusão
+              Confirmar exclusão
             </Button>
           </>
         }
       >
         <div className="space-y-4 text-sm">
-          <Alert tone="danger" title="Atenção: Ação irreversível">
-            Todos os tópicos selecionados serão permanentemente excluídos. Suas sessões de estudo, histórico de tempo, registros de questões e notas do Caderno de Erros continuarão intactos (apenas desvinculados do tópico).
+          <Alert tone="danger" title="Esta ação não pode ser desfeita">
+            Os tópicos selecionados serão excluídos. Suas sessões de estudo, histórico de tempo, registros de questões e notas do Caderno de Erros continuarão salvos, mas ficarão sem vínculo com esses tópicos.
           </Alert>
 
           <div>
             <label className="text-xs font-semibold uppercase text-fg-subtle block mb-2">
-              Escolha o escopo da exclusão:
+              O que deseja excluir?
             </label>
             <div className="space-y-2">
               <label
@@ -683,7 +683,7 @@ export function DisciplinesScreen() {
                 />
                 <div
                   className={cn(
-                    'mt-0.5 size-4 shrink-0 rounded-full bg-field transition-all flex items-center justify-center',
+                    'mt-1 size-4 shrink-0 rounded-full bg-field transition-all flex items-center justify-center',
                     deleteAllScope === 'current'
                       ? 'bg-danger/10'
                       : ''
@@ -702,7 +702,7 @@ export function DisciplinesScreen() {
                     {currentDiscipline && <DisciplineDot color={currentDiscipline.color} />}
                     <span>Apenas da disciplina atual: {currentDiscipline?.name}</span>
                   </div>
-                  <p className="text-xs text-fg-muted mt-0.5">
+                  <p className="text-xs text-fg-muted mt-1">
                     Excluirá {currentDisciplineAllTopicsCount === 1 ? '1 tópico' : `${currentDisciplineAllTopicsCount} tópicos`} de {currentDiscipline?.name}. Os tópicos das outras disciplinas não serão afetados.
                   </p>
                 </div>
@@ -726,7 +726,7 @@ export function DisciplinesScreen() {
                 />
                 <div
                   className={cn(
-                    'mt-0.5 size-4 shrink-0 rounded-full bg-field transition-all flex items-center justify-center',
+                    'mt-1 size-4 shrink-0 rounded-full bg-field transition-all flex items-center justify-center',
                     deleteAllScope === 'all'
                       ? 'bg-danger/10'
                       : ''
@@ -744,7 +744,7 @@ export function DisciplinesScreen() {
                   <div className="font-semibold text-fg">
                     Todas as {disciplines.length} disciplinas ({totalTopicsCount} {totalTopicsCount === 1 ? 'tópico' : 'tópicos'} no total)
                   </div>
-                  <p className="text-xs text-fg-muted mt-0.5">
+                  <p className="text-xs text-fg-muted mt-1">
                     Limpará completamente a lista de tópicos de todo o edital (útil para reiniciar ou reimportar todos os checklists).
                   </p>
                 </div>

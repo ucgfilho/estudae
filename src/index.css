@@ -251,9 +251,18 @@ details:not(.disclosure)[open]::details-content { opacity: 1; }
 @layer base {
   :root {
     color-scheme: light;
-    /* Escala compartilhada por páginas, cards, formulários e diálogos. */
-    --page-gap: 1.5rem;
-    --panel-padding: 1rem;
+    /* Escala de espaçamento 8pt, com degraus de 4px para micro-ajustes. */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-10: 2.5rem;
+    --space-12: 3rem;
+    --space-16: 4rem;
+    --page-gap: var(--space-6);
+    --panel-padding: var(--space-4);
     --control-height: 2.5rem;
     --control-height-sm: 2.25rem;
     --control-height-lg: 2.75rem;
@@ -468,7 +477,7 @@ details:not(.disclosure)[open]::details-content { opacity: 1; }
     min-width: 0;
   }
   .skip-link {
-    @apply sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-brand focus:px-3.5 focus:py-2 focus:text-xs focus:font-semibold focus:text-primary-fg;
+    @apply sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-brand focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-primary-fg;
   }
   /* Expansão e recolhimento fluídos para seções controladas por estado. */
   .collapsible {
@@ -578,7 +587,7 @@ input[type='number']::-webkit-outer-spin-button {
 
 @media (width < 40rem) {
   :root {
-    --page-gap: 1.25rem;
+    --page-gap: var(--space-4);
   }
   /* Distribui ações por conteúdo, sem apertar rótulos longos. */
   .page-actions > div:not([role='group']) {
@@ -602,7 +611,7 @@ input[type='number']::-webkit-outer-spin-button {
 
 @media (width >= 40rem) {
   :root {
-    --panel-padding: 1.25rem;
+    --panel-padding: var(--space-6);
   }
   .stats-grid {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));

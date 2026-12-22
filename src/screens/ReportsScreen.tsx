@@ -192,7 +192,7 @@ export function ReportsScreen() {
       {preferenceError && <p role="alert" className="reports-print-hide text-sm text-danger">{preferenceError}</p>}
       {/* Granularity & Time Filter Bar */}
       <div className="reports-print-hide flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 pb-3">
-        <div className="flex flex-col min-[28rem]:flex-row min-[28rem]:items-center gap-1.5 min-[28rem]:gap-2">
+        <div className="flex flex-col min-[28rem]:flex-row min-[28rem]:items-center gap-1 min-[28rem]:gap-2">
           <span className="text-xs font-medium text-fg-muted">Agrupamento:</span>
           <Segmented
             label="Agrupamento do relatório"
@@ -208,7 +208,7 @@ export function ReportsScreen() {
           />
         </div>
 
-        <div className="flex flex-col min-[28rem]:flex-row min-[28rem]:items-center gap-1.5 min-[28rem]:gap-2">
+        <div className="flex flex-col min-[28rem]:flex-row min-[28rem]:items-center gap-1 min-[28rem]:gap-2">
           <span className="text-xs font-medium text-fg-muted">Período:</span>
           <Segmented
             label="Período do relatório"
@@ -322,8 +322,8 @@ export function ReportsScreen() {
           {discAccuracy.some((d) => d.total > 0) ? (
             <ul role="list" className="space-y-2">
               {discAccuracy.map((d) => (
-                <li key={d.disciplineId} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 rounded-lg bg-surface-muted px-3 py-3.5">
-                  <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2.5 gap-y-0.5 text-sm">
+                <li key={d.disciplineId} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 rounded-lg bg-surface-muted px-3 py-3">
+                  <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-1 text-sm">
                     <span className="grid h-[1lh] shrink-0 place-items-center">
                       <DisciplineDot color={d.color} />
                     </span>
@@ -376,14 +376,14 @@ export function ReportsScreen() {
                 return (
                   <div
                     key={item.topicId}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-lg bg-danger-soft/10 text-xs"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2 rounded-lg bg-danger-soft/10 text-xs"
                   >
                     <div className="min-w-0 wrap-anywhere">
-                      <div className="flex items-start gap-1.5 font-semibold text-fg">
+                      <div className="flex items-start gap-1 font-semibold text-fg">
                         <AlertTriangle className="size-3.5 text-danger shrink-0" />
                         <span>{item.title}</span>
                       </div>
-                      <div className="text-fg-muted mt-0.5">{d?.name}</div>
+                      <div className="text-fg-muted mt-1">{d?.name}</div>
                     </div>
                     <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
                       <span className="text-fg-subtle">
