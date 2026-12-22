@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Play, Clock3, BookOpen, Repeat2, CheckCircle2, Trash2, ChevronDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { Play, Clock3, BookOpen, Repeat2, CheckCircle2, Trash2, ChevronDown } from 'lucide-react';
 import { useDisciplines, useTopics, useSessions, useSettings, useReviews, useActiveTimer } from '../hooks/useData';
 import { cycleCompletions, manualPlannedSessions, previewCycle, type CycleActivity } from '../domain/schedule';
 import { startCycleTimer } from '../services/timer';
@@ -160,14 +160,6 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
     } catch (err) { setError(errorMessage(err)); }
     finally { setStartingKey(null); }
   }
-  async function moveEntry(entry: QueueEntry, direction: -1 | 1) {
-    const keyOf = (item: QueueEntry) => item.kind === 'automatic' ? `${item.activity.discipline.id}:${item.activity.topic?.id ?? ''}` : `session:${item.session.id}`;
-    const keys = entries.map(keyOf);
-    const index = keys.indexOf(keyOf(entry)); const target = index + direction;
-    if (index < 0 || target < 0 || target >= keys.length) return;
-    [keys[index], keys[target]] = [keys[target], keys[index]];
-    await updateSettings({ cycleActivityOrder: keys });
-  }
   return <div className="@container space-y-4">
     {due > 0 && <Alert tone="warning" title="Reserve um momento para revisar">
       <Link to="/revisoes" className="font-medium underline">{due === 1 ? '1 revisão para fazer' : `${due} revisões para fazer`}</Link>. Depois, continue seu ciclo daqui.
@@ -225,6 +217,14 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
                 <span>Ao finalizar, a próxima sessão fica disponível. Sua posição fica salva.</span>
               </p>
               <div className="ml-auto flex items-center gap-1">
+                <IconButton
+                  className="action-button hover:bg-primary-soft hover:text-primary"
+                  size="sm"
+                  disabled={startingKey === `cycle-${next.position}`}
+                  label={`Iniciar sessão ${next.position} de ${next.discipline.name}`}
+                  icon={<Play className="size-4" />}
+                  onClick={() => void startEntry({ kind: 'automatic', activity: next }, `cycle-${next.position}`)}
+                />
                 <IconButton
                   className="action-button text-success hover:bg-success-soft hover:text-success active:bg-success-soft active:brightness-95"
                   size="sm"
@@ -309,8 +309,6 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
                     {(session || !timeGoalsDisabled) && <span className="inline-flex items-center gap-1 whitespace-nowrap"><Clock3 className="size-3.5" aria-hidden />{minutes} min</span>}
                   </div>
                   <div className="ml-auto flex items-center gap-1">
-                    <IconButton size="sm" label={`Mover ${title} para cima`} disabled={idx === 0} icon={<ArrowUp className="size-4" />} onClick={() => void moveEntry(entry, -1)} />
-                    <IconButton size="sm" label={`Mover ${title} para baixo`} disabled={idx === entries.length - 1} icon={<ArrowDown className="size-4" />} onClick={() => void moveEntry(entry, 1)} />
                     <IconButton className="action-button" size="sm" label={`Iniciar sessão: ${title}`} disabled={startingKey === entryKey} icon={<Play className="size-4" />} onClick={() => void startEntry(entry, entryKey)} />
                     <IconButton
                       className="action-button text-success hover:bg-success-soft hover:text-success active:bg-success-soft active:brightness-95"

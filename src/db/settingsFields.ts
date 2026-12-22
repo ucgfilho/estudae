@@ -23,7 +23,6 @@ export const workspacePreferenceFields = {
     disciplineId: z.string().min(1),
     topicId: z.string().nullable(),
   })).optional(),
-  cycleActivityOrder: z.array(z.string()).optional(),
   contestExamBoard: z.string().optional(),
   contestCreatedAt: z.string().optional(),
   contestHidden: z.boolean().optional(),

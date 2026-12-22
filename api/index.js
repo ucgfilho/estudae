@@ -5820,7 +5820,6 @@ var workspacePreferenceFields = {
 		disciplineId: string().min(1),
 		topicId: string().nullable()
 	})).optional(),
-	cycleActivityOrder: array(string()).optional(),
 	contestExamBoard: string().optional(),
 	contestCreatedAt: string().optional(),
 	contestHidden: boolean().optional()
