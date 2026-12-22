@@ -300,6 +300,7 @@ export function computeRank(input: RankInput): RankState {
     const a = activity.get(day);
     const valid = isValid(a);
     const closed = day < today;
+    const isSunday = new Date(`${day}T00:00:00Z`).getUTCDay() === 0;
 
     if (valid || (a && (a.reviews > 0 || a.flashHits + a.flashMisses > 0))) {
       let gain = 0;
@@ -352,6 +353,9 @@ export function computeRank(input: RankInput): RankState {
         shield = true;
         apply(day, 'shield-earned', 0, `${XP.shieldEveryStudyDays} dias seguidos: Escudo de Patente conquistado`);
       }
+    } else if (closed && hasStarted && isSunday) {
+      // Domingo é descanso: não aumenta ausências nem aplica penalidade.
+      continue;
     } else if (closed && hasStarted) {
       absentDays++;
       const n = missStreak + 1;
