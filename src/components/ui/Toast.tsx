@@ -81,8 +81,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             role={activeToast.tone === 'danger' ? 'alert' : 'status'}
             className={cn(
               activeToast.closing ? 'animate-toast-out' : 'animate-toast-in',
-              'pointer-events-auto flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg shadow-lg ring-1 ring-border/60 in-data-[theme=dark]:ring-border transition-all duration-300 ease-out',
-              activeToast.tone === 'success' ? 'bg-success-soft' : 'bg-danger-soft',
+              'pointer-events-auto flex items-center gap-3 rounded-lg border border-border bg-surface px-3.5 py-3 text-sm font-medium text-fg shadow-sm',
             )}
           >
             {activeToast.tone === 'success' ? (

@@ -118,9 +118,8 @@ export function LoadingState({ label = 'Carregando…', className }: { label?: s
   return (
     <div role="status" aria-live="polite" className={cn('flex min-h-44 w-full items-center justify-center px-4 py-8', className)}>
       <div className="w-full max-w-md rounded-2xl border border-border bg-surface px-6 py-6 shadow-sm">
-        <div className="mb-5 flex items-center justify-between gap-4">
+        <div className="mb-5">
           <span className="text-lg font-bold tracking-tight text-fg">estudaê</span>
-          <span className="text-xs text-fg-subtle">Carregando</span>
         </div>
         <p className="text-sm font-medium leading-relaxed text-fg">{label}</p>
         <div className="loading-progress mt-5 h-1 overflow-hidden rounded-full bg-primary/10" aria-hidden="true">
