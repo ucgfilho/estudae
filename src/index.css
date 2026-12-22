@@ -605,6 +605,74 @@ input[type='number']::-webkit-outer-spin-button {
   fill: var(--fg-subtle);
 }
 
+.reports-print-heading { display: none; }
+
+@media print {
+  @page { size: A4 landscape; margin: 12mm; }
+
+  :root, :root[data-theme='dark'] {
+    color-scheme: light;
+    --canvas: #ffffff;
+    --surface: #ffffff;
+    --surface-muted: #f1f5f9;
+    --surface-elevated: #ffffff;
+    --surface-header: #e5edf8;
+    --border: #dbe4ee;
+    --fg: #1e293b;
+    --fg-muted: #3d4e64;
+    --fg-subtle: #455973;
+    --primary: #1e40af;
+    --primary-soft: #d6e3ff;
+    --accent: #b45309;
+    --chart-planned: #15803d;
+  }
+
+  body * { visibility: hidden !important; }
+  .reports-print-area, .reports-print-area * { visibility: visible !important; }
+  .reports-print-area {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    color: #1e293b;
+    font-family: Arial, sans-serif;
+  }
+  .reports-print-heading {
+    display: block;
+    margin: 0 0 8mm;
+    padding: 0 0 5mm;
+    border-bottom: 2px solid #1e40af;
+    break-after: avoid;
+  }
+  .reports-print-heading h1 {
+    margin: 1mm 0;
+    color: #1e293b;
+    font-size: 22pt;
+    font-weight: 700;
+  }
+  .reports-print-heading p { margin: 0; color: #3d4e64; font-size: 9pt; }
+  .reports-print-heading .reports-print-eyebrow {
+    color: #1e40af;
+    font-size: 8pt;
+    font-weight: 700;
+    letter-spacing: .12em;
+  }
+  .reports-print-area > .grid { gap: 6mm !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .reports-print-area > .grid > *,
+  .reports-print-area section {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .reports-print-area [class*='h-60'],
+  .reports-print-area [class*='h-72'] { height: 62mm !important; }
+  .reports-print-area .recharts-surface { overflow: visible; }
+  .reports-print-area .recharts-cartesian-grid line { stroke: #dbe4ee !important; }
+  .reports-print-area .recharts-cartesian-axis-tick-value,
+  .reports-print-area .recharts-legend-item-text { fill: #3d4e64 !important; color: #3d4e64 !important; }
+  .reports-print-area .recharts-tooltip-wrapper { display: none !important; }
+  .reports-print-area [class*='shadow'] { box-shadow: none !important; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+}
+
 /* Paleta azul da navegação, independente da preferência de cores do sistema. */
 :root { --navigation-background: #1e3a8a; }
 :root[data-theme="dark"] { --navigation-background: #050507; }
