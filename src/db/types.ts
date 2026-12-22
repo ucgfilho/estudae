@@ -260,6 +260,7 @@ export interface Settings {
   topicProgressHistory?: TopicProgressSnapshot[];
   flashcardDraft?: { date: DateKey; progress: string };
   skippedCycleActivities?: { position: number; disciplineId: string; topicId: string | null }[];
+  cycleActivityOrder?: string[];
   contestExamBoard?: string;
   contestCreatedAt?: string;
   contestHidden?: boolean;

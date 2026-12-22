@@ -189,16 +189,21 @@ export function startPlannedTimer(sessionId: string, now = Date.now()) {
 export function finishTimer(now = Date.now()) {
   return serialTimer(() => finishTimerInternal(now));
 }
-export function startCycleTimer(minutes?: number, now = Date.now()) {
+export function startCycleTimer(minutes?: number, now = Date.now(), selected?: { disciplineId: string; topicId: string | null; objective?: string }) {
   return serialTimer(async () => {
     const settings = await db.settings.get('settings');
     if (!settings) throw new ValidationError('Configurações não encontradas.');
     const next = nextCycleActivity({ settings, disciplines: await db.disciplines.toArray(),
       topics: await db.topics.toArray(), sessions: await db.sessions.toArray(),
       questionLogs: await db.questionLogs.toArray(), errorNotes: await db.errorNotes.toArray() });
-    if (!next) throw new ValidationError('O ciclo não tem atividades disponíveis. Confira as disciplinas e os tópicos do edital.');
-    return startAdHocTimerInternal({ disciplineId: next.discipline.id, topicId: next.topic?.id ?? null,
-      objective: next.topic?.title ?? next.discipline.name, notes: '', plannedMinutes: minutes ?? next.minutes,
+    if (!next && !selected) throw new ValidationError('O ciclo não tem atividades disponíveis. Confira as disciplinas e os tópicos do edital.');
+    const disciplineId = selected?.disciplineId ?? next!.discipline.id;
+    const topicId = selected?.topicId ?? next!.topic?.id ?? null;
+    const discipline = await db.disciplines.get(disciplineId);
+    const topic = topicId ? await db.topics.get(topicId) : null;
+    if (!discipline?.active || (topicId && (!topic?.active || topic.disciplineId !== disciplineId))) throw new ValidationError('Esta atividade não está mais disponível no ciclo.');
+    return startAdHocTimerInternal({ disciplineId, topicId,
+      objective: selected?.objective ?? topic?.title ?? discipline.name, notes: '', plannedMinutes: minutes ?? next?.minutes ?? 60,
       cycleStudy: true }, now);
   });
 }

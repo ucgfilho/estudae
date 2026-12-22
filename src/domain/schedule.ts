@@ -127,7 +127,11 @@ export function previewCycle(input: CycleInput, count = 7): CycleActivity[] {
       status: 'concluida', actualSeconds: next.minutes * 60, endedAt: `9999-${i}`, createdAt: `9999-${i}`,
       history: [{ type: 'executada', description: CYCLE_COMPLETION, at: '' }] } as StudySession);
   }
-  return result;
+  const priority = new Map((input.settings as CycleInput['settings'] & { cycleActivityOrder?: string[] }).cycleActivityOrder?.map((key, index) => [key, index]) ?? []);
+  return result.map((activity, index) => ({ activity, index })).sort((a, b) => {
+    const key = (item: CycleActivity) => `${item.discipline.id}:${item.topic?.id ?? ''}`;
+    return (priority.get(key(a.activity)) ?? Number.MAX_SAFE_INTEGER) - (priority.get(key(b.activity)) ?? Number.MAX_SAFE_INTEGER) || a.index - b.index;
+  }).map(({ activity }) => activity);
 }
 
 /** Planos automáticos legados permanecem no backup, mas não geram obrigações. */
