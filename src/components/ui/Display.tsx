@@ -115,20 +115,18 @@ export function EmptyState({ icon, title, description, action, className }: { ic
 }
 
 export function LoadingState({ label = 'Carregando…', className }: { label?: string; className?: string }) {
-  const [animatedIconReady, setAnimatedIconReady] = useState(false);
-
   return (
-    <div role="status" className={cn('flex items-center justify-center gap-3 py-10 text-sm text-fg-muted', className)}>
-      <span className="relative size-9 shrink-0" aria-hidden="true">
-        <img src="/favicon.svg?v=5" alt="" className="absolute inset-0 size-full" />
-        <img
-          src="/estudae-loading.gif?v=1"
-          alt=""
-          className={cn('loading-brand-gif absolute inset-0 size-full transition-opacity', animatedIconReady ? 'opacity-100' : 'opacity-0')}
-          onLoad={() => setAnimatedIconReady(true)}
-        />
-      </span>
-      {label}
+    <div role="status" aria-live="polite" className={cn('loading-state', className)}>
+      <div className="loading-panel">
+        <div className="loading-brand-row">
+          <span className="loading-wordmark">estudaê</span>
+          <span className="loading-status"><span aria-hidden="true" />Preparando</span>
+        </div>
+        <div className="loading-rule" aria-hidden="true"><span /></div>
+        <p className="loading-label">{label}</p>
+        <p className="loading-hint">Organizando seu ambiente de estudos</p>
+        <div className="loading-progress" aria-hidden="true"><span /></div>
+      </div>
     </div>
   );
 }
