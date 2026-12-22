@@ -28,10 +28,18 @@ import { createTopic, deleteAllTopics, importTopics, setTopicStatus, updateTopic
 import { computeRank } from '../../domain/rank';
 import { reviewBuckets } from '../../domain/metrics';
 import { addDays, todayKey } from '../../lib/dates';
+import { updateSettings } from '../../services/settings';
+import { intervalsAfterAddingStages } from '../../domain/reviews';
 
 describe('services/persistence & workflows', () => {
   beforeEach(async () => {
     await resetDatabase(db);
+  });
+
+  it('move a revisão diretamente para o novo intervalo menor e ignora novo intervalo maior', () => {
+    const pending = [{ status: 'pendente' as const, intervalDays: 30 }];
+    expect(intervalsAfterAddingStages(pending, [1, 7, 30], [1, 7, 10, 30])[0].intervalDays).toBe(10);
+    expect(intervalsAfterAddingStages(pending, [1, 7, 30], [1, 7, 30, 40])[0].intervalDays).toBe(30);
   });
 
   it('exporta texto potencialmente interpretável como fórmula e mantém números tipados', () => {
@@ -345,6 +353,48 @@ describe('services/persistence & workflows', () => {
     reviews = await db.reviews.where('disciplineId').equals('logica-programacao').toArray();
     expect(reviews.length).toBe(4);
     expect(reviews.filter(r => r.status === 'pendente').map(r => r.intervalDays)).toEqual([30]);
+  });
+
+  it('recua a revisão pendente de 30 para 15 dias ao inserir uma etapa e depois segue para 30', async () => {
+    await ensureSeed(db);
+    await db.settings.update('settings', { reviewIntervals: [1, 7, 30] });
+    const count = await scheduleTopicReviews('logica-programacao', null, 'Ciclo atualizado', todayKey());
+    expect(count).toBe(1);
+    await completeReview((await db.reviews.toArray())[0].id);
+    const review7 = (await db.reviews.toArray()).find((review) => review.status === 'pendente')!;
+    await completeReview(review7.id);
+    const review30 = (await db.reviews.toArray()).find((review) => review.status === 'pendente')!;
+    expect(review30.intervalDays).toBe(30);
+
+    await updateSettings({ reviewIntervals: [1, 7, 15, 30] });
+    const review15 = (await db.reviews.toArray()).find((review) => review.status === 'pendente')!;
+    expect(review15.intervalDays).toBe(15);
+
+    await completeReview(review15.id);
+    expect((await db.reviews.toArray()).filter((review) => review.status === 'pendente').map((review) => review.intervalDays)).toEqual([30]);
+  });
+
+  it('mantém revisões de 15 e 30 dias quando o novo intervalo de 40 dias vem depois delas', async () => {
+    await ensureSeed(db);
+    await db.settings.update('settings', { reviewIntervals: [1, 7, 15, 30] });
+    const count = await scheduleTopicReviews('logica-programacao', null, 'Ciclo sem recuo', todayKey());
+    expect(count).toBe(1);
+    let pending = (await db.reviews.toArray()).find((review) => review.status === 'pendente')!;
+    await completeReview(pending.id); // 1 -> 7
+    pending = (await db.reviews.toArray()).find((review) => review.status === 'pendente')!;
+    await completeReview(pending.id); // 7 -> 15
+    pending = (await db.reviews.toArray()).find((review) => review.status === 'pendente')!;
+    expect(pending.intervalDays).toBe(15);
+
+    await updateSettings({ reviewIntervals: [1, 7, 15, 30, 40] });
+    pending = (await db.reviews.toArray()).find((review) => review.status === 'pendente')!;
+    expect(pending.intervalDays).toBe(15);
+
+    await completeReview(pending.id);
+    pending = (await db.reviews.toArray()).find((review) => review.status === 'pendente')!;
+    expect(pending.intervalDays).toBe(30);
+    await updateSettings({ reviewIntervals: [1, 7, 15, 30, 40] });
+    expect((await db.reviews.toArray()).find((review) => review.status === 'pendente')?.intervalDays).toBe(30);
   });
 
   it('mantém a próxima revisão de um erro revisado na fila até a conclusão explícita', async () => {

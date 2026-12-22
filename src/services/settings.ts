@@ -4,6 +4,7 @@ import { DEFAULT_SETTINGS } from '../db/seed';
 import { isValidDateKey } from '../lib/dates';
 import { ValidationError } from './sessions';
 import { getActiveContestScopeId, getLocalSessionId, syncBatchMutationsToApi } from './auth';
+import { intervalsAfterAddingStages } from '../domain/reviews';
 
 export async function getSettings(): Promise<Settings> {
   const settings = await db.settings.get(SETTINGS_ID);
@@ -34,7 +35,16 @@ export async function updateSettings({ theme: _theme, ...patch }: Partial<Omit<S
   if (sessionId !== getLocalSessionId() || scope !== getActiveContestScopeId()) {
     throw new Error('O concurso ou a sessão mudou antes do salvamento.');
   }
-  if (!await syncBatchMutationsToApi([{ table: 'settings', action: 'patch', changes: patch }], scope)) {
+  const existingReviews = db.reviews.toArraySync();
+  const migratedReviews = patch.reviewIntervals
+    ? intervalsAfterAddingStages(existingReviews, current.reviewIntervals, patch.reviewIntervals)
+    : existingReviews;
+  const changedReviews = migratedReviews.filter((review, index) => review.intervalDays !== existingReviews[index]?.intervalDays);
+  const operations = [
+    { table: 'settings' as const, action: 'patch' as const, changes: patch },
+    ...(changedReviews.length ? [{ table: 'reviews' as const, action: 'upsert' as const, records: changedReviews }] : []),
+  ];
+  if (!await syncBatchMutationsToApi(operations, scope)) {
     throw new Error('O servidor não confirmou o salvamento. Confira sua conexão e salve novamente.');
   }
   if (sessionId !== getLocalSessionId() || scope !== getActiveContestScopeId()) {
@@ -42,4 +52,5 @@ export async function updateSettings({ theme: _theme, ...patch }: Partial<Omit<S
   }
   const latest = db.settings.getSync(SETTINGS_ID) ?? current;
   db.applyLocalSettings({ ...latest, ...patch, theme: 'light', id: SETTINGS_ID });
+  if (changedReviews.length) db.reviews.replaceAllSilent(migratedReviews);
 }
