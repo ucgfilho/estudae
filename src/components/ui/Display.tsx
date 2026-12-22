@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, type ReactNode } from 'react';
-import { AlertTriangle, CheckCircle2, Info, Loader2, XCircle, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, XCircle, X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 export type Tone = 'neutral' | 'primary' | 'accent' | 'success' | 'warning' | 'danger' | 'info';
@@ -115,9 +115,19 @@ export function EmptyState({ icon, title, description, action, className }: { ic
 }
 
 export function LoadingState({ label = 'Carregando…', className }: { label?: string; className?: string }) {
+  const [animatedIconReady, setAnimatedIconReady] = useState(false);
+
   return (
-    <div role="status" className={cn('flex items-center justify-center gap-2 py-10 text-sm text-fg-muted', className)}>
-      <Loader2 className="size-4 animate-spin" aria-hidden />
+    <div role="status" className={cn('flex items-center justify-center gap-3 py-10 text-sm text-fg-muted', className)}>
+      <span className="relative size-9 shrink-0" aria-hidden="true">
+        <img src="/favicon.svg?v=5" alt="" className="absolute inset-0 size-full" />
+        <img
+          src="/estudae-loading.gif?v=1"
+          alt=""
+          className={cn('loading-brand-gif absolute inset-0 size-full transition-opacity', animatedIconReady ? 'opacity-100' : 'opacity-0')}
+          onLoad={() => setAnimatedIconReady(true)}
+        />
+      </span>
       {label}
     </div>
   );

@@ -29,6 +29,10 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .loading-brand-gif { display: none; }
+}
+
 @supports (interpolate-size: allow-keywords) {
   :root {
     interpolate-size: allow-keywords;
