@@ -157,7 +157,7 @@ export function ReportsScreen() {
       />
 
       {/* Global Summary Statistics */}
-      <section className="reports-print-area" aria-label="Dados de desempenho para exportação">
+      <section className="reports-print-area flex flex-col gap-4 @min-[40rem]:gap-6" aria-label="Dados de desempenho para exportação">
       <header className="reports-print-heading" aria-hidden="true">
         <p className="reports-print-eyebrow">BANCO DO NORDESTE · DESEMPENHO</p>
         <h1>Relatório de desempenho</h1>
@@ -191,7 +191,7 @@ export function ReportsScreen() {
 
       {preferenceError && <p role="alert" className="reports-print-hide text-sm text-danger">{preferenceError}</p>}
       {/* Granularity & Time Filter Bar */}
-      <div className="reports-print-hide flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 pb-3">
+      <div className="reports-print-hide flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
         <div className="flex flex-col min-[28rem]:flex-row min-[28rem]:items-center gap-1 min-[28rem]:gap-2">
           <span className="text-xs font-medium text-fg-muted">Agrupamento:</span>
           <Segmented
@@ -226,7 +226,7 @@ export function ReportsScreen() {
         </div>
       </div>
 
-      <div className="grid gap-6 @min-[52rem]:grid-cols-2 @min-[52rem]:gap-y-0">
+      <div className="grid gap-6 @min-[52rem]:grid-cols-2">
         {/* Chart 1: Planned vs Done Time */}
         <Card
           className="min-w-0 @min-[52rem]:row-span-2 @min-[52rem]:grid @min-[52rem]:grid-rows-subgrid"

@@ -662,6 +662,7 @@ input[type='number']::-webkit-outer-spin-button {
   body * { visibility: hidden !important; }
   .reports-print-area, .reports-print-area * { visibility: visible !important; }
   .reports-print-area {
+    display: block;
     position: absolute;
     inset: 0;
     width: 100%;
