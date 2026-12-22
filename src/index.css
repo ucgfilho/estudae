@@ -656,6 +656,15 @@ input[type='number']::-webkit-outer-spin-button {
     font-weight: 700;
     letter-spacing: .12em;
   }
+  .reports-print-hide { display: none !important; }
+  .reports-print-area > .stats-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 4mm !important;
+    margin-bottom: 7mm;
+  }
+  .reports-print-area > .stats-grid > * { break-inside: avoid; page-break-inside: avoid; }
+  .reports-print-area > .stats-grid [class*='p-'] { padding: 3mm !important; }
   .reports-print-area > .grid { gap: 6mm !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .reports-print-area > .grid > *,
   .reports-print-area section {

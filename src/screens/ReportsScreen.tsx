@@ -150,13 +150,19 @@ export function ReportsScreen() {
               icon={<Download className="size-4" />}
               onClick={handleExportChartsPdf}
             >
-              Exportar gráficos em PDF
+              Exportar Dados em PDF
             </Button>
           </div>
         }
       />
 
       {/* Global Summary Statistics */}
+      <section className="reports-print-area" aria-label="Dados de desempenho para exportação">
+      <header className="reports-print-heading" aria-hidden="true">
+        <p className="reports-print-eyebrow">BANCO DO NORDESTE · DESEMPENHO</p>
+        <h1>Relatório de desempenho</h1>
+        <p>Período: {periodDays === 'all' ? 'Todo o período' : `Últimos ${periodDays} dias`} · Agrupamento {timeGranularity === 'day' ? 'diário' : timeGranularity === 'week' ? 'semanal' : 'mensal'} · Emitido em {today}</p>
+      </header>
       <div className="stats-grid">
         <StatCard
           label="Tempo estudado"
@@ -183,9 +189,9 @@ export function ReportsScreen() {
         />
       </div>
 
-      {preferenceError && <p role="alert" className="text-sm text-danger">{preferenceError}</p>}
+      {preferenceError && <p role="alert" className="reports-print-hide text-sm text-danger">{preferenceError}</p>}
       {/* Granularity & Time Filter Bar */}
-      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 pb-3">
+      <div className="reports-print-hide flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 pb-3">
         <div className="flex flex-col min-[28rem]:flex-row min-[28rem]:items-center gap-1.5 min-[28rem]:gap-2">
           <span className="text-xs font-medium text-fg-muted">Agrupamento:</span>
           <Segmented
@@ -220,12 +226,6 @@ export function ReportsScreen() {
         </div>
       </div>
 
-      <section className="reports-print-area" aria-label="Gráficos de desempenho">
-      <header className="reports-print-heading" aria-hidden="true">
-        <p className="reports-print-eyebrow">BANCO DO NORDESTE · DESEMPENHO</p>
-        <h1>Relatório de desempenho</h1>
-        <p>Período: {periodDays === 'all' ? 'Todo o período' : `Últimos ${periodDays} dias`} · Agrupamento {timeGranularity === 'day' ? 'diário' : timeGranularity === 'week' ? 'semanal' : 'mensal'} · Emitido em {today}</p>
-      </header>
       <div className="grid gap-6 @min-[52rem]:grid-cols-2 @min-[52rem]:gap-y-0">
         {/* Chart 1: Planned vs Done Time */}
         <Card
@@ -311,7 +311,6 @@ export function ReportsScreen() {
       </div>
 
       <TopicProgressCharts data={topicData} />
-      </section>
 
       {/* Two columns: Accuracy by Discipline & Worst Performing Topics */}
       <div className="grid gap-6 @min-[48rem]:grid-cols-2">
@@ -407,6 +406,7 @@ export function ReportsScreen() {
           )}
         </Card>
       </div>
+      </section>
 
       {/* Gamification & Consistency Progression (Acompanhamento) */}
       <RankCard
