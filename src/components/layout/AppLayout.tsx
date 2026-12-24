@@ -10,7 +10,7 @@ import {
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { CelebrationLayer } from '../motivation/CelebrationLayer';
-import { LoadingState } from '../ui/Display';
+import { ScreenLoading } from '../ui/ScreenLoading';
 import { useActiveTimer, useDisciplines, useSettings, useWorkerTick } from '../../hooks/useData';
 import { elapsedSeconds } from '../../domain/timer';
 import { formatClock } from '../../lib/format';
@@ -139,7 +139,7 @@ export function AppLayout({ onSwitchContestScreen }: AppLayoutProps) {
           tabIndex={-1}
         >
           <div key={pathname} className="mx-auto w-full min-w-0 max-w-7xl animate-fade-in">
-            <Suspense fallback={<LoadingState label="Carregando tela..." />}>
+            <Suspense fallback={<ScreenLoading />}>
               <Outlet />
             </Suspense>
           </div>
