@@ -136,7 +136,19 @@ export function saveUserContests(contests: UserContestProfile[]): void {
   notifyContestListeners();
 }
 
-export async function refreshUserContests(): Promise<void> {
+const refreshes = new Map<string, Promise<void>>();
+
+export function refreshUserContests(): Promise<void> {
+  const key = getLocalSessionId();
+  if (!key) return Promise.resolve();
+  const pending = refreshes.get(key);
+  if (pending) return pending;
+  const refresh = loadContests().finally(() => refreshes.delete(key));
+  refreshes.set(key, refresh);
+  return refresh;
+}
+
+async function loadContests(): Promise<void> {
   const sessionId = getLocalSessionId();
   const rows = await fetchContestWorkspaces();
   if (!rows?.length || sessionId !== getLocalSessionId()) return;

@@ -1,3 +1,4 @@
+import { readGeneration } from './flashcardStream';
 import { randomInt } from 'node:crypto';
 import { z } from 'zod';
 import { MAX_FLASHCARDS_PER_ERROR_NOTE } from '../../src/db/types';
@@ -35,7 +36,7 @@ function drawAnswers(count: number): ('certo' | 'errado')[] {
   return answers;
 }
 
-export async function generateErrorNoteFlashcards(body: unknown, apiKey: string) {
+export async function generateErrorNoteFlashcards(body: unknown, apiKey: string, preview?: (text: string) => void, signal?: AbortSignal) {
   const input = inputSchema.safeParse(body);
   if (!input.success) throw new DtoValidationError('Informe uma explicação de até 50.000 caracteres e verifique o limite de flashcards da anotação.');
   if (!apiKey.trim()) {
@@ -58,6 +59,7 @@ export async function generateErrorNoteFlashcards(body: unknown, apiKey: string)
   for (const model of MODELS) {
     // A 400 may indicate that this model does not support the structured-output options.
     for (const simplified of [false, true]) {
+      signal?.throwIfAborted();
       const remaining = deadline - Date.now();
       if (remaining <= 0) break;
       const started = Date.now();
@@ -71,9 +73,10 @@ export async function generateErrorNoteFlashcards(body: unknown, apiKey: string)
         const generationConfig = simplified
           ? { responseMimeType: 'application/json', maxOutputTokens: 8192, temperature: 0.75 }
           : { thinkingConfig: model === 'gemini-3.5-flash-lite' ? { thinkingLevel: 'MINIMAL' } : model.startsWith('gemini-3.') ? { thinkingLevel: 'LOW' } : { thinkingBudget: 0 }, responseMimeType: 'application/json', responseSchema: schema, maxOutputTokens: 8192, temperature: 0.75 };
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        const timeout = AbortSignal.timeout(Math.min(ATTEMPT_TIMEOUT_MS, remaining));
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:${preview ? 'streamGenerateContent?alt=sse' : 'generateContent'}`, {
           method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey.trim() },
-          signal: AbortSignal.timeout(Math.min(ATTEMPT_TIMEOUT_MS, remaining)),
+          signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
           body: JSON.stringify({ systemInstruction: { parts: [{ text: `${instructions}\n${answerInstructions}` }] }, contents: [{ parts: [{ text: JSON.stringify(input.data) }] }], generationConfig }),
         });
         httpStatus = response.status;
@@ -91,12 +94,11 @@ export async function generateErrorNoteFlashcards(body: unknown, apiKey: string)
           quota ||= httpStatus === 429;
           retrySimple = httpStatus === 400 && !simplified;
         } else {
-          const data = await response.json() as { candidates?: { finishReason?: string; content?: { parts?: { thought?: boolean; text?: string }[] } }[] };
-          const candidate = data.candidates?.[0];
-          finishReason = candidate?.finishReason;
-          if (finishReason !== 'STOP') code = 'incomplete';
+          const generation = await readGeneration(response, preview);
+          finishReason = generation.finishReason;
+          if (finishReason !== 'STOP') { preview?.(''); code = 'incomplete'; }
           else {
-            const raw = candidate?.content?.parts?.filter((part) => part.thought !== true).map((part) => part.text ?? '').join('') ?? '';
+            const raw = generation.raw;
             const parsed: unknown = JSON.parse(raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''));
             const value = Array.isArray(parsed) ? parsed : (parsed as { cards?: unknown; flashcards?: unknown } | null)?.cards ?? (parsed as { flashcards?: unknown } | null)?.flashcards;
             const cards = cardsSchema.parse(value);
@@ -108,6 +110,8 @@ export async function generateErrorNoteFlashcards(body: unknown, apiKey: string)
           }
         }
       } catch (error) {
+        if (signal?.aborted) throw error;
+        if (httpStatus === 200) preview?.('');
         if (error instanceof AppError) throw error;
         const timeout = typeof error === 'object' && error !== null && 'name' in error && (error.name === 'TimeoutError' || error.name === 'AbortError');
         code = timeout ? 'timeout' : httpStatus === undefined ? 'network_error' : 'invalid_response';

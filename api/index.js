@@ -4,6 +4,8 @@ import { dirname, resolve } from "node:path";
 import { MongoClient, MongoServerError } from "mongodb";
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomInt, randomUUID, scrypt, scryptSync, timingSafeEqual } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
+import { BasicTracerProvider, ConsoleSpanExporter, SimpleSpanProcessor } from "@opentelemetry/sdk-trace-base";
+import { SpanKind } from "@opentelemetry/api";
 // server/config/env.ts
 function loadDotEnvIfNeeded() {
 	try {
@@ -6434,6 +6436,9 @@ CREATE TABLE IF NOT EXISTS review_tasks (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
+CREATE INDEX IF NOT EXISTS idx_notes_user_date ON error_notes (user_id, error_date DESC, created_at DESC, id);
+CREATE INDEX IF NOT EXISTS idx_question_logs_page ON question_logs (user_id, date DESC, created_at DESC, id);
+CREATE INDEX IF NOT EXISTS idx_topics_user_order ON topics (user_id, sort_order, created_at);
 CREATE INDEX IF NOT EXISTS idx_reviews_user_due ON review_tasks (user_id, due_date, status);
 
 CREATE TABLE IF NOT EXISTS weekly_plans (
@@ -6611,6 +6616,56 @@ var BearerAuthGuard = class {
 		};
 	}
 };
+// server/services/summaryCache.ts
+var connection;
+var retryAfter = 0;
+async function connect(url) {
+	const { createClient } = await import("@redis/client");
+	const client = createClient({
+		url,
+		socket: {
+			connectTimeout: 500,
+			reconnectStrategy: false
+		},
+		commandOptions: { timeout: 250 },
+		disableOfflineQueue: true
+	});
+	client.on("error", () => {
+		connection = void 0;
+		retryAfter = Date.now() + 3e4;
+	});
+	await client.connect();
+	return client;
+}
+async function cachedSummary(owner, scope, payload, cipher, compute) {
+	const url = process.env.REDIS_URL;
+	if (!url || Date.now() < retryAfter) return compute();
+	const key = "summary:v1:" + createHash("sha256").update(JSON.stringify([
+		owner,
+		scope,
+		payload
+	])).digest("hex");
+	let client;
+	try {
+		client = await (connection ??= connect(url));
+		const hit = await client.get(key);
+		if (hit) {
+			const cached = JSON.parse(cipher.decryptForTenant(owner, hit));
+			if (cached.key === key) return cached.summary;
+		}
+	} catch {
+		connection = void 0;
+		retryAfter = Date.now() + 3e4;
+		return compute();
+	}
+	const summary = compute();
+	const encrypted = cipher.encryptForTenant(owner, JSON.stringify({
+		key,
+		summary
+	}));
+	await client.set(key, encrypted, { EX: 300 }).catch(() => {});
+	return summary;
+}
 var CONTEST_LIMIT_MESSAGE = `Você atingiu o limite de 3 concursos. Exclua um concurso para adicionar outro.`;
 // src/domain/topicCompletion.ts
 var disciplineAliases = /* @__PURE__ */ new Map([["lingua portuguesa", "portugues"], ["lingua inglesa", "ingles"]]);
@@ -7497,7 +7552,9 @@ var MongoStudyDataRepository = class {
 		return this.cipher.encryptForTenant(ownerId, JSON.stringify(normalized));
 	}
 	decryptAndDeserializeWorkspace(ownerId, encryptedPayload) {
-		const decryptedJson = this.cipher.decryptForTenant(ownerId, encryptedPayload);
+		return this.deserializeWorkspace(this.cipher.decryptForTenant(ownerId, encryptedPayload));
+	}
+	deserializeWorkspace(decryptedJson) {
 		const parsed = JSON.parse(decryptedJson);
 		const settings = (parsed.settings ?? []).map((settings) => ({
 			...removeLegacyCredentials(settings),
@@ -7535,8 +7592,8 @@ var MongoStudyDataRepository = class {
 			return;
 		}
 		assertWorkspaceDocumentOwnership(existing, userId);
-		const workspace = this.decryptAndDeserializeWorkspace(ctx.ownerId, existing.encryptedPayload);
 		const encryptedSettingsJson = this.cipher.decryptForTenant(ctx.ownerId, existing.encryptedPayload);
+		const workspace = this.deserializeWorkspace(encryptedSettingsJson);
 		let needsUpdate = encryptedSettingsJson.includes("\"geminiApiKey\"") || encryptedSettingsJson.includes("\"aiProvider\"");
 		if (!workspace.disciplines || workspace.disciplines.length === 0) {
 			workspace.disciplines = [...DEFAULT_DISCIPLINES];
@@ -7636,11 +7693,13 @@ var MongoStudyDataRepository = class {
 		const summaries = [];
 		for await (const doc of this.collection().find({ ownerId }, { session })) {
 			const { scopeId } = assertWorkspaceDocumentOwnership(doc, doc._id);
-			const workspace = this.decryptAndDeserializeWorkspace(ownerId, doc.encryptedPayload);
-			const summary = summarizeContestWorkspace(scopeId, workspace.settings[0], workspace.disciplines.length, workspace.topics.length);
-			if (summary) summaries.push(summary);
+			const compute = () => {
+				const workspace = this.decryptAndDeserializeWorkspace(ownerId, doc.encryptedPayload);
+				return summarizeContestWorkspace(scopeId, workspace.settings[0], workspace.disciplines.length, workspace.topics.length);
+			};
+			summaries.push(session ? Promise.resolve(compute()) : cachedSummary(ownerId, scopeId, doc.encryptedPayload, this.cipher, compute));
 		}
-		return summaries;
+		return (await Promise.all(summaries)).filter((summary) => summary !== null);
 	}
 	async replaceWorkspace(userId, workspace) {
 		const ctx = parseTenantScope(userId);
@@ -7966,7 +8025,7 @@ var SqlStudyDataRepository = class {
 	}
 	ensureUserSeed(userId) {
 		this.db.transaction(() => {
-			this.db.run(`UPDATE user_settings SET gemini_api_key = '', ai_provider = 'builtin' WHERE user_id = ?`, [userId]);
+			this.db.run(`UPDATE user_settings SET gemini_api_key = '', ai_provider = 'builtin' WHERE user_id = ? AND (gemini_api_key IS NOT '' OR ai_provider IS NOT 'builtin')`, [userId]);
 			if (userId.includes("::contest::")) {
 				const now = (/* @__PURE__ */ new Date()).toISOString();
 				this.db.run(`INSERT OR IGNORE INTO users (id, name, email, password_hash, created_at, updated_at)
@@ -7977,7 +8036,7 @@ var SqlStudyDataRepository = class {
 					now
 				]);
 			}
-			if (this.db.all(`SELECT id FROM disciplines WHERE user_id = ?`, [userId]).length === 0) this.upsertDisciplines(userId, DEFAULT_DISCIPLINES);
+			if (this.db.all(`SELECT id FROM disciplines WHERE user_id = ? LIMIT 1`, [userId]).length === 0) this.upsertDisciplines(userId, DEFAULT_DISCIPLINES);
 			if (!this.db.get(`SELECT user_id FROM user_settings WHERE user_id = ?`, [userId])) this.upsertSettings(userId, [{
 				...DEFAULT_SETTINGS,
 				distribution: { ...DEFAULT_SETTINGS.distribution }
@@ -8017,13 +8076,22 @@ var SqlStudyDataRepository = class {
 	reuseTopicCompletions(userId, { disciplines, topics, settings }) {
 		if (!settings[0] || settings[0].contestHidden || !topics.some(canReuseCompletion)) return topics;
 		const { ownerId } = parseTenantScope(userId);
-		const sources = this.listContestWorkspaces(ownerId).flatMap(({ id }) => {
-			const sourceId = id === "default" ? ownerId : `${ownerId}::contest::${id}`;
-			return sourceId === userId ? [] : [{
-				disciplines: this.getDisciplines(sourceId),
-				topics: this.getTopics(sourceId)
-			}];
-		});
+		const sourceIds = this.listContestWorkspaces(ownerId).map(({ id }) => id === "default" ? ownerId : `${ownerId}::contest::${id}`).filter((id) => id !== userId);
+		if (!sourceIds.length) return topics;
+		const placeholders = sourceIds.map(() => "?").join(",");
+		const subjects = this.db.all(`SELECT user_id AS scope, id, name FROM disciplines WHERE active = 1 AND user_id IN (${placeholders})`, sourceIds);
+		const items = this.db.all(`SELECT user_id AS scope, id, title, discipline_id AS disciplineId, parent_topic_id AS parentTopicId, status
+       FROM topics WHERE active = 1 AND user_id IN (${placeholders})`, sourceIds);
+		const sources = sourceIds.map((id) => ({
+			disciplines: subjects.filter((row) => row.scope === id).map((row) => ({
+				...row,
+				active: true
+			})),
+			topics: items.filter((row) => row.scope === id).map((row) => ({
+				...row,
+				active: true
+			}))
+		}));
 		const matches = new Set(findReusableCompletions({
 			disciplines,
 			topics
@@ -8047,15 +8115,21 @@ var SqlStudyDataRepository = class {
 	}
 	listContestWorkspaces(userId) {
 		const prefix = `${userId}::contest::`;
-		return this.db.all(`SELECT s.user_id,
+		return this.db.all(`SELECT s.user_id, s.contest_id, s.contest_name, s.contest_role, s.edital_file_name, s.preferences_json,
           (SELECT COUNT(*) FROM disciplines d WHERE d.user_id = s.user_id) AS discipline_count,
           (SELECT COUNT(*) FROM topics t WHERE t.user_id = s.user_id) AS topic_count
-       FROM user_settings s WHERE s.user_id = ? OR substr(s.user_id, 1, ?) = ?`, [
+       FROM user_settings s WHERE s.user_id = ? OR (s.user_id >= ? AND s.user_id < ?)`, [
 			userId,
-			prefix.length,
-			prefix
+			prefix,
+			prefix.slice(0, -1) + ";"
 		]).flatMap((row) => {
-			const summary = summarizeContestWorkspace(row.user_id === userId ? "default" : row.user_id.slice(prefix.length), this.getSettingsList(row.user_id)[0], row.discipline_count, row.topic_count);
+			const summary = summarizeContestWorkspace(row.user_id === userId ? "default" : row.user_id.slice(prefix.length), {
+				...JSON.parse(row.preferences_json || "{}"),
+				contestId: row.contest_id ?? void 0,
+				contestName: row.contest_name ?? void 0,
+				contestRole: row.contest_role ?? void 0,
+				editalFileName: row.edital_file_name ?? void 0
+			}, row.discipline_count, row.topic_count);
 			return summary ? [summary] : [];
 		});
 	}
@@ -8651,12 +8725,27 @@ var SqlStudyDataRepository = class {
 			...r.cycle_study === null ? {} : { cycleStudy: Boolean(r.cycle_study) }
 		}));
 	}
-	getQuestionLogs(userId) {
+	readPage(userId, table, limit, offset) {
+		if (table !== "questionLogs" && table !== "errorNotes") return null;
+		return this.db.transaction(() => {
+			const name = table === "questionLogs" ? "question_logs" : "error_notes";
+			const total = this.db.get(`SELECT COUNT(*) AS n FROM ${name} WHERE user_id = ?`, [userId]).n;
+			return {
+				data: table === "questionLogs" ? this.getQuestionLogs(userId, limit, offset) : this.getErrorNotes(userId, limit, offset),
+				total
+			};
+		});
+	}
+	getQuestionLogs(userId, limit = -1, offset = 0) {
 		return this.db.all(`SELECT id, date, discipline_id, topic_id, source, total, correct, incorrect,
               blank, duration_minutes, notes, session_id, created_at, updated_at
        FROM question_logs
        WHERE user_id = ?
-       ORDER BY date DESC, created_at DESC`, [userId]).map((r) => ({
+       ORDER BY date DESC, created_at DESC, id ASC LIMIT ? OFFSET ?`, [
+			userId,
+			limit,
+			offset
+		]).map((r) => ({
 			id: r.id,
 			date: r.date,
 			disciplineId: r.discipline_id,
@@ -8673,13 +8762,17 @@ var SqlStudyDataRepository = class {
 			updatedAt: r.updated_at
 		}));
 	}
-	getErrorNotes(userId) {
+	getErrorNotes(userId, limit = -1, offset = 0) {
 		return this.db.all(`SELECT id, question_log_id, discipline_id, topic_id, source_reference,
               error_type, explanation, error_date, status, next_review_date,
               mock_exam_id, mock_exam_title, flashcard_json, created_at, updated_at
        FROM error_notes
        WHERE user_id = ?
-       ORDER BY error_date DESC, created_at DESC`, [userId]).map((r) => ({
+       ORDER BY error_date DESC, created_at DESC, id ASC LIMIT ? OFFSET ?`, [
+			userId,
+			limit,
+			offset
+		]).map((r) => ({
 			id: r.id,
 			questionLogId: r.question_log_id,
 			disciplineId: r.discipline_id,
@@ -8738,7 +8831,7 @@ var SqlStudyDataRepository = class {
 		const row = this.db.get(`SELECT daily_goal_minutes, weekly_goal_minutes, daily_question_goal,
               accuracy_goal, topic_completion_goal, review_intervals_json,
               theme, exam_date, schedule_start_date, schedule_weeks,
-              distribution_json, gemini_api_key, ai_provider,
+              distribution_json,
               contest_id, contest_name, contest_role, edital_file_name, preferences_json
        FROM user_settings
        WHERE user_id = ?`, [userId]);
@@ -9366,6 +9459,15 @@ var StudyDataService = class {
 		if (!parsed.success) throw new DtoValidationError(`Tabela inválida: ${tableParam}`);
 		return parsed.data;
 	}
+	async readPage(userId, table, limit, offset) {
+		const page = this.repository.readPage?.(userId, table, limit, offset);
+		if (page) return page;
+		const rows = (await this.getWorkspace(userId))[table];
+		return {
+			data: rows.slice(offset, offset + limit),
+			total: rows.length
+		};
+	}
 	async getWorkspace(userId) {
 		return withTopicProgressBackups(await this.repository.getWorkspace(userId), this.topicProgressBackups.get(userId));
 	}
@@ -9539,6 +9641,32 @@ function createAppContainer(overrides = {}) {
 		seedReady
 	};
 }
+// server/telemetry.ts
+var slow = new SimpleSpanProcessor(new ConsoleSpanExporter());
+var tracer = new BasicTracerProvider({ spanProcessors: [{
+	onStart() {},
+	onEnd(span) {
+		const [seconds, nanos] = span.duration;
+		if (seconds * 1e3 + nanos / 1e6 >= 500) slow.onEnd(span);
+	},
+	shutdown: () => slow.shutdown(),
+	forceFlush: () => slow.forceFlush()
+}] }).getTracer("estudae");
+function traceRequest(path, method, res) {
+	const route = /^\/api\/(health|auth\/(login|register|logout|me)|study-data(\/(batch|workspace|contests|reset|error-notes\/flashcards\/generate))?)$/.test(path) ? path : "/api/other";
+	const span = tracer.startSpan(method + " " + route, {
+		kind: SpanKind.SERVER,
+		attributes: { "http.route": route }
+	});
+	const finish = () => {
+		res.off("close", finish);
+		res.off("finish", finish);
+		span.setAttribute("http.response.status_code", res.statusCode);
+		span.end();
+	};
+	res.once("finish", finish);
+	res.once("close", finish);
+}
 // server/security/headers.ts
 function setSecurityHeaders(res) {
 	res.setHeader("X-Content-Type-Options", "nosniff");
@@ -9547,6 +9675,84 @@ function setSecurityHeaders(res) {
 	res.setHeader("Permissions-Policy", "geolocation=(), microphone=(), camera=()");
 	res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
 	res.setHeader("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
+}
+// src/lib/lines.ts
+async function* readLines(response) {
+	if (!response.body) throw new Error("Resposta sem conteúdo.");
+	const reader = response.body.getReader();
+	const decoder = new TextDecoder();
+	let pending = "";
+	try {
+		for (;;) {
+			const { done, value } = await reader.read();
+			pending += decoder.decode(value, { stream: !done });
+			const lines = pending.split("\n");
+			pending = lines.pop();
+			for (const line of lines) if (line.trim()) yield line.trim();
+			if (done) break;
+		}
+		if (pending.trim()) yield pending.trim();
+	} finally {
+		await reader.cancel().catch(() => {});
+	}
+}
+// server/services/flashcardStream.ts
+function content(candidate) {
+	return candidate?.content?.parts?.filter((part) => !part.thought).map((part) => part.text ?? "").join("") ?? "";
+}
+async function readGeneration(response, preview) {
+	if (!response.headers.get("content-type")?.includes("text/event-stream")) {
+		const candidate = (await response.json()).candidates?.[0];
+		return {
+			raw: content(candidate),
+			finishReason: candidate?.finishReason
+		};
+	}
+	let raw = "";
+	let finishReason;
+	let displayed = "";
+	for await (const line of readLines(response)) {
+		if (!line.startsWith("data:") || line.slice(5).trim() === "[DONE]") continue;
+		const candidate = JSON.parse(line.slice(5)).candidates?.[0];
+		raw += content(candidate);
+		finishReason = candidate?.finishReason ?? finishReason;
+		const fields = raw.matchAll(/"(?:statement|explanation)"\s*:\s*("(?:[^"\\]|\\.)*")/g);
+		const text = Array.from(fields, (match) => JSON.parse(match[1])).join("\n");
+		if (text !== displayed) {
+			preview?.(text.slice(displayed.length));
+			displayed = text;
+		}
+	}
+	return {
+		raw,
+		finishReason
+	};
+}
+var running = 0;
+var waiting = [];
+async function queueGeneration(task) {
+	if (running < 4) running++;
+	else {
+		if (waiting.length >= 12) throw new AppError("Fila de geração cheia. Tente novamente.", 429);
+		await new Promise((resolve, reject) => {
+			const resume = () => {
+				clearTimeout(timer);
+				resolve();
+			};
+			const timer = setTimeout(() => {
+				waiting.splice(waiting.indexOf(resume), 1);
+				reject(new AppError("Fila ocupada. Tente novamente.", 503));
+			}, 8e3);
+			waiting.push(resume);
+		});
+	}
+	try {
+		return await task();
+	} finally {
+		const next = waiting.shift();
+		if (next) next();
+		else running--;
+	}
 }
 // server/services/ErrorNoteFlashcardGenerator.ts
 var MODELS = [
@@ -9584,7 +9790,7 @@ function drawAnswers(count) {
 	}
 	return answers;
 }
-async function generateErrorNoteFlashcards(body, apiKey) {
+async function generateErrorNoteFlashcards(body, apiKey, preview, signal) {
 	const input = inputSchema.safeParse(body);
 	if (!input.success) throw new DtoValidationError("Informe uma explicação de até 50.000 caracteres e verifique o limite de flashcards da anotação.");
 	if (!apiKey.trim()) {
@@ -9621,6 +9827,7 @@ async function generateErrorNoteFlashcards(body, apiKey) {
 	const deadline = Date.now() + TOTAL_TIMEOUT_MS;
 	let quota = false;
 	for (const model of MODELS) for (const simplified of [false, true]) {
+		signal?.throwIfAborted();
 		const remaining = deadline - Date.now();
 		if (remaining <= 0) break;
 		const started = Date.now();
@@ -9642,13 +9849,14 @@ async function generateErrorNoteFlashcards(body, apiKey) {
 				maxOutputTokens: 8192,
 				temperature: .75
 			};
-			const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+			const timeout = AbortSignal.timeout(Math.min(ATTEMPT_TIMEOUT_MS, remaining));
+			const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:${preview ? "streamGenerateContent?alt=sse" : "generateContent"}`, {
 				method: "POST",
 				headers: {
 					"Content-Type": "application/json",
 					"x-goog-api-key": apiKey.trim()
 				},
-				signal: AbortSignal.timeout(Math.min(ATTEMPT_TIMEOUT_MS, remaining)),
+				signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
 				body: JSON.stringify({
 					systemInstruction: { parts: [{ text: `${instructions}\n${answerInstructions}` }] },
 					contents: [{ parts: [{ text: JSON.stringify(input.data) }] }],
@@ -9677,11 +9885,13 @@ async function generateErrorNoteFlashcards(body, apiKey) {
 				quota ||= httpStatus === 429;
 				retrySimple = httpStatus === 400 && !simplified;
 			} else {
-				const candidate = (await response.json()).candidates?.[0];
-				finishReason = candidate?.finishReason;
-				if (finishReason !== "STOP") code = "incomplete";
-				else {
-					const raw = candidate?.content?.parts?.filter((part) => part.thought !== true).map((part) => part.text ?? "").join("") ?? "";
+				const generation = await readGeneration(response, preview);
+				finishReason = generation.finishReason;
+				if (finishReason !== "STOP") {
+					preview?.("");
+					code = "incomplete";
+				} else {
+					const raw = generation.raw;
 					const parsed = JSON.parse(raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, ""));
 					const value = Array.isArray(parsed) ? parsed : parsed?.cards ?? parsed?.flashcards;
 					const cards = cardsSchema.parse(value);
@@ -9691,6 +9901,8 @@ async function generateErrorNoteFlashcards(body, apiKey) {
 				}
 			}
 		} catch (error) {
+			if (signal?.aborted) throw error;
+			if (httpStatus === 200) preview?.("");
 			if (error instanceof AppError) throw error;
 			code = typeof error === "object" && error !== null && "name" in error && (error.name === "TimeoutError" || error.name === "AbortError") ? "timeout" : httpStatus === void 0 ? "network_error" : "invalid_response";
 		} finally {
@@ -9750,14 +9962,14 @@ function sendJson(res, statusCode, payload) {
 	res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
 	res.end(JSON.stringify(payload));
 }
-async function readJsonBody(req) {
+async function readJsonBody(req, limit = MAX_BODY_BYTES) {
 	return new Promise((resolve, reject) => {
 		const chunks = [];
 		let total = 0;
 		req.on("data", (chunk) => {
 			total += chunk.length;
-			if (total > MAX_BODY_BYTES) {
-				reject(new DtoValidationError("Payload excede o limite máximo de 10 MB."));
+			if (total > limit) {
+				reject(new DtoValidationError("Payload excede o limite máximo."));
 				req.destroy();
 				return;
 			}
@@ -9804,10 +10016,29 @@ async function readJsonBody(req) {
 * Manipulador HTTP das rotas `/api/*` desacoplado de servidor (funciona em Node HTTP, Vite e Testes).
 */
 async function handleApiRequest(container, req, res) {
-	const pathname = (req.url ?? "/").split("?")[0];
+	const rawUrl = req.url ?? "/";
+	const pathname = rawUrl.split("?")[0];
 	if (!pathname.startsWith("/api/") && pathname !== "/api") return false;
 	const method = (req.method ?? "GET").toUpperCase();
 	try {
+		traceRequest(pathname, method, res);
+		if (method === "POST" && pathname === "/api/vitals") {
+			if (req.headers["sec-fetch-site"] !== "same-origin") throw new ForbiddenError("Origem inválida.");
+			const { name, value } = await readJsonBody(req, 256) ?? {};
+			if (typeof name !== "string" || ![
+				"LCP",
+				"INP",
+				"CLS"
+			].includes(name) || typeof value !== "number" || !Number.isFinite(value) || value < 0) throw new DtoValidationError("Métrica inválida.");
+			console.info("[RUM]", JSON.stringify({
+				name,
+				value
+			}));
+			setSecurityHeaders(res);
+			res.statusCode = 204;
+			res.end();
+			return true;
+		}
 		await container.seedReady;
 		if (method === "OPTIONS") {
 			setSecurityHeaders(res);
@@ -9922,7 +10153,28 @@ async function handleApiRequest(container, req, res) {
 		}
 		if (method === "POST" && pathname === "/api/study-data/error-notes/flashcards/generate") {
 			await container.authControls.limitFlashcardGeneration(user.id);
-			sendJson(res, 200, { cards: await generateErrorNoteFlashcards(await readJsonBody(req), container.env.geminiApiKey) });
+			const body = await readJsonBody(req);
+			const abort = new AbortController();
+			res.once("close", () => abort.abort());
+			const preview = req.headers.accept === "application/x-ndjson" ? (text) => {
+				if (!text && !res.headersSent) return;
+				if (!res.headersSent) {
+					setSecurityHeaders(res);
+					res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
+					res.setHeader("Cache-Control", "private, no-store, no-transform");
+					res.setHeader("X-Accel-Buffering", "no");
+				}
+				res.write(JSON.stringify({ text }) + "\n");
+			} : void 0;
+			try {
+				const cards = await queueGeneration(() => generateErrorNoteFlashcards(body, container.env.geminiApiKey, preview, abort.signal));
+				if (res.headersSent) res.end(JSON.stringify({ cards }) + "\n");
+				else sendJson(res, 200, { cards });
+			} catch (err) {
+				if (abort.signal.aborted) return true;
+				if (!res.headersSent) throw err;
+				res.end(JSON.stringify({ error: err instanceof AppError ? err.message : "Geração interrompida." }) + "\n");
+			}
 			return true;
 		}
 		if (replacingWorkspace) {
@@ -9937,6 +10189,19 @@ async function handleApiRequest(container, req, res) {
 			return true;
 		}
 		const tableMatch = /^\/api\/study-data\/table\/([a-zA-Z0-9_-]+)$/.exec(pathname);
+		if (method === "GET" && tableMatch) {
+			const table = container.studyDataService.parseTableName(tableMatch[1]);
+			const params = new URL(rawUrl, "http://localhost").searchParams;
+			const offset = Number(params.get("offset") ?? 0);
+			const limit = Number(params.get("limit") ?? 50);
+			if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isInteger(limit) || limit < 1 || limit > 100) throw new DtoValidationError("Informe um deslocamento válido e um limite de 1 a 100.");
+			sendJson(res, 200, {
+				...await container.studyDataService.readPage(studyUser.id, table, limit, offset),
+				offset,
+				limit
+			});
+			return true;
+		}
 		if (method === "POST" && tableMatch) {
 			const body = await readJsonBody(req);
 			const result = await container.studyDataController.mutateTable(studyUser, tableMatch[1], body);

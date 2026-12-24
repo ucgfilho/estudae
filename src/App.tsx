@@ -1,6 +1,5 @@
 import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react';
 import { AuthScreen } from './screens/AuthScreen';
-import { ContestSelectorScreen } from './screens/ContestSelectorScreen';
 import { db, ensureSeed } from './db/db';
 import {
   getAuthSession,
@@ -17,6 +16,10 @@ import { getUserContests, refreshUserContests, syncActiveContestMetadataFromDb }
 import { EntryLoading } from './components/ui/EntryLoading';
 import { LoadingState } from './components/ui/Display';
 import { ToastProvider } from './components/ui/Toast';
+
+const ContestSelectorScreen = lazy(() =>
+  import('./screens/ContestSelectorScreen').then(mod => ({ default: mod.ContestSelectorScreen }))
+);
 
 const StudyWorkspace = lazy(() =>
   import('./StudyWorkspace').then((mod) => ({ default: mod.StudyWorkspace }))
@@ -88,10 +91,10 @@ export function App() {
       if (document.visibilityState === 'visible') {
         if (getAuthSession()?.legacyToken) await verifyCurrentSession();
         if (getLocalSessionId() !== activeSessionId) return;
-        void ensureSeed().catch((err) => console.error('Falha ao atualizar dados:', err));
-        if (showContestSelector) {
-          void refreshUserContests().catch((err) => console.error('Falha ao atualizar concursos:', err));
-        }
+        await Promise.all([
+          ensureSeed().catch((err) => console.error('Falha ao atualizar dados:', err)),
+          showContestSelector && refreshUserContests().catch((err) => console.error('Falha ao atualizar concursos:', err)),
+        ]);
       }
     };
     window.addEventListener('online', refresh);
@@ -124,10 +127,12 @@ export function App() {
     );
   } else if (showContestSelector) {
     screen = (
-      <ContestSelectorScreen
-        initializing={!initialized}
-        onSelectContest={() => setShowContestSelector(false)}
-      />
+      <Suspense fallback={<EntryLoading />}>
+        <ContestSelectorScreen
+          initializing={!initialized}
+          onSelectContest={() => setShowContestSelector(false)}
+        />
+      </Suspense>
     );
   } else if (!initialized || isEntering) {
     screen = <EntryLoading />;

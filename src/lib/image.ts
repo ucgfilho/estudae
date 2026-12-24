@@ -7,7 +7,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
-/** Reduz e recorta a imagem em um quadrado para caber no perfil (JPEG, ~20 KB). */
+/** Reduz e recorta a imagem em um quadrado para caber no perfil (WebP, ~20 KB). */
 export async function fileToAvatarDataUrl(file: File, side = 256): Promise<string> {
   if (!/^image\/(png|jpe?g|webp)$/i.test(file.type)) {
     throw new Error('Use uma imagem PNG, JPG ou WebP.');
@@ -33,7 +33,7 @@ export async function fileToAvatarDataUrl(file: File, side = 256): Promise<strin
     const sy = (bitmap.height - crop) / 2;
     ctx.drawImage(bitmap, sx, sy, crop, crop, 0, 0, side, side);
     bitmap.close?.();
-    return canvas.toDataURL('image/jpeg', 0.85);
+    return canvas.toDataURL('image/webp', 0.85);
   } catch {
     return readFileAsDataUrl(file);
   }

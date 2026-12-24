@@ -49,7 +49,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), bnbApiServerPlugin()],
   ssr: {
     noExternal: true,
-    external: ['mongodb'],
+    external: ['mongodb', '@redis/client', '@opentelemetry/api', '@opentelemetry/sdk-trace-base', 'react', 'react-dom/server'],
   },
   build: {
     chunkSizeWarningLimit: 1200,

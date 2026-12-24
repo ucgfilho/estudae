@@ -274,7 +274,7 @@ export interface ContestWorkspaceSummary {
 
 export function summarizeContestWorkspace(
   id: string,
-  settings: Settings | undefined,
+  settings: Partial<Settings> | undefined,
   disciplineCount: number,
   topicCount: number,
 ): ContestWorkspaceSummary | null {

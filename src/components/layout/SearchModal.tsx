@@ -1,3 +1,4 @@
+import { useDebouncedSearch } from '../../hooks/useDebouncedSearch';
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Dialog } from '../ui/Dialog';
@@ -26,8 +27,9 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
 
   const discMap = useMemo(() => new Map(disciplines.map((d) => [d.id, d])), [disciplines]);
 
+  const settled = useDebouncedSearch(query);
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = settled.trim().toLowerCase();
     if (!q) return { topics: [], sessions: [], errorNotes: [] };
 
     const matchedTopics = topics
@@ -47,7 +49,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
       .slice(0, 5);
 
     return { topics: matchedTopics, sessions: matchedSessions, errorNotes: matchedErrors };
-  }, [query, topics, sessions, errorNotes]);
+  }, [settled, topics, sessions, errorNotes]);
 
   const totalResults = results.topics.length + results.sessions.length + results.errorNotes.length;
 
@@ -55,6 +57,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
     <Dialog open={open} onClose={onClose} title="Buscar no conteúdo" size="md">
       <div className="space-y-4">
         <InputWithIcon
+          aria-label="Buscar no conteúdo"
           type="search"
           icon={<Search className="size-4" />}
           placeholder="Buscar por tópico, objetivo, anotação ou erro..."
@@ -63,13 +66,13 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
           autoFocus
         />
 
-        {query.trim() && totalResults === 0 && (
+        {query === settled && query.trim() && totalResults === 0 && (
           <p className="py-6 text-center text-sm text-fg-muted">
             Nenhum resultado encontrado para &quot;{query}&quot;.
           </p>
         )}
 
-        <div className="space-y-4 max-h-[60vh] overflow-y-auto overscroll-contain pr-1">
+        <div inert={query !== settled} aria-busy={query !== settled} className="space-y-4 max-h-[60vh] overflow-y-auto overscroll-contain pr-1">
           {results.topics.length > 0 && (
             <div>
               <div className="text-xs font-semibold uppercase tracking-wider text-fg-subtle flex items-center gap-1 mb-2">

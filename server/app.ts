@@ -1,8 +1,10 @@
+import { traceRequest } from './telemetry';
 import { setSecurityHeaders } from './security/headers';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AuthResponseDto } from './dtos/auth.dto';
 import type { AppContainer } from './container';
 import { AppError, DtoValidationError, ForbiddenError, NotFoundError, UnauthorizedError } from './errors/AppError';
+import { queueGeneration } from './services/flashcardStream';
 import { generateErrorNoteFlashcards } from './services/ErrorNoteFlashcardGenerator';
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -47,15 +49,15 @@ function sendJson(res: ServerResponse, statusCode: number, payload: unknown): vo
   res.end(JSON.stringify(payload));
 }
 
-async function readJsonBody(req: IncomingMessage): Promise<unknown> {
+async function readJsonBody(req: IncomingMessage, limit = MAX_BODY_BYTES): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let total = 0;
 
     req.on('data', (chunk: Buffer) => {
       total += chunk.length;
-      if (total > MAX_BODY_BYTES) {
-        reject(new DtoValidationError('Payload excede o limite máximo de 10 MB.'));
+      if (total > limit) {
+        reject(new DtoValidationError('Payload excede o limite máximo.'));
         req.destroy();
         return;
       }
@@ -114,6 +116,18 @@ export async function handleApiRequest(
   const method = (req.method ?? 'GET').toUpperCase();
 
   try {
+    traceRequest(pathname, method, res);
+    if (method === 'POST' && pathname === '/api/vitals') {
+      if (req.headers['sec-fetch-site'] !== 'same-origin') throw new ForbiddenError('Origem inválida.');
+      const { name, value } = (await readJsonBody(req, 256) ?? {}) as Record<string, unknown>;
+      if (typeof name !== 'string' || !['LCP', 'INP', 'CLS'].includes(name) ||
+          typeof value !== 'number' || !Number.isFinite(value) || value < 0) throw new DtoValidationError('Métrica inválida.');
+      console.info('[RUM]', JSON.stringify({ name, value }));
+      setSecurityHeaders(res);
+      res.statusCode = 204;
+      res.end();
+      return true;
+    }
     await container.seedReady;
 
     if (method === 'OPTIONS') {
@@ -270,8 +284,29 @@ export async function handleApiRequest(
 
     if (method === 'POST' && pathname === '/api/study-data/error-notes/flashcards/generate') {
       await container.authControls.limitFlashcardGeneration(user.id);
-      const cards = await generateErrorNoteFlashcards(await readJsonBody(req), container.env.geminiApiKey);
-      sendJson(res, 200, { cards });
+      const body = await readJsonBody(req);
+      const abort = new AbortController();
+      res.once('close', () => abort.abort());
+      const preview = req.headers.accept === 'application/x-ndjson' ? (text: string) => {
+        if (!text && !res.headersSent) return;
+        if (!res.headersSent) {
+          setSecurityHeaders(res);
+          res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+          res.setHeader('Cache-Control', 'private, no-store, no-transform');
+          res.setHeader('X-Accel-Buffering', 'no');
+        }
+        res.write(JSON.stringify({ text }) + '\n');
+      } : undefined;
+      try {
+        const cards = await queueGeneration(() =>
+          generateErrorNoteFlashcards(body, container.env.geminiApiKey, preview, abort.signal));
+        if (res.headersSent) res.end(JSON.stringify({ cards }) + '\n');
+        else sendJson(res, 200, { cards });
+      } catch (err) {
+        if (abort.signal.aborted) return true;
+        if (!res.headersSent) throw err;
+        res.end(JSON.stringify({ error: err instanceof AppError ? err.message : 'Geração interrompida.' }) + '\n');
+      }
       return true;
     }
 
@@ -289,6 +324,18 @@ export async function handleApiRequest(
     }
 
     const tableMatch = /^\/api\/study-data\/table\/([a-zA-Z0-9_-]+)$/.exec(pathname);
+    if (method === 'GET' && tableMatch) {
+      const table = container.studyDataService.parseTableName(tableMatch[1]);
+      const params = new URL(rawUrl, 'http://localhost').searchParams;
+      const offset = Number(params.get('offset') ?? 0);
+      const limit = Number(params.get('limit') ?? 50);
+      if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isInteger(limit) || limit < 1 || limit > 100) {
+        throw new DtoValidationError('Informe um deslocamento válido e um limite de 1 a 100.');
+      }
+      const page = await container.studyDataService.readPage(studyUser.id, table, limit, offset);
+      sendJson(res, 200, { ...page, offset, limit });
+      return true;
+    }
     if (method === 'POST' && tableMatch) {
       const body = await readJsonBody(req);
       const result = await container.studyDataController.mutateTable(studyUser, tableMatch[1], body);

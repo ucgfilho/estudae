@@ -1,3 +1,4 @@
+import { useDebouncedSearch } from '../../hooks/useDebouncedSearch';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Check, ChevronDown, GraduationCap, Plus, Search, X } from 'lucide-react';
 import {
@@ -50,6 +51,7 @@ export function ContestSearchSelect({
   const [open, setOpen] = useState(false);
   const popover = usePresence(open, 120);
   const [query, setQuery] = useState('');
+  const settled = useDebouncedSearch(query);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -90,7 +92,7 @@ export function ContestSearchSelect({
   }, [open]);
 
   const filteredContests = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = settled.trim().toLowerCase();
     if (!q) return CONTEST_CATALOG;
     return CONTEST_CATALOG.filter(
       (c) =>
@@ -100,7 +102,7 @@ export function ContestSearchSelect({
         c.category.toLowerCase().includes(q) ||
         c.banca.toLowerCase().includes(q),
     );
-  }, [query]);
+  }, [settled]);
 
   const groupedContests = useMemo(() => {
     const map = new Map<string, ContestCatalogItem[]>();
@@ -258,7 +260,7 @@ export function ContestSearchSelect({
               aria-labelledby={labelId}
               className="max-h-64 overflow-y-auto overscroll-contain p-1 space-y-2"
             >
-              {groupedContests.length === 0 ? (
+              {query !== settled ? <p className="p-3 text-sm text-fg-muted">Buscando…</p> : groupedContests.length === 0 ? (
                 <div className="p-3 text-center space-y-2">
                   <p className="text-xs text-fg-muted">
                     Nenhum concurso pré-cadastrado encontrado para &ldquo;{query}&rdquo;.

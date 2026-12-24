@@ -150,8 +150,9 @@ export function DailyMissionCard({
                   {formatMinutes(p.studiedMinutes)}
                 </dd>
                 {hasTimeGoal && (
-                  <dd className="mt-1 text-xs text-fg-muted">
+                  <dd className="relative mt-1 text-xs text-fg-muted">
                     {goalDone ? 'Meta diária cumprida' : `Meta: ${formatMinutes(p.goalMinutes)}`}
+                    <ProgressBar className="sr-only" value={p.studiedMinutes} max={p.goalMinutes} label="Tempo estudado hoje em relação à meta diária" />
                   </dd>
                 )}
               </div>
