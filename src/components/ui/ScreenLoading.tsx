@@ -1,11 +1,13 @@
-import { createPortal } from 'react-dom';
-
 const block = 'rounded-xl bg-fg/8';
 
 export function ScreenLoading() {
-  return createPortal(
-    <div role="status" aria-label="Carregando tela" className="fixed inset-0 z-[70] overflow-hidden bg-canvas text-fg">
-      <div aria-hidden="true" className="grid h-full grid-rows-[auto_1fr_2fr] gap-3 p-4 motion-safe:animate-pulse sm:gap-5 sm:p-8">
+  return (
+    <div
+      role="status"
+      aria-label="Carregando tela"
+      className="bg-canvas text-fg"
+    >
+      <div aria-hidden="true" className="grid grid-rows-[auto_1fr_2fr] gap-3 p-4 motion-safe:animate-pulse sm:gap-5 sm:p-8">
         <div className="space-y-3 self-start">
           <div className={`h-7 w-2/5 sm:max-w-sm ${block}`} />
           <div className={`h-3 w-3/5 sm:max-w-lg ${block}`} />
@@ -23,7 +25,6 @@ export function ScreenLoading() {
           <div className={`hidden lg:block ${block}`} />
         </div>
       </div>
-    </div>,
-    document.body,
+    </div>
   );
 }
