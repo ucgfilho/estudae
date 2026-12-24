@@ -112,7 +112,7 @@ export function CelebrationLayer() {
   // Fecha sozinho (mais tempo para marcos), pausando enquanto o aluno interage.
   useEffect(() => {
     if (!celebration || hovered) return;
-    const ms = celebration.primary.tier === 'big' ? 9000 : 6000;
+    const ms = 5000;
     const t = window.setTimeout(() => setCelebration(null), ms);
     return () => window.clearTimeout(t);
   }, [celebration, hovered]);
