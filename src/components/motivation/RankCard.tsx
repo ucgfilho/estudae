@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { BadgeCheck, Bird, BookOpen, ChevronDown, Compass, ChevronsUp, Flag, Flame, Footprints, Gem, GraduationCap, HeartPulse, Medal, ScrollText, Shield, ShieldCheck, Snowflake, Star, Swords, Target, TrendingDown, TrendingUp, Trophy, type LucideIcon } from 'lucide-react';
+import { BadgeCheck, Bird, BookOpen, Check, ChevronDown, Compass, ChevronsUp, Flag, Flame, Footprints, Gem, GraduationCap, HeartPulse, Medal, ScrollText, Shield, ShieldCheck, Snowflake, Star, Swords, Target, TrendingDown, TrendingUp, Trophy, type LucideIcon } from 'lucide-react';
 import { Collapsible, Disclosure } from '../ui/Collapsible';
 import { ProgressBar } from '../ui/Display';
 import { computeRank, RANKS, XP, type RankEventType, type RankInput } from '../../domain/rank';
@@ -195,20 +195,49 @@ export function RankCard({ sessions, reviews, settings, today }: RankInput) {
           )}
         </RankDetails>
         <RankDetails title="Escada de patentes">
-          <ol className="grid gap-x-6 sm:grid-cols-2" aria-label="Patentes">
-            {RANKS.map((item, index) => {
-              const current = index === state.rankIndex;
+          <ol className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-label="Patentes">
+            {RANKS.map((r, i) => {
+              const t = tierOf(i);
+              const TIcon = t.icon;
+              const isCurrent = i === state.rankIndex;
+              const reached = i <= state.rankIndex;
               return (
                 <li
-                  key={item.id}
-                  aria-current={current ? 'step' : undefined}
+                  key={r.id}
+                  aria-current={isCurrent ? 'step' : undefined}
                   className={cn(
-                    'flex items-baseline justify-between gap-2 border-b border-border px-2 py-2 text-sm',
-                    current ? 'bg-primary-soft font-semibold text-fg' : 'text-fg-muted',
+                    'aspect-square relative overflow-hidden rounded-lg px-2 py-2 text-xs transition-colors',
+                    isCurrent
+                      ? 'bg-primary-soft ring-1 ring-primary/50 text-fg'
+                      : reached
+                        ? 'bg-surface-muted text-fg'
+                        : 'bg-surface-muted/45 text-fg-muted ring-1 ring-border/40 in-data-[theme=dark]:bg-surface-inset/70 in-data-[theme=dark]:ring-0',
                   )}
                 >
-                  <span>{item.name}{current && <span className="ml-2 text-xs text-primary">Atual</span>}</span>
-                  <span className="shrink-0 text-xs tabular-nums">{formatInteger(item.minXp)} XP</span>
+                  {/* Ícone translúcido no fundo do quadrado */}
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-10 mix-blend-multiply">
+                    <TIcon className={cn('size-20 shrink-0', reached ? t.color : 'text-fg-subtle')} aria-hidden />
+                  </div>
+                  <div className="relative z-10 flex flex-col justify-between gap-1">
+                    <div className="flex items-center justify-between gap-1">
+                      <TIcon className={cn('size-3.5 shrink-0', reached ? t.color : 'text-fg-subtle')} aria-hidden />
+                      {isCurrent ? (
+                        <span className="rounded bg-primary/15 px-1 py-1 text-[10px] font-semibold leading-none text-primary">
+                          Atual
+                        </span>
+                      ) : reached ? (
+                        <Check className="size-3 shrink-0 text-success" aria-hidden />
+                      ) : (
+                        <span className="text-[10px] tabular-nums text-fg-subtle">#{i + 1}</span>
+                      )}
+                    </div>
+                    <span className={cn('leading-snug wrap-anywhere', isCurrent ? 'font-semibold' : 'font-medium')}>
+                      {r.name}
+                    </span>
+                    <span className="text-[11px] tabular-nums text-fg-subtle">
+                      {formatInteger(r.minXp)} XP
+                    </span>
+                  </div>
                 </li>
               );
             })}
