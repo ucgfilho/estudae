@@ -92,6 +92,7 @@ describe('Seletores manuais de tópico exibem tópicos e subtópicos', () => {
       </MemoryRouter>,
     );
 
+    await userEvent.click(screen.getByRole('button', { name: 'Iniciar sessão avulsa' }));
     const topicSelect = await screen.findByLabelText(/Tópico ou conteúdo/i);
     await userEvent.click(topicSelect);
 

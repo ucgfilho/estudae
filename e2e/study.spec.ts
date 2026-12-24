@@ -155,9 +155,26 @@ test('simulado com arquivo, respostas, resultado, histórico e exclusão', async
 
 test('sessão avulsa, anotações, retorno pelo cabeçalho e descarte', async ({ workspace: page }) => {
   await navigate(page, 'Estudar agora');
-  await page.getByLabel('Objetivo rápido').fill('Estudar regência');
-  await button(page, '90 min').click();
-  await button(page, 'Começar a estudar').click();
+  const launch = button(page, 'Iniciar sessão avulsa');
+  const adHoc = page.getByRole('dialog', { name: 'Iniciar sessão avulsa' });
+  await expect(page.getByLabel('Objetivo rápido')).toBeHidden();
+  await launch.click();
+  await expect(adHoc).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(adHoc).toBeHidden();
+  await expect(launch).toBeFocused();
+  await launch.click();
+
+  await button(adHoc, 'Criar tópico').click();
+  const topicDialog = page.getByRole('dialog', { name: 'Novo tópico' });
+  await topicDialog.getByLabel('Título do tópico').fill('Regência em sessão avulsa');
+  await button(topicDialog, 'Criar').click();
+  await expect(topicDialog).toBeHidden();
+  await expect(adHoc.getByLabel('Tópico ou conteúdo')).toHaveText('Regência em sessão avulsa');
+  await adHoc.getByLabel('Objetivo rápido').fill('Estudar regência');
+  await button(adHoc, '90 min').click();
+  await button(adHoc, 'Começar a estudar').click();
+  await expect(adHoc).toBeHidden();
   await page.getByLabel('Notas rápidas durante o estudo').fill('Retomar capítulo 3');
   await navigate(page, 'Desempenho');
   await page.getByRole('button', { name: /^Em foco/ }).click();
@@ -167,7 +184,7 @@ test('sessão avulsa, anotações, retorno pelo cabeçalho e descarte', async ({
   await expect(page.getByRole('timer')).toBeVisible();
   await button(page, 'Descartar').click();
   await button(page.getByRole('dialog'), 'Descartar sessão').click();
-  await expect(button(page, 'Começar a estudar')).toBeVisible();
+  await expect(launch).toBeVisible();
 });
 
 test('reordena tópicos, ativa, desativa, gerencia subtópicos e limpa a disciplina', async ({ workspace: page }) => {
