@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { Flame, Play, Clock, Repeat2, CheckCircle2, Trophy, Target } from 'lucide-react';
 import { Card, DisciplineDot, Badge, PanelProgressFill } from '../ui/Display';
 import { Button } from '../ui/Button';
-import { ProgressRing } from './ProgressRing';
 import { dailyProgress, progressFraming } from '../../domain/motivation';
 import { cycleCompletions, manualPlannedSessions, previewCycle } from '../../domain/schedule';
 import type { Discipline, QuestionLog, Settings, StudySession, Topic, TimerState } from '../../db/types';
@@ -62,7 +61,6 @@ export function DailyMissionCard({
   const discMap = useMemo(() => new Map(disciplines.map((d) => [d.id, d])), [disciplines]);
   const topicMap = useMemo(() => new Map(topics.map((t) => [t.id, t])), [topics]);
 
-  const pct = Math.round(p.ratio * 100);
   const goalDone = p.goalMinutes > 0 && p.ratio >= 1;
   const hasTimeGoal = !timeGoalsDisabled && p.goalMinutes > 0;
   const questionGoal = p.questionGoal ?? 0;
@@ -147,63 +145,60 @@ export function DailyMissionCard({
             )}
             aria-labelledby="mission-progress-title"
           >
-            <PanelProgressFill percent={dailyFillPercent} reached={dailyGoalReached} direction="vertical" testId="daily-progress-fill" />
-            <h3 id="mission-progress-title" className="relative z-10 flex items-center gap-2 text-sm font-semibold text-fg">
-              <span className="grid size-8 shrink-0 place-items-center">
-                {dailyGoalReached ? (
-                  <Trophy className="size-4 text-amber-600 in-data-[theme=dark]:text-amber-300" aria-hidden="true" />
-                ) : (
-                  <Target className="size-4 text-primary" aria-hidden="true" />
-                )}
-              </span>
+            <div className="absolute inset-y-0 start-0 w-1" aria-hidden="true">
+              <PanelProgressFill percent={dailyFillPercent} reached={dailyGoalReached} direction="vertical" testId="daily-progress-fill" />
+            </div>
+            <h3 id="mission-progress-title" className="flex items-center gap-2 text-sm font-semibold text-fg">
+              {dailyGoalReached ? (
+                <Trophy className="size-4 shrink-0 text-amber-600 in-data-[theme=dark]:text-amber-300" aria-hidden="true" />
+              ) : (
+                <Target className="size-4 shrink-0 text-primary" aria-hidden="true" />
+              )}
               Seu progresso hoje
             </h3>
-            <div className="relative z-10 flex items-center gap-4">
-              {!timeGoalsDisabled && p.goalMinutes > 0 && <ProgressRing
-                value={p.studiedMinutes}
-                max={p.goalMinutes}
-                label="Tempo estudado hoje em relação à meta diária"
-                size={88}
-                stroke={7}
-              >
-                <span className="text-xl font-semibold tabular-nums text-fg">{Math.min(pct, 999)}%</span>
-              </ProgressRing>}
-              <div className="min-w-0 space-y-1">
-                <p className="text-xs font-medium text-fg-muted">Tempo estudado</p>
-                <p className="text-2xl font-semibold tracking-tight tabular-nums text-fg">{formatMinutes(p.studiedMinutes)}</p>
-                {!timeGoalsDisabled && p.goalMinutes > 0 && <p className="text-xs text-fg-muted">{goalDone ? 'Meta diária cumprida' : `Meta diária: ${formatMinutes(p.goalMinutes)}`}</p>}
-              </div>
-            </div>
 
-            <div className="relative z-10 space-y-2">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h4 className="text-sm font-medium text-fg">Questões hoje</h4>
-                <span className="text-sm font-semibold tabular-nums text-fg">
-                  {formatInteger(p.questionsToday)}
-                  {p.questionGoal ? <span className="font-normal text-fg-muted"> / {formatInteger(p.questionGoal)}</span> : null}
-                </span>
+            <dl className="@container grid grid-cols-2 gap-3">
+              <div className="min-w-0">
+                <dt className="text-xs font-medium text-fg-muted">Tempo estudado</dt>
+                <dd className="mt-1 text-xl font-semibold leading-tight tracking-tight tabular-nums text-fg @min-[18rem]:text-2xl">
+                  {formatMinutes(p.studiedMinutes)}
+                </dd>
+                {hasTimeGoal && (
+                  <dd className="mt-1 text-xs text-fg-muted">
+                    {goalDone ? 'Meta diária cumprida' : `Meta: ${formatMinutes(p.goalMinutes)}`}
+                  </dd>
+                )}
               </div>
-              {!p.questionGoal && (
-                <button type="button" onClick={onOpenSettings} className="min-h-11 text-left text-xs font-medium text-primary hover:underline">
-                  Definir meta diária de questões
-                </button>
-              )}
-            </div>
+              <div className="min-w-0">
+                <dt className="text-xs font-medium text-fg-muted">Questões hoje</dt>
+                <dd className="mt-1 flex flex-wrap items-baseline gap-x-1 text-xl font-semibold leading-tight tracking-tight tabular-nums text-fg @min-[18rem]:text-2xl">
+                  <span>{formatInteger(p.questionsToday)}</span>
+                  {hasQuestionGoal && <span className="text-sm font-normal text-fg-muted">/ {formatInteger(questionGoal)}</span>}
+                </dd>
+                {!hasQuestionGoal && (
+                  <dd>
+                    <button type="button" onClick={onOpenSettings} className="min-h-11 text-left text-xs font-medium text-primary hover:underline">
+                      Definir meta diária de questões
+                    </button>
+                  </dd>
+                )}
+              </div>
+            </dl>
 
-            <div className={cn('relative z-10 mt-auto space-y-3 rounded-lg p-3', dailyGoalReached ? 'bg-surface/45 backdrop-blur-xs' : 'bg-surface-inset')}>
+            <div className="mt-auto space-y-2 border-t border-border pt-3 text-xs leading-relaxed">
+              <p className="flex items-center gap-2 text-fg">
+                <CheckCircle2 className={cn('size-4 shrink-0', completedToday > 0 ? 'text-success' : 'text-fg-muted')} aria-hidden="true" />
+                {completedToday === 1 ? '1 sessão do ciclo concluída hoje' : `${completedToday} sessões do ciclo concluídas hoje`}
+              </p>
               <div className="flex items-start gap-2">
-                <CheckCircle2 className={cn('mt-1 size-4 shrink-0', completedToday > 0 ? 'text-success' : 'text-fg-muted')} aria-hidden="true" />
-                <p className="text-xs font-medium leading-relaxed text-fg">
-                  {completedToday === 1 ? '1 sessão do ciclo concluída hoje' : `${completedToday} sessões do ciclo concluídas hoje`}
-                </p>
-              </div>
-              <div className="flex items-start gap-2">
-                <Flame className={cn('mt-1 size-4 shrink-0', streak > 0 ? 'text-accent' : 'text-fg-muted')} aria-hidden="true" />
-                <div className="space-y-1 text-xs leading-relaxed">
+                <Flame className={cn('mt-0.5 size-4 shrink-0', streak > 0 ? 'text-accent' : 'text-fg-muted')} aria-hidden="true" />
+                <div>
                   <p className="font-medium tabular-nums text-fg">{streak} {streak === 1 ? 'dia seguido' : 'dias seguidos'}</p>
-                  <p className="text-fg-muted">
-                    {p.studiedMinutes > 0 ? 'Sequência mantida hoje.' : streak > 0 ? 'Estude hoje para manter a sequência.' : 'Comece sua sequência hoje.'}
-                  </p>
+                  {p.studiedMinutes === 0 && (
+                    <p className="mt-0.5 text-fg-muted">
+                      {streak > 0 ? 'Estude hoje para manter a sequência.' : 'Comece sua sequência hoje.'}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
