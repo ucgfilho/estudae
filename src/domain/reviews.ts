@@ -15,20 +15,19 @@ export function normalizeIntervals(intervals: readonly number[]): number[] {
 }
 
 /** Recuar uma etapa revisões pendentes ao inserir intervalos no ciclo. */
-export function intervalsAfterAddingStages<T extends Pick<ReviewTask, 'status' | 'intervalDays'>>(
+export function reviewsAffectedByNewIntervals<T extends Pick<ReviewTask, 'status' | 'intervalDays'>>(
   reviews: readonly T[],
   previousIntervals: readonly number[],
   nextIntervals: readonly number[],
-): Array<T & { intervalDays: number }> {
-  const previous = normalizeIntervals(previousIntervals);
-  const next = normalizeIntervals(nextIntervals);
-  const added = next.filter((days) => !previous.includes(days));
-  return reviews.map((review) => {
-    if (review.status !== 'pendente') return { ...review, intervalDays: review.intervalDays };
-    const intervalDays = added.filter((stage) => stage < review.intervalDays).sort((a, b) => b - a)[0]
-      ?? review.intervalDays;
-    return { ...review, intervalDays };
-  });
+): T[] {
+  const added = normalizeIntervals(nextIntervals).filter(days => !previousIntervals.includes(days));
+  const changed: T[] = [];
+  for (const review of reviews) {
+    if (review.status !== 'pendente') continue;
+    const intervalDays = added.findLast(days => days < review.intervalDays);
+    if (intervalDays !== undefined) changed.push({ ...review, intervalDays });
+  }
+  return changed;
 }
 
 /** Cria apenas a primeira revisão do ciclo; as seguintes são liberadas ao concluir a anterior. */

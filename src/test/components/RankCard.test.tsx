@@ -97,6 +97,9 @@ describe('RankCard', () => {
 
     rerender(<RankCard sessions={sessions} reviews={[]} settings={{ dailyGoalMinutes: 120 }} today="2026-12-06" />);
     expect(screen.getByText('200 XP')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    rerender(<RankCard sessions={sessions} reviews={[]} settings={{ dailyGoalMinutes: 120 }} today="2026-12-07" />);
     expect(screen.getByRole('alert')).toHaveTextContent('evitar perder 200 XP');
 
     await user.click(screen.getByText('Escada de patentes e histórico'));

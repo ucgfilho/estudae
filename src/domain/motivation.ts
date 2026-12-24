@@ -325,10 +325,10 @@ export function comparedToYesterday(sessions: readonly StudySession[], today: Da
 }
 
 /** Próximo bloco pendente do planejamento manual de hoje (combate o "reset pós-recompensa"). */
-export function nextPendingToday(sessions: readonly StudySession[], today: DateKey): StudySession | null {
+export function nextPendingToday(sessions: readonly StudySession[], today: DateKey, completedTopicId?: string | null): StudySession | null {
   return (
     plannedSessions(sessions)
-      .filter((s) => s.date === today && s.status === 'planejada')
+      .filter((s) => s.date === today && s.status === 'planejada' && (!completedTopicId || s.topicId !== completedTopicId))
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || (a.plannedStart ?? '99:99').localeCompare(b.plannedStart ?? '99:99'))[0] ?? null
   );
 }

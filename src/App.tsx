@@ -120,13 +120,11 @@ export function App() {
     );
   } else if (!initialized) {
     screen = (
-      <div className="flex h-dvh items-center justify-center bg-canvas text-fg">
-        <LoadingState label="Carregando ambiente de estudos do estudaê..." />
-      </div>
+      <LoadingState label="Carregando ambiente de estudos do estudaê..." className="min-h-dvh bg-canvas text-fg" />
     );
   } else {
     screen = (
-      <Suspense fallback={<LoadingState label="Carregando painel de estudos..." />}>
+      <Suspense fallback={<LoadingState label="Carregando painel de estudos..." className="min-h-dvh bg-canvas text-fg" />}>
         <StudyWorkspace onSwitchContestScreen={() => setShowContestSelector(true)} />
       </Suspense>
     );

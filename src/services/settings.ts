@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS } from '../db/seed';
 import { isValidDateKey } from '../lib/dates';
 import { ValidationError } from './sessions';
 import { getActiveContestScopeId, getLocalSessionId, syncBatchMutationsToApi } from './auth';
-import { intervalsAfterAddingStages } from '../domain/reviews';
+import { reviewsAffectedByNewIntervals } from '../domain/reviews';
 
 export async function getSettings(): Promise<Settings> {
   const settings = await db.settings.get(SETTINGS_ID);
@@ -35,11 +35,10 @@ export async function updateSettings({ theme: _theme, ...patch }: Partial<Omit<S
   if (sessionId !== getLocalSessionId() || scope !== getActiveContestScopeId()) {
     throw new Error('O concurso ou a sessão mudou antes do salvamento.');
   }
-  const existingReviews = db.reviews.toArraySync();
-  const migratedReviews = patch.reviewIntervals
-    ? intervalsAfterAddingStages(existingReviews, current.reviewIntervals, patch.reviewIntervals)
-    : existingReviews;
-  const changedReviews = migratedReviews.filter((review, index) => review.intervalDays !== existingReviews[index]?.intervalDays);
+  const existingReviews = patch.reviewIntervals ? db.reviews.toArraySync() : [];
+  const changedReviews = patch.reviewIntervals
+    ? reviewsAffectedByNewIntervals(existingReviews, current.reviewIntervals, patch.reviewIntervals)
+    : [];
   const operations = [
     { table: 'settings' as const, action: 'patch' as const, changes: patch },
     ...(changedReviews.length ? [{ table: 'reviews' as const, action: 'upsert' as const, records: changedReviews }] : []),
@@ -51,6 +50,15 @@ export async function updateSettings({ theme: _theme, ...patch }: Partial<Omit<S
     throw new Error('O concurso ou a sessão mudou durante o salvamento.');
   }
   const latest = db.settings.getSync(SETTINGS_ID) ?? current;
+  if (changedReviews.length) {
+    const previousIntervals = new Map(existingReviews.map(review => [review.id, review.intervalDays]));
+    const changedIntervals = new Map(changedReviews.map(review => [review.id, review.intervalDays]));
+    db.reviews.replaceAllSilent(db.reviews.toArraySync().map(review => {
+      const intervalDays = changedIntervals.get(review.id);
+      return intervalDays !== undefined && review.status === 'pendente' && review.intervalDays === previousIntervals.get(review.id)
+        ? { ...review, intervalDays }
+        : review;
+    }));
+  }
   db.applyLocalSettings({ ...latest, ...patch, theme: 'light', id: SETTINGS_ID });
-  if (changedReviews.length) db.reviews.replaceAllSilent(migratedReviews);
 }

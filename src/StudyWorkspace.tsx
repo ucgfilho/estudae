@@ -1,7 +1,6 @@
-import { Suspense, lazy, type ComponentType } from 'react';
+import { lazy, type ComponentType } from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AppLayout } from './components/layout/AppLayout';
-import { LoadingState } from './components/ui/Display';
 
 function lazyScreen<TModule extends Record<string, unknown>>(
   loader: () => Promise<TModule>,
@@ -34,28 +33,22 @@ const SettingsScreen = lazyScreen(() => import('./screens/SettingsScreen'), 'Set
 export function StudyWorkspace({ onSwitchContestScreen }: { onSwitchContestScreen: () => void }) {
   return (
     <HashRouter>
-      <Suspense fallback={<LoadingState label="Carregando tela..." />}>
-        <Routes>
-          <Route
-            element={
-              <AppLayout onSwitchContestScreen={onSwitchContestScreen} />
-            }
-          >
-            <Route path="/" element={<OverviewScreen />} />
-            <Route path="/calendario" element={<CalendarScreen />} />
-            <Route path="/cronograma" element={<ScheduleScreen />} />
-            <Route path="/estudar-agora" element={<StudyNowScreen />} />
-            <Route path="/questoes" element={<QuestionsScreen />} />
-            <Route path="/erros" element={<ErrorNotebookScreen />} />
-            <Route path="/revisoes" element={<ReviewsScreen />} />
-            <Route path="/simulados" element={<MockExamsScreen />} />
-            <Route path="/disciplinas" element={<DisciplinesScreen />} />
-            <Route path="/relatorios" element={<ReportsScreen />} />
-            <Route path="/configuracoes" element={<SettingsScreen />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Route>
-        </Routes>
-      </Suspense>
+      <Routes>
+        <Route element={<AppLayout onSwitchContestScreen={onSwitchContestScreen} />}>
+          <Route path="/" element={<OverviewScreen />} />
+          <Route path="/calendario" element={<CalendarScreen />} />
+          <Route path="/cronograma" element={<ScheduleScreen />} />
+          <Route path="/estudar-agora" element={<StudyNowScreen />} />
+          <Route path="/questoes" element={<QuestionsScreen />} />
+          <Route path="/erros" element={<ErrorNotebookScreen />} />
+          <Route path="/revisoes" element={<ReviewsScreen />} />
+          <Route path="/simulados" element={<MockExamsScreen />} />
+          <Route path="/disciplinas" element={<DisciplinesScreen />} />
+          <Route path="/relatorios" element={<ReportsScreen />} />
+          <Route path="/configuracoes" element={<SettingsScreen />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
     </HashRouter>
   );
 }

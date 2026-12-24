@@ -180,7 +180,7 @@ export function Sidebar({
                   end={item.to === '/'}
                   className={({ isActive }) =>
                     cn(
-                      'group flex items-center gap-2 overflow-hidden rounded-lg px-2 py-2 max-lg:min-h-12 max-lg:[@media(max-height:500px)]:min-h-11 max-lg:gap-3 text-sm font-medium transition-[color,background-color,padding] duration-200',
+                      'group flex items-center gap-2 rounded-lg px-2 py-2 max-lg:min-h-12 max-lg:[@media(max-height:500px)]:min-h-11 max-lg:gap-3 text-sm font-medium transition-[color,background-color,padding] duration-200',
                       collapsed && 'lg:pl-3 lg:pr-0',
                       isActive
                         ? 'nav-selected font-semibold'

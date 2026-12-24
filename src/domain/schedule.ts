@@ -47,7 +47,8 @@ export function completedTopicsSet(topics: readonly Topic[], sessions: readonly 
     if (s.topicId && s.status === 'planejada') pendingWithSessions.add(s.topicId);
   }
   for (const s of sessions) {
-    if (s.topicId && s.status === 'concluida' && s.actualSeconds > 0 && !pendingWithSessions.has(s.topicId)) {
+    if (s.topicId && s.status === 'concluida' && s.actualSeconds > 0 &&
+      (!pendingWithSessions.has(s.topicId) || s.origin === 'avulsa')) {
       if (!topicIds.has(s.topicId)) {
         completed.add(s.topicId);
       } else {

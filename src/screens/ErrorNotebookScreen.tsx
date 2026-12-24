@@ -4,6 +4,7 @@ import {
   AlertOctagon,
   Plus,
   Trash2,
+  Copy,
   Edit2,
   Filter,
   Check,
@@ -155,6 +156,16 @@ export function ErrorNotebookScreen() {
   const openEditNote = (note: ErrorNote) => {
     setNoteToEdit(note);
     setModalOpen(true);
+  };
+
+  const copyNote = async (note: ErrorNote) => {
+    setActionError(null);
+    try {
+      await navigator.clipboard.writeText(note.explanation);
+      setActionSuccess('Anotação copiada.');
+    } catch {
+      setActionError('Não foi possível copiar a anotação.');
+    }
   };
 
   return (
@@ -400,6 +411,13 @@ export function ErrorNotebookScreen() {
                       size="sm"
                       icon={<Edit2 className="size-3.5" />}
                       onClick={() => openEditNote(note)}
+                    />
+                    <IconButton
+                      label="Copiar anotação"
+                      variant="secondary"
+                      size="sm"
+                      icon={<Copy className="size-3.5" />}
+                      onClick={() => void copyNote(note)}
                     />
                     <IconButton
                       label="Excluir anotação"

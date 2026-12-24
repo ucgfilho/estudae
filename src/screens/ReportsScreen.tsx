@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import {
   Download,
+  FileSpreadsheet,
   AlertTriangle,
   Clock,
   CheckCircle,
@@ -45,6 +46,7 @@ import {
 } from '../domain/metrics';
 import { formatMinutes, formatPercent, formatInteger, plural } from '../lib/format';
 import { addDays, type DateKey } from '../lib/dates';
+import { toCsv, downloadFile } from '../services/backup';
 import type { Settings } from '../db/types';
 
 type ReportPreferences = Pick<Settings, 'reportTimeGranularity' | 'reportPeriodDays'>;
@@ -135,6 +137,28 @@ export function ReportsScreen() {
     return worstTopics(questionLogs, topics, 6);
   }, [questionLogs, topics]);
 
+  const handleExportQuestionsCsv = () => {
+    const headers = ['ID', 'Data', 'Disciplina', 'Topico', 'Banca_Fonte', 'Total', 'Acertos', 'Erros', 'Branco', 'TempoMin', 'Observacoes'];
+    const rows = questionLogs.map((q) => {
+      const d = discMap.get(q.disciplineId)?.name ?? q.disciplineId;
+      const t = q.topicId ? topics.find((x) => x.id === q.topicId)?.title ?? '' : '';
+      return [q.id, q.date, d, t, q.source, q.total, q.correct, q.incorrect, q.blank, q.durationMinutes ?? '', q.notes];
+    });
+    const csv = toCsv(headers, rows);
+    downloadFile(`questoes_bnb_${today}.csv`, csv, 'text/csv;charset=utf-8');
+  };
+
+  const handleExportSessionsCsv = () => {
+    const headers = ['ID', 'Data', 'Disciplina', 'Topico', 'Status', 'PlanejadoMin', 'RealizadoSeg', 'Objetivo', 'Observacoes'];
+    const rows = sessions.map((s) => {
+      const d = discMap.get(s.disciplineId)?.name ?? s.disciplineId;
+      const t = s.topicId ? topics.find((x) => x.id === s.topicId)?.title ?? '' : '';
+      return [s.id, s.date, d, t, s.status, s.plannedMinutes, s.actualSeconds, s.objective, s.notes];
+    });
+    const csv = toCsv(headers, rows);
+    downloadFile(`sessoes_bnb_${today}.csv`, csv, 'text/csv;charset=utf-8');
+  };
+
   const handleExportChartsPdf = () => window.print();
 
   return (
@@ -144,6 +168,12 @@ export function ReportsScreen() {
         description="Acompanhe seu progresso no edital, suas horas de estudo e sua taxa de acerto por matéria."
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <Button variant="secondary" size="sm" icon={<FileSpreadsheet className="size-4" />} onClick={handleExportSessionsCsv}>
+              Exportar sessões (CSV)
+            </Button>
+            <Button variant="secondary" size="sm" icon={<FileSpreadsheet className="size-4" />} onClick={handleExportQuestionsCsv}>
+              Exportar questões (CSV)
+            </Button>
             <Button
               variant="secondary"
               size="sm"

@@ -138,5 +138,5 @@ test('no caderno de erros, oferece opções manual e com IA ao clicar em criar f
   await button(choice, 'Voltar').click();
   await choice.getByRole('button', { name: /Criar flashcard com IA/ }).click();
   await expect(choice).toHaveCount(0);
-  await expect(noteCard.getByText('1 flashcards')).toBeVisible();
+  await expect(noteCard.getByText('1 flashcard', { exact: true })).toBeVisible();
 });

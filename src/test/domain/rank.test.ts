@@ -92,12 +92,12 @@ describe('patentes e sistema de gamificação', () => {
     // Dia 1: estuda (150 XP); Dia 2: usa Streak Freeze; Dia 3: estuda (300 XP, streak 2); Dia 4: 1ª ausência sem freeze -> -250 XP
     const s = run(
       [
-        sess('2026-10-01', 120),
-        planned('2026-10-02'),
-        sess('2026-10-03', 120),
-        planned('2026-10-04'),
+        sess('2026-09-30', 120),
+        planned('2026-10-01'),
+        sess('2026-10-02', 120),
+        planned('2026-10-03'),
       ],
-      '2026-10-05',
+      '2026-10-04',
     );
     expect(s.xp).toBe(50); // 150 + 150 - 250 = 50
     expect(s.missStreak).toBe(1);
@@ -135,9 +135,9 @@ describe('patentes e sistema de gamificação', () => {
       sess('2026-09-03', 120), // 450 (Aspirante)
       sess('2026-09-04', 120), // 600 (Soldado)
       planned('2026-09-05'), // freeze -> mantém 600 XP (Soldado)
-      planned('2026-09-06'), // 1ª falta: -250 XP -> 350 XP (cai de Soldado para Aspirante)
+      planned('2026-09-07'), // 1ª falta: -250 XP -> 350 XP (cai de Soldado para Aspirante)
     ];
-    const demoted = run(base, '2026-09-07');
+    const demoted = run(base, '2026-09-08');
     expect(demoted.xp).toBe(350);
     expect(demoted.rank.name).toBe('Aspirante');
     expect(demoted.lastChange).toMatchObject({
@@ -146,8 +146,8 @@ describe('patentes e sistema de gamificação', () => {
       to: { name: 'Aspirante' },
     });
 
-    // Reconquista: em 2026-09-07 estuda 120 min (+150 XP) + 50 XP (bônus de retorno após 2 dias ausente) = +200 XP => 550 XP (Soldado!)
-    const reconquered = run([...base, sess('2026-09-07', 120)], '2026-09-07');
+    // Reconquista: em 2026-09-08 estuda 120 min (+150 XP) + 50 XP (bônus de retorno após 2 dias ausente) = +200 XP => 550 XP (Soldado!)
+    const reconquered = run([...base, sess('2026-09-08', 120)], '2026-09-08');
     expect(reconquered.xp).toBe(550);
     expect(reconquered.rank.name).toBe('Soldado');
     expect(reconquered.lastChange).toMatchObject({
@@ -179,34 +179,43 @@ describe('patentes e sistema de gamificação', () => {
   });
 
   it('desconta cinco dias fechados sem sessões, respeitando o freeze e o escudo', () => {
-    const sessions = Array.from({ length: 14 }, (_, i) => sess(addDays('2026-12-04', i - 13), 120));
+    const sessions = Array.from({ length: 14 }, (_, i) => sess(addDays('2026-12-07', i - 13), 120));
 
-    const onFifthDay = run(sessions, '2026-12-09');
+    const onFifthDay = run(sessions, '2026-12-12');
     expect(onFifthDay.xp).toBe(1400);
     expect(onFifthDay.absentDays).toBe(4);
     expect(onFifthDay.atRiskPenalty).toBe(400);
 
-    const afterFiveDays = run(sessions, '2026-12-10');
+    const afterFiveDays = run(sessions, '2026-12-13');
     expect(afterFiveDays.xp).toBe(1000);
     expect(afterFiveDays.streak).toBe(0);
     expect(afterFiveDays.missStreak).toBe(4);
     expect(afterFiveDays.absentDays).toBe(5);
     expect(afterFiveDays.shield).toBe(false);
     expect(afterFiveDays.events.filter(({ type }) => type === 'penalty')).toMatchObject([
-      { date: '2026-12-09', delta: -400 },
-      { date: '2026-12-08', delta: -400 },
-      { date: '2026-12-07', delta: -50 },
-      { date: '2026-12-06', delta: -250 },
+      { date: '2026-12-12', delta: -400 },
+      { date: '2026-12-11', delta: -400 },
+      { date: '2026-12-10', delta: -50 },
+      { date: '2026-12-09', delta: -250 },
     ]);
-    expect(afterFiveDays.events).toContainEqual(expect.objectContaining({ date: '2026-12-05', type: 'freeze' }));
+    expect(afterFiveDays.events).toContainEqual(expect.objectContaining({ date: '2026-12-08', type: 'freeze' }));
     expect(afterFiveDays.lastChange).toMatchObject({ direction: 'down', to: { name: 'Sargento' } });
-    expect(run(sessions, '2026-12-10')).toEqual(afterFiveDays);
-    expect(run(sessions, '2026-12-07').atRiskPenalty).toBe(50);
+    expect(run(sessions, '2026-12-13')).toEqual(afterFiveDays);
+    expect(run(sessions, '2026-12-10').atRiskPenalty).toBe(50);
 
-    const afterReturn = run([...sessions, sess('2026-12-10', 30)], '2026-12-10');
+    const afterReturn = run([...sessions, sess('2026-12-13', 30)], '2026-12-13');
     expect(afterReturn.xp).toBe(1150);
     expect(afterReturn.todayXp).toBe(150);
     expect(afterReturn.absentDays).toBe(0);
+  });
+
+  it('preserva o XP e a sequência no domingo após o uso do freeze', () => {
+    const sessions = [sess('2026-12-04', 120)];
+
+    expect(run(sessions, '2026-12-06').atRiskPenalty).toBe(0);
+    const monday = run(sessions, '2026-12-07');
+    expect(monday).toMatchObject({ xp: 150, absentDays: 1, missStreak: 0, streak: 1, atRiskPenalty: 150 });
+    expect(monday.events.some(event => event.date === '2026-12-06')).toBe(false);
   });
 
   it('mantém as faltas antes da primeira atividade com XP fora do histórico', () => {

@@ -35,9 +35,9 @@ test('registra um erro, cria flashcard, responde à revisão e exclui a anotaç�
   await button(page, 'Certo').click();
   await expect(page.getByText('Você acertou!')).toBeVisible();
   await button(page, 'Finalizar revisão de erros').click();
-  await expect(page.getByText(/0 acertos · 1 erro/)).toHaveCount(0);
+  await expect(page.getByText('0 acertos, 1 erro')).toHaveCount(0);
   await historyButton.click();
-  await expect(history.getByText(/0 acertos · 1 erro/)).toBeVisible();
+  await expect(history.getByText('0 acertos, 1 erro')).toBeVisible();
   await button(history, 'Fechar').click();
   await expect(history).toHaveCount(0);
   await navigate(page, 'Caderno de erros');
@@ -108,7 +108,7 @@ test('reimporta checklist sem duplicar tópicos ou subtópicos', async ({ worksp
   const dialog = page.getByRole('dialog');
   for (const checklist of ['1. Pesquisa E2E\n  1.1 Busca binária', '1. PESQUISA E2E\n  1.1 Busca binaria']) {
     await button(page, 'Importar checklist').click();
-    await dialog.getByLabel('Texto do edital / checklist').fill(checklist);
+    await dialog.getByLabel('Texto do edital ou checklist').fill(checklist);
     await dialog.getByRole('button', { name: /Importar 1 tópico e 1 subtópico/ }).click();
     await expect(dialog).toHaveCount(0);
   }

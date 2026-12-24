@@ -257,7 +257,7 @@ describe('Toast FIFO queue', () => {
     vi.spyOn(contestsService, 'refreshUserContests').mockResolvedValue();
 
     render(<App />);
-    await screen.findByRole('heading', { name: /boas-vindas/i });
+    await screen.findByRole('heading', { name: /acesse sua conta/i });
 
     const liveRegionsInitial = document.querySelectorAll('[aria-live="polite"]');
     expect(liveRegionsInitial).toHaveLength(1);

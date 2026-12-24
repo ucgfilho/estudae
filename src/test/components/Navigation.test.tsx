@@ -31,7 +31,7 @@ describe('App Navigation, Auth Gate and Screen Integration', () => {
   it('requires login or registration before entering the platform when unauthenticated', async () => {
     render(<App />);
 
-    expect(screen.getByRole('heading', { name: /boas-vindas/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /acesse sua conta/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /entrar na plataforma/i })).toBeInTheDocument();
 
     const user = userEvent.setup();

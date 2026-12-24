@@ -7,11 +7,23 @@ import {
   primaryAchievement,
   progressFraming,
   snapshot,
+  nextPendingToday,
 } from '../../domain/motivation';
 import type { QuestionLog, StudySession } from '../../db/types';
 
 const TODAY = '2026-10-21';
 const settings = { dailyGoalMinutes: 60, dailyQuestionGoal: 20 };
+
+describe('próximo bloco após sessão avulsa', () => {
+  it('pula o bloco planejado do tópico recém-estudado e aponta o próximo bloco', () => {
+    const blocks = [
+      session('same-topic', { topicId: 'topic-studied', origin: 'planejada', status: 'planejada', order: 1 }),
+      session('next-topic', { topicId: 'topic-next', origin: 'planejada', status: 'planejada', order: 2 }),
+    ];
+    expect(nextPendingToday(blocks, TODAY, 'topic-studied')?.id).toBe('next-topic');
+    expect(nextPendingToday(blocks, TODAY)?.id).toBe('same-topic');
+  });
+});
 
 function session(id: string, over: Partial<StudySession> = {}): StudySession {
   return {

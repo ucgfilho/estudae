@@ -54,13 +54,12 @@ describe('ciclo contínuo na visão geral', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ver ciclo completo' }));
     const queue = screen.getByRole('list', { name: 'Próximos estudos do ciclo' });
     const plannedCard = within(queue).getByText('Criada por você').closest('li')!;
-    const buttons = within(plannedCard).getAllByRole('button');
-    expect(buttons[0]).toHaveAccessibleName('Concluir sessão planejada: Revisão manual');
-    expect(buttons[1]).toHaveAccessibleName('Excluir sessão planejada: Revisão manual');
-    expect(buttons[0].className).toContain('text-success');
-    expect(buttons[0].className).toContain('action-button');
+    const completeManual = within(plannedCard).getByRole('button', { name: 'Concluir sessão planejada: Revisão manual' });
+    expect(within(plannedCard).getByRole('button', { name: 'Excluir sessão planejada: Revisão manual' })).toBeInTheDocument();
+    expect(completeManual.className).toContain('text-success');
+    expect(completeManual.className).toContain('action-button');
 
-    await userEvent.click(buttons[0]);
+    await userEvent.click(completeManual);
     await waitFor(() => expect(within(queue).queryByText('Revisão manual')).not.toBeInTheDocument());
     const savedManual = await db.sessions.get(manual.id);
     expect(savedManual?.status).toBe('concluida');
@@ -73,6 +72,21 @@ describe('ciclo contínuo na visão geral', () => {
     expect(cycleDone.status).toBe('concluida');
     expect(cycleDone.actualSeconds).toBe(cycleDone.plannedMinutes * 60);
     expect(cycleDone.actualSeconds).toBe(activity.minutes * 60);
+  });
+
+  it('inicia a sessão planejada da fila mantendo o vínculo com o calendário', async () => {
+    const { discipline } = next()!;
+    const session = await createSession({ date: todayKey(), disciplineId: discipline.id, topicId: null,
+      plannedStart: null, plannedMinutes: 35, objective: 'Compromisso manual', notes: '' });
+    render(<MemoryRouter><ScheduleScreen /></MemoryRouter>);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Iniciar sessão: Compromisso manual' }));
+
+    const timer = await db.timer.get('active');
+    expect(timer).toMatchObject({ sessionId: session.id, disciplineId: discipline.id, topicId: null, plannedSeconds: 35 * 60 });
+    await act(async () => { await finishTimer(timer!.firstStartedAt + 60000); });
+    expect(await db.sessions.get(session.id)).toMatchObject({ status: 'concluida', actualSeconds: 60 });
+    expect(cycleCompletions(db.sessions.toArraySync())).toHaveLength(0);
   });
 
   it('conclui e exclui a próxima atividade do ciclo pelo próprio card principal', async () => {

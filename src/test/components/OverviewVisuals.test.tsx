@@ -205,7 +205,7 @@ describe('MotivationalQuoteCard e Taxa de acerto na Visão Geral', () => {
     );
 
     const dailyFill = await screen.findByTestId('daily-progress-fill');
-    expect(dailyFill).toHaveStyle({ width: '50%' }); // 10 / 20 questões = 50%
+    expect(dailyFill).toHaveStyle({ height: '50%' }); // 10 / 20 questões = 50%
     expect(dailyFill.closest('.accuracy-gold-glass')).toBeNull();
 
     unmount();

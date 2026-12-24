@@ -48,6 +48,23 @@ describe('execução e persistência do ciclo', () => {
     const results = await Promise.allSettled([startCycleTimer(30), startCycleTimer(30)]);
     expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
   });
+  it('fluxo de sessão avulsa fora da ordem: salva a conclusão e avança para outro tópico', async () => {
+    const current = next()!;
+    const selectedTopicId = current.topic!.id;
+    await startAdHocTimer({
+      disciplineId: current.discipline.id,
+      topicId: selectedTopicId,
+      plannedMinutes: 20,
+      objective: 'Sessão aleatória fora da ordem',
+      notes: '',
+    }, 1000);
+
+    const saved = await finishTimer(61000);
+
+    expect(saved).toMatchObject({ status: 'concluida', origin: 'avulsa', topicId: selectedTopicId });
+    expect(saved!.actualSeconds).toBeGreaterThan(0);
+    expect(next()?.topic?.id).not.toBe(selectedTopicId);
+  });
   it('sessões manuais e revisões vencidas/concluídas não avançam o ciclo', async () => {
     const first = next();
     const manual = await createSession({ date: '2026-01-01', disciplineId: first!.discipline.id, topicId: null,

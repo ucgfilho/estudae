@@ -17,6 +17,12 @@ test('relatórios mantêm filtros ao navegar e exportam sessões e questões', a
     expect(file.suggestedFilename()).toMatch(/\.csv$/);
     expect((await readFile((await file.path())!, 'utf8')).trim()).not.toBe('');
   }
+  await expect(button(page, 'Exportar Dados em PDF')).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByText('Relatório de desempenho', { exact: true })).toBeVisible();
+  await expect(page.getByText('Tempo estudado', { exact: true })).toBeVisible();
+  await expect(page.getByText('Agrupamento:', { exact: true })).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Calendário' })).toBeHidden();
 });
 
 test('metas, backup, restauração, reinicialização e exclusão da conta de teste', async ({ workspace: page }) => {
@@ -86,7 +92,7 @@ test('backup inválido apresenta erro e mantém os dados', async ({ workspace: p
 
 test('valida metas, persiste preferências e mantém celebrações ativas', async ({ workspace: page }) => {
   await navigate(page, 'Configurações');
-  const dateInput = page.getByLabel('Data da prova');
+  const dateInput = page.getByRole('textbox', { name: 'Data da prova' });
   await expect(dateInput).toBeVisible();
   const [qBox, tBox, dBox, calBox] = await Promise.all([
     page.getByLabel('Meta diária de questões').boundingBox(),
@@ -105,13 +111,13 @@ test('valida metas, persiste preferências e mantém celebrações ativas', asyn
   await expect(page.getByRole('alert')).toContainText('entre 1% e 100%');
   await page.getByLabel('Meta de acerto (%)').fill('85');
   await page.getByLabel('Intervalos de revisão (dias)').fill('1, 4, 12');
-  await page.getByLabel('Data da prova').fill('17/08/2030');
+  await dateInput.fill('17/08/2030');
   await expect(page.getByText('Animações de celebração ao concluir metas')).toHaveCount(0);
   await button(page, 'Salvar alterações').click();
   await expect(page.getByText('Configurações e metas salvas.')).toBeVisible();
   await navigate(page, 'Desempenho');
   await navigate(page, 'Configurações');
-  await expect(page.getByLabel('Data da prova')).toHaveValue('17/08/2030');
+  await expect(dateInput).toHaveValue('17/08/2030');
   await expect(page.getByLabel('Intervalos de revisão (dias)')).toHaveValue('1,4,12');
   await expect(page.getByText('Animações de celebração ao concluir metas')).toHaveCount(0);
 });

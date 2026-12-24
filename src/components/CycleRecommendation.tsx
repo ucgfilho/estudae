@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Play, Clock3, BookOpen, Repeat2, CheckCircle2, Trash2, ChevronDown } from 'lucide-react';
 import { useDisciplines, useTopics, useSessions, useSettings, useReviews, useActiveTimer } from '../hooks/useData';
 import { cycleCompletions, manualPlannedSessions, previewCycle, type CycleActivity } from '../domain/schedule';
-import { startCycleTimer } from '../services/timer';
+import { startCycleTimer, startPlannedTimer } from '../services/timer';
 import { getSettings, updateSettings } from '../services/settings';
 import { completeCycleActivity, deleteSession, setSessionStatus } from '../services/sessions';
 import type { StudySession } from '../db/types';
@@ -11,6 +11,7 @@ import { formatDate, todayKey } from '../lib/dates';
 import { cn, errorMessage } from '../lib/utils';
 import { Card, Alert, DisciplineDot, Badge } from './ui/Display';
 import { Button, IconButton } from './ui/Button';
+import { ArrowScroller } from './ui/ArrowScroller';
 import { ConfirmModal } from './ui/ConfirmModal';
 import { Input } from './ui/Form';
 import { CycleBookAnimation } from './CycleBookAnimation';
@@ -147,15 +148,13 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
   }
   async function startEntry(entry: QueueEntry, key: string) {
     if (timer) { navigate('/estudar-agora'); return; }
-    const activity = entry.kind === 'automatic' ? entry.activity : null;
-    const session = entry.kind === 'manual' ? entry.session : null;
-    const disciplineId = activity?.discipline.id ?? session!.disciplineId;
-    const topicId = activity?.topic?.id ?? session!.topicId;
     setError(null); setStartingKey(key);
     try {
-      await startCycleTimer(minutes === '' ? undefined : Number(minutes), Date.now(), {
-        disciplineId, topicId, objective: activity?.topic?.title ?? topics.find(t => t.id === topicId)?.title ?? session?.objective ?? activity?.discipline.name,
-      });
+      if (entry.kind === 'manual') {
+        await startPlannedTimer(entry.session.id);
+      } else {
+        await startCycleTimer(minutes === '' ? undefined : Number(minutes), Date.now(), entry.activity);
+      }
       navigate('/estudar-agora');
     } catch (err) { setError(errorMessage(err)); }
     finally { setStartingKey(null); }
@@ -264,12 +263,12 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
     {completionError && <Alert tone="danger" title="Não foi possível concluir a sessão" onClose={() => setCompletionError(null)}>{completionError}</Alert>}
     {showQueue && (next || planned.length > 0) && <Card title="Na sequência" description="Aqui você encontra suas sessões planejadas e as próximas atividades do ciclo.">
       <div id="cycle-queue" ref={queueRef}>
-        {entries.length > 0 && <ol
+        {entries.length > 0 && <ArrowScroller controls={!expanded}><ol
           aria-label="Próximos estudos do ciclo"
           tabIndex={0}
           className={expanded
             ? 'grid gap-4 sm:grid-cols-2 xl:grid-cols-4'
-            : 'grid grid-flow-col auto-cols-[minmax(min(14.5rem,calc(100%-2rem)),1fr)] gap-4 overflow-x-auto overscroll-x-contain snap-x snap-proximity rounded-lg pb-3'}
+            : 'grid grid-flow-col auto-cols-[minmax(min(14.5rem,calc(100%-2rem)),1fr)] gap-4 snap-x snap-proximity rounded-lg pb-3'}
         >
           {entries.map((entry, idx) => {
             const entryKey = entry.kind === 'manual' ? `manual-${entry.session.id}` : `cycle-${entry.activity.position}`;
@@ -330,7 +329,7 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
               </li>
             );
           })}
-        </ol>}
+        </ol></ArrowScroller>}
       </div>
       <Button
         className="mt-4 max-sm:w-full"

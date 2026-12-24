@@ -9,7 +9,7 @@
  * Regras (por dia fechado, simulado em ordem cronológica):
  * - Dia estudado (>= 30 min ou meta diária): +100 XP; meta diária cumprida: +50 XP;
  *   cada revisão concluída: +30 XP (máx. 4 por dia).
- * - Após o primeiro dia válido ou ganho de XP, todo dia fechado sem estudo válido conta como ausência.
+ * - Após o primeiro dia válido ou ganho de XP, dias fechados sem estudo válido contam como ausência, exceto domingos.
  *   A primeira falta não protegida desconta 250 XP e as seguintes descontam 400 XP/dia.
  * - XP tem piso zero e não acumula dívidas. A falta de hoje só é apurada ao fechar o dia.
  * - Streak Freeze: protege 1 dia de ausência a cada 30 dias (impede quebra da sequência e penalidade).
@@ -18,7 +18,7 @@
  * - Entradas inválidas ou duplicadas (mesmo ID, datas futuras, duração > 24 h) são ignoradas.
  */
 import type { ReviewTask, Settings, StudySession } from '../db/types';
-import { addDays, isValidDateKey, toDateKey, type DateKey } from '../lib/dates';
+import { addDays, isValidDateKey, toDateKey, weekdayIndex, type DateKey } from '../lib/dates';
 import { sessionStudyDate } from './metrics';
 
 export interface Rank {
@@ -300,7 +300,6 @@ export function computeRank(input: RankInput): RankState {
     const a = activity.get(day);
     const valid = isValid(a);
     const closed = day < today;
-    const isSunday = new Date(`${day}T00:00:00Z`).getUTCDay() === 0;
 
     if (valid || (a && (a.reviews > 0 || a.flashHits + a.flashMisses > 0))) {
       let gain = 0;
@@ -353,10 +352,7 @@ export function computeRank(input: RankInput): RankState {
         shield = true;
         apply(day, 'shield-earned', 0, `${XP.shieldEveryStudyDays} dias seguidos: Escudo de Patente conquistado`);
       }
-    } else if (closed && hasStarted && isSunday) {
-      // Domingo é descanso: não aumenta ausências nem aplica penalidade.
-      continue;
-    } else if (closed && hasStarted) {
+    } else if (closed && hasStarted && weekdayIndex(day) !== 0) {
       absentDays++;
       const n = missStreak + 1;
       if (n === 1 && freezeFree(day)) {
@@ -432,7 +428,7 @@ export function computeRank(input: RankInput): RankState {
       streakHistory: fullStreakHistory,
       missStreak,
       absentDays,
-      atRiskPenalty: todayValid || frozen ? 0 : absenceLoss(wouldBeMiss).loss,
+      atRiskPenalty: todayValid || frozen || weekdayIndex(today) === 0 ? 0 : absenceLoss(wouldBeMiss).loss,
       freezeAvailable: freezeFree(today),
       freezeCooldownLeft: lastFreeze === null ? 0 : Math.max(0, XP.freezeCooldownDays - daysBetween(lastFreeze, today)),
       shield,

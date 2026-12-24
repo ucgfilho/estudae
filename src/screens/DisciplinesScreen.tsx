@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { Button, IconButton } from '../components/ui/Button';
+import { ArrowScroller } from '../components/ui/ArrowScroller';
 import { Collapsible } from '../components/ui/Collapsible';
 import { Card, PageHeader, Badge, ProgressBar, EmptyState, DisciplineDot, Alert } from '../components/ui/Display';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
@@ -275,7 +276,7 @@ export function DisciplinesScreen() {
 
 
       {/* Disciplines Selection Tabs */}
-      <div className="overflow-x-auto pb-1">
+      <ArrowScroller trackClassName="rounded-xl pb-1">
         <div className="inline-flex w-max min-w-full flex-nowrap gap-1 p-1 rounded-xl bg-surface">
           {disciplines.map((d) => {
             const isSelected = d.id === currentDiscipline?.id;
@@ -299,7 +300,7 @@ export function DisciplinesScreen() {
             );
           })}
         </div>
-      </div>
+      </ArrowScroller>
 
       {currentDiscipline && (
         <div className="space-y-4">

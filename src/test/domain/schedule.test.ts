@@ -94,6 +94,28 @@ describe('ciclo contínuo por área do edital', () => {
     const preview = previewCycle(data, 15);
     expect(preview.some(a => a.topic?.id === completedTopicId)).toBe(false);
   });
+  it('conta sessão avulsa concluída mesmo quando o tópico ainda tem sessão planejada', () => {
+    const data = input();
+    const first = nextCycleActivity(data)!;
+    const topicId = first.topic!.id;
+    data.topics = data.topics.map(item => item.id === topicId ? { ...item, status: 'em-andamento' } : item);
+    const topic = data.topics.find(item => item.id === topicId)!;
+    data.sessions = [
+      {
+        id: 'planned-same-topic', disciplineId: first.discipline.id, topicId, status: 'planejada',
+        actualSeconds: 0, plannedMinutes: 30, origin: 'planejada', createdAt: '2026-01-01',
+        history: [],
+      } as unknown as StudySession,
+      {
+        id: 'random-session-done', disciplineId: first.discipline.id, topicId, status: 'concluida',
+        actualSeconds: 600, plannedMinutes: 10, origin: 'avulsa', createdAt: '2026-01-02',
+        history: [{ type: 'executada', at: '2026-01-02', description: 'Sessão avulsa registrada pelo cronômetro: 10 min.' }],
+      } as unknown as StudySession,
+    ];
+
+    expect(topic.status).toBe('em-andamento');
+    expect(nextCycleActivity(data)?.topic?.id).not.toBe(topicId);
+  });
   it('reserva 80% para específicos e 20% para básicos, independentemente do desempenho', () => {
     const data = input();
     data.disciplines = DEFAULT_DISCIPLINES;

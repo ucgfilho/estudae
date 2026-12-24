@@ -11,6 +11,7 @@ import {
   Trophy,
   ChevronDown,
 } from 'lucide-react';
+import { ArrowScroller } from '../components/ui/ArrowScroller';
 import { Button } from '../components/ui/Button';
 import { Disclosure } from '../components/ui/Collapsible';
 import { TOPIC_PROGRESS_REPORTS } from '../components/reports/topicProgressReports';
@@ -209,10 +210,10 @@ export function OverviewScreen() {
       />
 
       {/* Prioridades #4 e #5: Revisões realmente pendentes e Pendências importantes do calendário */}
-      <div className="grid gap-4 @min-[48rem]:grid-cols-2 @min-[48rem]:gap-y-0">
+      <div className="grid auto-rows-fr items-stretch gap-4 @min-[48rem]:grid-cols-2">
         {/* Revisões realmente pendentes (vencidas + hoje) */}
         <Card
-          className="@min-[48rem]:row-span-2 @min-[48rem]:grid @min-[48rem]:grid-rows-subgrid"
+          className="h-full"
           title="Revisões pendentes"
           description={
             totalUrgentReviews > 0
@@ -232,7 +233,8 @@ export function OverviewScreen() {
           }
         >
           {urgentReviews.length > 0 ? (
-            <ul className="max-h-64 space-y-2 overflow-y-auto pr-3">
+            <ArrowScroller trackClassName="rounded-lg">
+            <ul className="flex w-max max-w-none gap-2 py-1">
               {urgentReviews.map((rev) => {
                 const disc = discMap.get(rev.disciplineId);
                 const linkedNote = rev.errorNoteId ? errorNoteMap.get(rev.errorNoteId) : undefined;
@@ -257,7 +259,7 @@ export function OverviewScreen() {
                   }
                 };
                 return (
-                  <li key={rev.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 rounded-lg bg-surface-muted px-3 py-2">
+                  <li key={rev.id} className="flex w-[min(28rem,calc(100vw-8rem))] shrink-0 flex-col justify-between gap-3 rounded-lg bg-surface-muted px-4 py-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2 text-xs">
                         {disc && <DisciplineDot color={disc.color} />}
@@ -280,9 +282,10 @@ export function OverviewScreen() {
                 );
               })}
             </ul>
+            </ArrowScroller>
           ) : (
-            <div className="control-height-lg flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-muted/50 px-3 py-3 text-sm">
-              <span className="flex items-center gap-2 text-fg-muted">
+            <div className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg bg-surface-muted/50 px-3 py-3 text-center text-sm">
+              <span className="flex items-center justify-center gap-2 text-fg-muted">
                 <CheckCircle className="size-4 text-success shrink-0" aria-hidden="true" />
                 Nenhuma revisão pendente para hoje.
               </span>

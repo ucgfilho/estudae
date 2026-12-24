@@ -195,7 +195,7 @@ test('reordena tópicos, ativa, desativa, gerencia subtópicos e limpa a discipl
   await button(dialog, 'Excluir Tópico').click();
   await expect(child).toHaveCount(0);
   await button(page, 'Excluir tópicos').click();
-  await button(dialog, 'Confirmar Exclusão').click();
+  await button(dialog, 'Confirmar exclusão').click();
   await expect(page.getByText('Nenhum tópico cadastrado nesta disciplina')).toBeVisible();
 });
 

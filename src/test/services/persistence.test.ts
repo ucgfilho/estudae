@@ -29,7 +29,7 @@ import { computeRank } from '../../domain/rank';
 import { reviewBuckets } from '../../domain/metrics';
 import { addDays, todayKey } from '../../lib/dates';
 import { updateSettings } from '../../services/settings';
-import { intervalsAfterAddingStages } from '../../domain/reviews';
+import { reviewsAffectedByNewIntervals } from '../../domain/reviews';
 
 describe('services/persistence & workflows', () => {
   beforeEach(async () => {
@@ -38,8 +38,8 @@ describe('services/persistence & workflows', () => {
 
   it('move a revisão diretamente para o novo intervalo menor e ignora novo intervalo maior', () => {
     const pending = [{ status: 'pendente' as const, intervalDays: 30 }];
-    expect(intervalsAfterAddingStages(pending, [1, 7, 30], [1, 7, 10, 30])[0].intervalDays).toBe(10);
-    expect(intervalsAfterAddingStages(pending, [1, 7, 30], [1, 7, 30, 40])[0].intervalDays).toBe(30);
+    expect(reviewsAffectedByNewIntervals(pending, [1, 7, 30], [1, 7, 10, 30])[0].intervalDays).toBe(10);
+    expect(reviewsAffectedByNewIntervals(pending, [1, 7, 30], [1, 7, 30, 40])).toEqual([]);
   });
 
   it('exporta texto potencialmente interpretável como fórmula e mantém números tipados', () => {
@@ -366,7 +366,16 @@ describe('services/persistence & workflows', () => {
     const review30 = (await db.reviews.toArray()).find((review) => review.status === 'pendente')!;
     expect(review30.intervalDays).toBe(30);
 
-    await updateSettings({ reviewIntervals: [1, 7, 15, 30] });
+    let notifiedInterval = review30.intervalDays;
+    const unsubscribe = db.subscribe(() => {
+      notifiedInterval = db.reviews.getSync(review30.id)?.intervalDays ?? notifiedInterval;
+    });
+    try {
+      await updateSettings({ reviewIntervals: [1, 7, 15, 30] });
+    } finally {
+      unsubscribe();
+    }
+    expect(notifiedInterval).toBe(15);
     const review15 = (await db.reviews.toArray()).find((review) => review.status === 'pendente')!;
     expect(review15.intervalDays).toBe(15);
 

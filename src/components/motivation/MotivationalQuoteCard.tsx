@@ -25,7 +25,7 @@ export function MotivationalQuoteCard() {
 
   return (
     <Card
-      className="@min-[48rem]:row-span-2 flex flex-col"
+      className="h-full flex flex-col"
       bodyClassName="flex flex-1 flex-col justify-between gap-4"
     >
       <figure className="flex flex-1 flex-col justify-center gap-3">

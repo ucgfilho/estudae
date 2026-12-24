@@ -152,7 +152,14 @@ export function StudyNowScreen() {
   const dayProgress = useMemo(() => dailyProgress(sessions, questionLogs, settings, today), [sessions, questionLogs, settings, today]);
   const todayMinutes = dayProgress.studiedMinutes;
   const streak = useMemo(() => studyStreak(sessions, today), [sessions, today]);
-  const nextBlock = useMemo(() => nextPendingToday(sessions, today), [sessions, today]);
+  const nextBlock = useMemo(
+    () => nextPendingToday(
+      sessions.filter(session => session.id !== justFinishedSession?.id),
+      today,
+      justFinishedSession?.origin === 'avulsa' ? justFinishedSession.topicId : null,
+    ),
+    [sessions, today, justFinishedSession?.id, justFinishedSession?.origin, justFinishedSession?.topicId],
+  );
 
   // Leave focus mode automatically when the timer ends
   useEffect(() => {
