@@ -256,13 +256,7 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
             <p className="text-xs leading-relaxed text-fg-muted">Quatro sessões de específicos e uma de básicos. As disciplinas se alternam dentro de cada área.</p>
             {!hasBothAreas && <p className="text-xs text-warning">Seu edital tem apenas uma área ativa. Ela ocupa todas as sessões disponíveis.</p>}
           </Card>
-          <div className="flex items-center gap-3 rounded-xl bg-surface px-(--panel-padding) py-4">
-            <CheckCircle2 className="size-5 shrink-0 text-primary" aria-hidden />
-            <div>
-              <p className="text-sm font-semibold text-fg">{completed} {completed === 1 ? 'sessão concluída' : 'sessões concluídas'}</p>
-              <p className="mt-1 text-xs text-fg-muted">Total neste concurso</p>
-            </div>
-          </div>
+<div className="flex items-center gap-3 rounded-xl bg-surface px-(--panel-padding) py-4"><CheckCircle2 className="size-5 shrink-0 text-primary" aria-hidden /><div><p className="text-sm font-semibold text-fg">{completed} {completed === 1 ? 'sessão concluída' : 'sessões concluídas'}</p><p className="mt-1 text-xs text-fg-muted">Cada sessão é um passo no seu edital.</p></div></div>
         </aside>}
       </div>
     </>}
