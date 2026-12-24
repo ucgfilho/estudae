@@ -48,8 +48,8 @@ describe('RankCard', () => {
 
     expect(screen.queryByText('Proteção de sequência')).not.toBeInTheDocument();
     await user.click(screen.getByText('Constância e regras de XP'));
-    expect(screen.getByText(/\+150 XP/)).toHaveTextContent('Dia válido concluído');
-    expect(screen.getByText(/^7 dias seguidos/)).toHaveTextContent('Recorde de 7 dias');
+    expect(screen.getByText('+150 XP').closest('dd')).toHaveTextContent('Dia válido concluído');
+    expect(screen.getByText('7 dias seguidos').closest('dd')).toHaveTextContent('Recorde de 7 dias');
     expect(screen.getByText('Disponível')).toBeInTheDocument();
     expect(screen.getByText('Ativo')).toBeInTheDocument();
   });

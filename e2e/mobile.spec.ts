@@ -34,6 +34,10 @@ test('todas as telas cabem no celular e em paisagem', async ({ workspace: page }
     await button(page, 'Abrir menu completo').click();
     await navigate(page, label);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+    if (label === 'Visão geral') {
+      await page.getByText('Constância e regras de XP', { exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Penalidades' })).toBeVisible();
+    }
     for (const [width, height] of [[320, 640], [360, 800], [390, 844], [768, 1024], [740, 360]]) {
       await page.setViewportSize({ width, height });
       await page.evaluate(() => document.fonts.ready);
