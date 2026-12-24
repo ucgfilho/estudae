@@ -75,7 +75,11 @@ test('atalho Estudar mantém o cronômetro visível fora da sessão', async ({ w
   await page.setViewportSize({ width: 320, height: 640 });
   const study = page.getByRole('link', { name: 'Estudar', exact: true });
   await study.click();
-  await button(page, 'Começar a estudar').click();
+  await button(page, 'Iniciar sessão avulsa').click();
+  const adHoc = page.getByRole('dialog', { name: 'Iniciar sessão avulsa' });
+  await expect(adHoc).toBeVisible();
+  await button(adHoc, 'Começar a estudar').click();
+  await expect(adHoc).toBeHidden();
   await expect(page.getByRole('timer')).toBeVisible();
   await page.getByRole('link', { name: 'Agenda', exact: true }).click();
   await expect(study).toContainText(/\d{2}:\d{2}:\d{2}/);

@@ -1,5 +1,5 @@
 import { CycleRecommendation } from '../components/CycleRecommendation';
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback, type FormEvent } from 'react';
 import {
   Play,
   Pause,
@@ -15,6 +15,7 @@ import {
 import { Button, IconButton } from '../components/ui/Button';
 import { Card, PageHeader, ProgressBar, Alert, DisciplineDot } from '../components/ui/Display';
 import { Field, Input, Select, Textarea } from '../components/ui/Form';
+import { Dialog } from '../components/ui/Dialog';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { TopicModal } from '../components/modals/TopicModal';
 import { QuestionModal } from '../components/modals/QuestionModal';
@@ -39,6 +40,7 @@ import {
   discardTimer,
   updateTimerNotes,
 } from '../services/timer';
+import { MAX_SESSION_MINUTES } from '../services/sessions';
 import { elapsedSeconds, hasReachedGoal } from '../domain/timer';
 import { studyStreak } from '../domain/metrics';
 import { buildDisciplineTopicOptions } from '../domain/questions';
@@ -64,6 +66,8 @@ export function StudyNowScreen() {
   const [adHocObjective, setAdHocObjective] = useState('');
   const [adHocPlannedMinutes, setAdHocPlannedMinutes] = useState('60');
   const [adHocNotes, setAdHocNotes] = useState('');
+  const [adHocOpen, setAdHocOpen] = useState(false);
+  const [adHocError, setAdHocError] = useState<string | null>(null);
 
   // Selected planned session
   const [selectedPlannedSessionId, setSelectedPlannedSessionId] = useState('');
@@ -166,26 +170,23 @@ export function StudyNowScreen() {
     if (!activeTimer) setFocusMode(false);
   }, [activeTimer]);
 
-  // Handle start ad-hoc
-  const handleStartAdHoc = async () => {
-    setError(null);
-    const minutes = parseInt(adHocPlannedMinutes, 10);
-    if (isNaN(minutes) || minutes < 1) {
-      setError('Informe uma duração planejada válida.');
-      return;
-    }
+  const handleStartAdHoc = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (loading) return;
+    setAdHocError(null);
     setLoading(true);
     try {
       await startAdHocTimer({
         disciplineId: adHocDisciplineId,
         topicId: adHocTopicId || null,
         objective: adHocObjective.trim(),
-        plannedMinutes: minutes,
+        plannedMinutes: Number(adHocPlannedMinutes),
         notes: adHocNotes,
       });
+      setAdHocOpen(false);
       setJustFinishedSession(null);
     } catch (err) {
-      setError(errorMessage(err));
+      setAdHocError(errorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -271,6 +272,20 @@ export function StudyNowScreen() {
     <div className="page-stack @container">
       <PageHeader
         title="Estudar agora"
+        actions={!activeTimer && (
+          <Button
+            variant="secondary"
+            icon={<Plus className="size-4" aria-hidden />}
+            aria-haspopup="dialog"
+            disabled={loading}
+            onClick={() => {
+              setAdHocError(null);
+              setAdHocOpen(true);
+            }}
+          >
+            Iniciar sessão avulsa
+          </Button>
+        )}
         description={
           activeTimer
             ? 'Sessão em andamento. Anote dúvidas ou pontos-chave nas notas abaixo.'
@@ -478,201 +493,72 @@ export function StudyNowScreen() {
           )}
 
           <CycleRecommendation />
-          <div className={cn('grid items-start gap-6', plannedCandidates.length > 0 && '@min-[48rem]:grid-cols-2')}>
-            {/* Option A: Start Planned Session (Shown when schedule exists — Decision Reduction) */}
-            {plannedCandidates.length > 0 && (
-              <Card
-                title="Iniciar sessão planejada"
-                description="Execute uma sessão planejada manualmente no calendário."
-                className="bg-primary-soft/50"
-              >
-                <div className="space-y-4">
-                  <Field label="Selecione a sessão planejada" required>
-                    <Select
-                      value={selectedPlannedSessionId}
-                      onChange={(e) => setSelectedPlannedSessionId(e.target.value)}
-                    >
-                      <option value="">Selecione uma sessão...</option>
-                      {plannedCandidates.map((s) => {
-                        const d = discMap.get(s.disciplineId);
-                        const isSimulado = s.disciplineId === 'simulado';
-                        const isToday = s.date === today;
-                        const label = d?.name ?? (isSimulado ? 'Simulado geral' : s.disciplineId);
-                        return (
-                          <option key={s.id} value={s.id}>
-                            {isToday ? '[HOJE]' : `[${s.date}]`} {label} ({s.plannedMinutes} min){' '}
-                            {s.objective ? `— ${s.objective}` : ''}
-                          </option>
-                        );
-                      })}
-                    </Select>
-                  </Field>
-
-                  {selectedPlannedSessionId && (
-                    <div className="rounded-lg bg-surface-muted/30 p-3 text-xs space-y-1">
-                      {(() => {
-                        const s = sessions.find((x) => x.id === selectedPlannedSessionId);
-                        if (!s) return null;
-                        const d = discMap.get(s.disciplineId);
-                        const isSimulado = s.disciplineId === 'simulado';
-                        return (
-                          <>
-                            <div className="font-semibold text-sm text-fg flex items-center gap-2">
-                              {d ? (
-                                <DisciplineDot color={d.color} />
-                              ) : isSimulado ? (
-                                <DisciplineDot color="#1E40AF" />
-                              ) : null}
-                              {d?.name ?? (isSimulado ? 'Simulado geral' : s.disciplineId)}
-                            </div>
-                            <div className="text-fg-muted">Duração planejada: {s.plannedMinutes} min</div>
-                            {s.objective && <div className="text-fg-muted">Objetivo: {s.objective}</div>}
-                          </>
-                        );
-                      })()}
-                    </div>
-                  )}
-
-                  <Button
-                    variant="primary"
-                    className="w-full"
-                    icon={<Play className="size-4" />}
-                    onClick={handleStartPlanned}
-                    disabled={!selectedPlannedSessionId || loading}
-                    loading={loading}
-                  >
-                    Iniciar sessão selecionada
-                  </Button>
-                </div>
-              </Card>
-            )}
-
-            {/* Option B: Start Ad-Hoc Session */}
+          {plannedCandidates.length > 0 && (
             <Card
-              title="Iniciar sessão avulsa"
-              description="Estude livremente qualquer disciplina fora do planejamento do dia."
-              bodyClassName="@container"
+              title="Iniciar sessão planejada"
+              description="Execute uma sessão planejada manualmente no calendário."
+              className="bg-primary-soft/50"
             >
               <div className="space-y-4">
-                <Field label="Disciplina" required>
+                <Field label="Selecione a sessão planejada" required>
                   <Select
-                    value={adHocDisciplineId}
-                    onChange={(e) => {
-                      setAdHocDisciplineId(e.target.value);
-                      setAdHocTopicId('');
-                    }}
-                    required
+                    value={selectedPlannedSessionId}
+                    onChange={(e) => setSelectedPlannedSessionId(e.target.value)}
                   >
-                    {disciplines.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name}
-                      </option>
-                    ))}
+                    <option value="">Selecione uma sessão...</option>
+                    {plannedCandidates.map((s) => {
+                      const d = discMap.get(s.disciplineId);
+                      const isSimulado = s.disciplineId === 'simulado';
+                      const isToday = s.date === today;
+                      const label = d?.name ?? (isSimulado ? 'Simulado geral' : s.disciplineId);
+                      return (
+                        <option key={s.id} value={s.id}>
+                          {isToday ? '[HOJE]' : `[${s.date}]`} {label} ({s.plannedMinutes} min){' '}
+                          {s.objective ? `— ${s.objective}` : ''}
+                        </option>
+                      );
+                    })}
                   </Select>
                 </Field>
 
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center justify-between gap-1">
-                    <label htmlFor="study-topic" className="text-sm font-medium text-fg">Tópico ou conteúdo</label>
-                    <button
-                      type="button"
-                      onClick={() => setTopicModalOpen(true)}
-                      className="text-xs font-semibold text-primary hover:underline inline-flex min-h-9 max-lg:min-h-11 items-center gap-1 px-2 rounded-lg"
-                    >
-                      <Plus className="size-3" aria-hidden="true" /> Criar tópico
-                    </button>
+                {selectedPlannedSessionId && (
+                  <div className="rounded-lg bg-surface-muted/30 p-3 text-xs space-y-1">
+                    {(() => {
+                      const s = sessions.find((x) => x.id === selectedPlannedSessionId);
+                      if (!s) return null;
+                      const d = discMap.get(s.disciplineId);
+                      const isSimulado = s.disciplineId === 'simulado';
+                      return (
+                        <>
+                          <div className="font-semibold text-sm text-fg flex items-center gap-2">
+                            {d ? (
+                              <DisciplineDot color={d.color} />
+                            ) : isSimulado ? (
+                              <DisciplineDot color="#1E40AF" />
+                            ) : null}
+                            {d?.name ?? (isSimulado ? 'Simulado geral' : s.disciplineId)}
+                          </div>
+                          <div className="text-fg-muted">Duração planejada: {s.plannedMinutes} min</div>
+                          {s.objective && <div className="text-fg-muted">Objetivo: {s.objective}</div>}
+                        </>
+                      );
+                    })()}
                   </div>
-                  <Select
-                    searchPlaceholder="Pesquisar tópico…"
-                    id="study-topic"
-                    value={adHocTopicId}
-                    onChange={(e) => setAdHocTopicId(e.target.value)}
-                    disabled={topicOptions.length === 0}
-                  >
-                    <option value="">Geral / Sem tópico específico</option>
-                    {topicOptions.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </Select>
-                  {topicOptions.length === 0 && adHocDisciplineId && (
-                    <p className="text-xs text-fg-subtle">
-                      Nenhum tópico cadastrado nesta disciplina.{' '}
-                      <button
-                        type="button"
-                        onClick={() => setTopicModalOpen(true)}
-                        className="inline-flex min-h-9 max-lg:min-h-11 items-center font-medium text-primary hover:underline"
-                      >
-                        Adicionar tópico
-                      </button>
-                    </p>
-                  )}
-                </div>
-
-                <div className="grid gap-4 @min-[27rem]:grid-cols-2">
-                  <div>
-                    <Field label="Duração pretendida (min)" required>
-                      <Input
-                        type="number"
-                        min="1"
-                        max="720"
-                        value={adHocPlannedMinutes}
-                        onChange={(e) => setAdHocPlannedMinutes(e.target.value)}
-                        required
-                      />
-                    </Field>
-                    <div className="flex flex-wrap gap-1 mt-2">
-                      {[25, 45, 60, 90, 120].map((mins) => (
-                        <button
-                          key={mins}
-                          type="button"
-                          aria-pressed={adHocPlannedMinutes === String(mins)}
-                          onClick={() => setAdHocPlannedMinutes(String(mins))}
-                          className={cn(
-                            'rounded-lg px-2 min-h-9 max-lg:px-3 max-lg:min-h-11 text-xs font-medium transition-colors',
-                            adHocPlannedMinutes === String(mins)
-                              ? 'bg-brand text-primary-fg font-semibold'
-                              : 'bg-surface-muted text-fg-muted hover:bg-surface-muted/80 hover:text-fg'
-                          )}
-                        >
-                          {mins} min
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <Field label="Objetivo rápido" hint="Metas específicas rendem mais: o quê e quanto.">
-                    <Input
-                      type="text"
-                      placeholder="Ex: Resolver 15 exercícios de SQL"
-                      value={adHocObjective}
-                      onChange={(e) => setAdHocObjective(e.target.value)}
-                    />
-                  </Field>
-                </div>
-
-                <Field label="Anotações prévias">
-                  <Textarea
-                    rows={2}
-                    placeholder="Material de apoio ou anotações..."
-                    value={adHocNotes}
-                    onChange={(e) => setAdHocNotes(e.target.value)}
-                  />
-                </Field>
+                )}
 
                 <Button
-                  variant={plannedCandidates.length > 0 ? 'secondary' : 'primary'}
+                  variant="primary"
                   className="w-full"
                   icon={<Play className="size-4" />}
-                  onClick={handleStartAdHoc}
+                  onClick={handleStartPlanned}
+                  disabled={!selectedPlannedSessionId || loading}
                   loading={loading}
                 >
-                  Começar a estudar
+                  Iniciar sessão selecionada
                 </Button>
               </div>
             </Card>
-          </div>
+          )}
         </div>
       )}
 
@@ -703,6 +589,137 @@ export function StudyNowScreen() {
         onConfirm={handleDiscard}
         loading={loading}
       />
+
+      <Dialog
+        open={adHocOpen && !activeTimer}
+        onClose={() => { if (!loading) setAdHocOpen(false); }}
+        title="Iniciar sessão avulsa"
+        description="Estude qualquer disciplina fora do planejamento do dia."
+        size="lg"
+      >
+        <form onSubmit={handleStartAdHoc} className="@container space-y-4">
+          <Field label="Disciplina" required>
+            <Select
+              value={adHocDisciplineId}
+              onChange={(e) => {
+                setAdHocDisciplineId(e.target.value);
+                setAdHocTopicId('');
+              }}
+              required
+            >
+              {disciplines.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-1">
+              <label htmlFor="study-topic" className="text-sm font-medium text-fg">Tópico ou conteúdo</label>
+              <button
+                type="button"
+                onClick={() => setTopicModalOpen(true)}
+                className="text-xs font-semibold text-primary hover:underline inline-flex min-h-9 max-lg:min-h-11 items-center gap-1 px-2 rounded-lg"
+              >
+                <Plus className="size-3" aria-hidden="true" /> Criar tópico
+              </button>
+            </div>
+            <Select
+              searchPlaceholder="Pesquisar tópico…"
+              id="study-topic"
+              value={adHocTopicId}
+              onChange={(e) => setAdHocTopicId(e.target.value)}
+              disabled={topicOptions.length === 0}
+            >
+              <option value="">Geral / Sem tópico específico</option>
+              {topicOptions.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.label}
+                </option>
+              ))}
+            </Select>
+            {topicOptions.length === 0 && adHocDisciplineId && (
+              <p className="text-xs text-fg-subtle">
+                Nenhum tópico cadastrado nesta disciplina.{' '}
+                <button
+                  type="button"
+                  onClick={() => setTopicModalOpen(true)}
+                  className="inline-flex min-h-9 max-lg:min-h-11 items-center font-medium text-primary hover:underline"
+                >
+                  Adicionar tópico
+                </button>
+              </p>
+            )}
+          </div>
+
+          <div className="grid gap-4 @min-[27rem]:grid-cols-2">
+            <div>
+              <Field label="Duração pretendida (min)" required>
+                <Input
+                  type="number"
+                  min="1"
+                  max={MAX_SESSION_MINUTES}
+                  value={adHocPlannedMinutes}
+                  onChange={(e) => setAdHocPlannedMinutes(e.target.value)}
+                  required
+                />
+              </Field>
+              <div className="flex flex-wrap gap-1 mt-2">
+                {[25, 45, 60, 90, 120].map((mins) => (
+                  <button
+                    key={mins}
+                    type="button"
+                    aria-pressed={adHocPlannedMinutes === String(mins)}
+                    onClick={() => setAdHocPlannedMinutes(String(mins))}
+                    className={cn(
+                      'rounded-lg px-2 min-h-9 max-lg:px-3 max-lg:min-h-11 text-xs font-medium transition-colors',
+                      adHocPlannedMinutes === String(mins)
+                        ? 'bg-brand text-primary-fg font-semibold'
+                        : 'bg-surface-muted text-fg-muted hover:bg-surface-muted/80 hover:text-fg'
+                    )}
+                  >
+                    {mins} min
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <Field label="Objetivo rápido" hint="Metas específicas rendem mais: o quê e quanto.">
+              <Input
+                type="text"
+                placeholder="Ex: Resolver 15 exercícios de SQL"
+                value={adHocObjective}
+                onChange={(e) => setAdHocObjective(e.target.value)}
+              />
+            </Field>
+          </div>
+
+          <Field label="Anotações prévias">
+            <Textarea
+              rows={2}
+              placeholder="Material de apoio ou anotações..."
+              value={adHocNotes}
+              onChange={(e) => setAdHocNotes(e.target.value)}
+            />
+          </Field>
+
+          {adHocError && (
+            <Alert tone="danger" onClose={() => setAdHocError(null)}>{adHocError}</Alert>
+          )}
+
+          <Button
+            variant="primary"
+            type="submit"
+            className="w-full"
+            icon={<Play className="size-4" />}
+            loading={loading}
+          >
+            Começar a estudar
+          </Button>
+        </form>
+      </Dialog>
 
       {/* Quick Topic Modal */}
       <TopicModal
