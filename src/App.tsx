@@ -14,6 +14,7 @@ import {
   type AuthSessionDto,
 } from './services/auth';
 import { getUserContests, refreshUserContests, syncActiveContestMetadataFromDb } from './services/contests';
+import { EntryLoading } from './components/ui/EntryLoading';
 import { LoadingState } from './components/ui/Display';
 import { ToastProvider } from './components/ui/Toast';
 
@@ -24,6 +25,7 @@ const StudyWorkspace = lazy(() =>
 export function App() {
   const [session, setSession] = useState<AuthSessionDto | null>(() => getAuthSession());
   const [initialized, setInitialized] = useState(false);
+  const [enteredSessionId, setEnteredSessionId] = useState<string | null>(null);
   const [showContestSelector, setShowContestSelector] = useState(false);
 
   useEffect(() => {
@@ -33,6 +35,7 @@ export function App() {
       if (previousSessionId !== next?.sessionId) {
         previousSessionId = next?.sessionId;
         db.clearMemory();
+        setEnteredSessionId(null);
         if (!next) setShowContestSelector(false);
       }
       setSession(next);
@@ -101,6 +104,14 @@ export function App() {
     };
   }, [activeSessionId, showContestSelector]);
 
+  const isEntering = Boolean(activeSessionId && !showContestSelector && enteredSessionId !== activeSessionId);
+  useEffect(() => {
+    if (!isEntering) return;
+    const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420;
+    const timer = window.setTimeout(() => setEnteredSessionId(activeSessionId), duration);
+    return () => window.clearTimeout(timer);
+  }, [activeSessionId, isEntering]);
+
   let screen: ReactNode;
   if (!session) {
     screen = (
@@ -118,10 +129,8 @@ export function App() {
         onSelectContest={() => setShowContestSelector(false)}
       />
     );
-  } else if (!initialized) {
-    screen = (
-      <LoadingState label="Carregando ambiente de estudos do estudaê..." className="min-h-dvh bg-canvas text-fg" />
-    );
+  } else if (!initialized || isEntering) {
+    screen = <EntryLoading />;
   } else {
     screen = (
       <Suspense fallback={<LoadingState label="Carregando painel de estudos..." className="min-h-dvh bg-canvas text-fg" />}>

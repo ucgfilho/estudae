@@ -26,5 +26,6 @@ it('shows loading state while synchronizing a restored session and opens the wor
 
   await act(async () => { finishInitialization(); });
 
-  expect(await screen.findByRole('heading', { name: 'Visão geral' })).toBeVisible();
+  expect(await screen.findByRole('heading', { name: 'Visão geral' }, { timeout: 2500 })).toBeVisible();
+  expect(screen.queryByText('Carregando ambiente de estudos do estudaê...')).not.toBeInTheDocument();
 });

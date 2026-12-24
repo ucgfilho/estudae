@@ -56,7 +56,7 @@ import { resolveReviewDisplayTitle } from '../services/performance';
 import { errorMessage } from '../lib/utils';
 import { useSuccessToast } from '../components/ui/Toast';
 
-const reportActionClass = 'inline-flex w-fit min-h-9 max-lg:min-h-11 items-center gap-1 rounded text-xs font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 max-lg:px-2';
+const reportActionClass = 'inline-flex w-fit min-h-9 max-lg:min-h-11 items-center gap-1.5 rounded-lg bg-primary-soft px-2.5 text-xs font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2';
 
 function TopicProgressLink({ metric }: { metric: keyof typeof TOPIC_PROGRESS_REPORTS }) {
   const { id, label } = TOPIC_PROGRESS_REPORTS[metric];
@@ -65,11 +65,20 @@ function TopicProgressLink({ metric }: { metric: keyof typeof TOPIC_PROGRESS_REP
     <Link
       to={`/relatorios#${id}`}
       aria-label={`${actionLabel} — ${label}`}
-      className={`ms-auto ${reportActionClass}`}
+      className={reportActionClass}
     >
       <BarChart3 className="size-3" aria-hidden="true" />
       {actionLabel}
     </Link>
+  );
+}
+
+function MetricProgress({ percent, reached, testId }: { percent: number; reached: boolean; testId: string }) {
+  return (
+    <div className="overview-metric-track relative h-1.5 overflow-hidden rounded-full bg-border/60" aria-hidden="true">
+      <PanelProgressFill percent={percent} reached={reached} testId={testId} />
+      {reached && <span className="absolute inset-0 bg-amber-500" />}
+    </div>
   );
 }
 
@@ -234,7 +243,7 @@ export function OverviewScreen() {
         >
           {urgentReviews.length > 0 ? (
             <ArrowScroller trackClassName="rounded-lg">
-            <ul className="flex w-max max-w-none gap-2 py-1">
+            <ul className="grid grid-flow-col auto-cols-[min(28rem,100%)] gap-2 py-1">
               {urgentReviews.map((rev) => {
                 const disc = discMap.get(rev.disciplineId);
                 const linkedNote = rev.errorNoteId ? errorNoteMap.get(rev.errorNoteId) : undefined;
@@ -259,7 +268,7 @@ export function OverviewScreen() {
                   }
                 };
                 return (
-                  <li key={rev.id} className="flex w-[min(28rem,calc(100vw-8rem))] shrink-0 flex-col justify-between gap-3 rounded-lg bg-surface-muted px-4 py-3">
+                  <li key={rev.id} className="flex min-w-0 flex-col justify-between gap-3 rounded-lg bg-surface-muted px-4 py-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2 text-xs">
                         {disc && <DisciplineDot color={disc.color} />}
@@ -335,21 +344,22 @@ export function OverviewScreen() {
           }
           alignRows
           className={accuracyGoalReached ? 'accuracy-gold-glass' : undefined}
-          background={<PanelProgressFill percent={accuracyFillPercent} reached={accuracyGoalReached} testId="accuracy-fill" />}
           footer={
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-subtle">
-              <span>Meta: {accuracyGoal}%</span>
               <button
                 type="button"
                 onClick={() => navigate('/relatorios')}
-                className={`ms-auto ${reportActionClass}`}
+                className={reportActionClass}
               >
                 <BarChart3 className="size-3" aria-hidden="true" />
                 Acompanhar evolução
               </button>
+              <span className="ms-auto whitespace-nowrap rounded-md bg-surface-muted px-2 py-1 font-medium text-fg-muted">Meta: {accuracyGoal}%</span>
             </div>
           }
-        />
+        >
+          <MetricProgress percent={accuracyFillPercent} reached={accuracyGoalReached} testId="accuracy-fill" />
+        </StatCard>
 
         <StatCard
           label="Cobertura do edital"
@@ -364,9 +374,10 @@ export function OverviewScreen() {
           }
           alignRows
           className={coverageGoalReached ? 'accuracy-gold-glass' : undefined}
-          background={<PanelProgressFill percent={coverageFillPercent} reached={coverageGoalReached} testId="coverage-fill" />}
           footer={<TopicProgressLink metric="coverage" />}
-        />
+        >
+          <MetricProgress percent={coverageFillPercent} reached={coverageGoalReached} testId="coverage-fill" />
+        </StatCard>
         <StatCard
           label="Tópicos em abordagem"
           value={formatPercent(topicsProg.approachedPercent)}
@@ -380,9 +391,10 @@ export function OverviewScreen() {
           }
           alignRows
           className={approachedGoalReached ? 'accuracy-gold-glass' : undefined}
-          background={<PanelProgressFill percent={approachedFillPercent} reached={approachedGoalReached} testId="approached-fill" />}
           footer={<TopicProgressLink metric="approached" />}
-        />
+        >
+          <MetricProgress percent={approachedFillPercent} reached={approachedGoalReached} testId="approached-fill" />
+        </StatCard>
       </div>
 
       {/* Gamificação em expansão progressiva para não competir com a execução do dia */}

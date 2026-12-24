@@ -73,7 +73,10 @@ export function availableTopics(topics: readonly Topic[], disciplineId: string):
   });
 }
 /** Quatro posições para específicos e uma para básicos em cada bloco de cinco. */
-export function nextCycleActivity(input: CycleInput): CycleActivity | null {
+export function nextCycleActivity(
+  input: CycleInput,
+  previewed?: ReadonlyMap<string, ReadonlySet<string | null>>,
+): CycleActivity | null {
   const done = cycleCompletions(input.sessions);
   const completedNonCycle = input.sessions.filter(
     s => s.status === 'concluida' && s.actualSeconds > 0 && s.topicId !== null && !done.some(d => d.id === s.id),
@@ -93,10 +96,11 @@ export function nextCycleActivity(input: CycleInput): CycleActivity | null {
   const ordered = input.disciplines.filter(d => d.active)
     .map(discipline => {
       const available = availableTopics(input.topics, discipline.id);
-      const pending = available.filter(topic => !doneTopics.has(topic.id));
-      return { discipline, available, pending };
+      const shown = previewed?.get(discipline.id);
+      const pending = available.filter(topic => !doneTopics.has(topic.id) && !shown?.has(topic.id));
+      return { discipline, pending, eligible: available.length ? pending.length > 0 : !shown?.has(null) };
     })
-    .filter(({ available, pending }) => !available.length || pending.length > 0);
+    .filter(({ eligible }) => eligible);
   if (!ordered.length) return null;
   const kind = (position - 1) % 5 === 2 ? 'general' : 'technical';
   const group = ordered.filter(({ discipline }) => discipline.kind === kind);
@@ -113,13 +117,20 @@ export function nextCycleActivity(input: CycleInput): CycleActivity | null {
   return { position, discipline, topic, minutes: input.settings.dailyGoalMinutes > 0 ? Math.max(1, Math.min(60, input.settings.dailyGoalMinutes)) : 60, reason };
 }
 /** Prévia recalculada a cada conclusão; não cria sessões nem compromissos no calendário. */
-export function previewCycle(input: CycleInput, count = 7): CycleActivity[] {
+export function previewCycle(input: CycleInput, count: number | 'all' = 7): CycleActivity[] {
   const sessions = [...input.sessions];
   const result: CycleActivity[] = [];
-  for (let i = 0; i < count; i++) {
-    const next = nextCycleActivity({ ...input, sessions });
+  // A prévia completa termina após mostrar cada tópico pendente ou disciplina sem tópicos uma vez.
+  const previewed = count === 'all' ? new Map<string, Set<string | null>>() : undefined;
+  for (let i = 0; count === 'all' || i < count; i++) {
+    const next = nextCycleActivity({ ...input, sessions }, previewed);
     if (!next) break;
     result.push(next);
+    if (previewed) {
+      const shown = previewed.get(next.discipline.id) ?? new Set<string | null>();
+      shown.add(next.topic?.id ?? null);
+      previewed.set(next.discipline.id, shown);
+    }
     sessions.push({ id: `preview-${i}`, disciplineId: next.discipline.id, topicId: next.topic?.id ?? null,
       status: 'concluida', actualSeconds: next.minutes * 60, endedAt: `9999-${i}`, createdAt: `9999-${i}`,
       history: [{ type: 'executada', description: CYCLE_COMPLETION, at: '' }] } as StudySession);

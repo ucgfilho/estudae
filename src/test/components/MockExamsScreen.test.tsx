@@ -8,7 +8,7 @@ import { setAuthSession, TEST_LOCAL_SESSION_ID } from '../../services/auth';
 async function openScreen() {
   window.location.hash = '#/simulados';
   render(<App />);
-  await screen.findByRole('heading', { name: 'Simulados', level: 1 });
+  await screen.findByRole('heading', { name: 'Simulados', level: 1 }, { timeout: 2500 });
   await userEvent.setup().click(screen.getByText(/prefere colar ou corrigir o gabarito/i));
 }
 
@@ -31,7 +31,7 @@ describe('Simulados screen', () => {
   it('is listed in the sidebar right after Revisões', async () => {
     window.location.hash = '#/';
     render(<App />);
-    await screen.findByRole('heading', { name: /visão geral/i });
+    await screen.findByRole('heading', { name: /visão geral/i }, { timeout: 2500 });
     const labels = screen.getAllByRole('link').map((l) => l.textContent);
     const idx = labels.findIndex((t) => /revisões/i.test(t ?? ''));
     expect(labels[idx + 1]).toMatch(/simulados/i);

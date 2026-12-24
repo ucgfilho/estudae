@@ -8,6 +8,7 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
+import { ContestBackgroundGlow } from '../components/ui/EntryLoading';
 import { BnbLogo } from '../components/ui/BnbLogo';
 import { Avatar } from '../components/ui/Avatar';
 import {
@@ -121,8 +122,7 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
       data-testid="contest-selector-screen"
       className="contest-selector-screen relative isolate min-h-screen flex flex-col justify-between overflow-hidden bg-canvas text-fg"
     >
-      <div className="contest-selector-glow contest-selector-glow-primary" aria-hidden="true" />
-      <div className="contest-selector-glow contest-selector-glow-secondary" aria-hidden="true" />
+      <ContestBackgroundGlow />
       {/* Topo com Logo estudaê e botão Sair */}
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 sm:px-8 sm:py-6">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">

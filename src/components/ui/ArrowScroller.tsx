@@ -29,7 +29,7 @@ export function ArrowScroller({ children, className = '', trackClassName = '', c
 
   const move = (direction: -1 | 1) => {
     const node = track.current;
-    if (node) node.scrollBy({ left: direction * Math.max(240, node.clientWidth * 0.8), behavior: 'smooth' });
+    if (node) node.scrollBy({ left: direction * node.clientWidth * 0.8, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   };
 
   return (
@@ -37,7 +37,7 @@ export function ArrowScroller({ children, className = '', trackClassName = '', c
       {controls && <button type="button" disabled={edges.start} aria-label="Rolar para a esquerda" onClick={() => move(-1)} className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-muted text-fg-muted hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-35">
         <ChevronLeft className="size-4" aria-hidden="true" />
       </button>}
-      <div ref={track} onScroll={controls ? updateEdges : undefined} className={`${controls ? 'min-w-0 flex-1 overflow-x-auto' : 'w-full'} ${trackClassName}`}>
+      <div ref={track} onScroll={controls ? updateEdges : undefined} className={`${controls ? 'min-w-0 flex-1 overflow-x-hidden' : 'w-full'} ${trackClassName}`}>
         {children}
       </div>
       {controls && <button type="button" disabled={edges.end} aria-label="Rolar para a direita" onClick={() => move(1)} className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-muted text-fg-muted hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-35">

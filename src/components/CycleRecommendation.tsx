@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Play, Clock3, BookOpen, Repeat2, CheckCircle2, Trash2, ChevronDown } from 'lucide-react';
 import { useDisciplines, useTopics, useSessions, useSettings, useReviews, useActiveTimer } from '../hooks/useData';
@@ -80,16 +80,17 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
     };
   }, [expanded]);
 
+  const [next, ...queue] = useMemo(
+    () => settings ? previewCycle({ disciplines, topics, sessions, questionLogs: [], errorNotes: [], settings }, showQueue ? 'all' : 1) : [],
+    [disciplines, topics, sessions, settings, showQueue],
+  );
   if (!settings) return null;
-  const input = { disciplines, topics, sessions, questionLogs: [], errorNotes: [], settings };
   const timeGoalsDisabled = settings.dailyGoalMinutes === 0 && settings.weeklyGoalMinutes === 0;
   const completed = cycleCompletions(sessions).length;
   const due = reviews.filter(r => r.status === 'pendente' && r.dueDate <= todayKey()).length;
   const technical = disciplines.filter(d => d.active && d.kind === 'technical').length;
   const general = disciplines.filter(d => d.active && d.kind === 'general').length;
   const hasBothAreas = technical > 0 && general > 0;
-  const rotationSize = hasBothAreas ? 5 * Math.max(Math.ceil(technical / 4), general) : technical + general;
-  const [next, ...queue] = previewCycle(input, showQueue ? (expanded ? Math.max(10, rotationSize) + 1 : 6) : 1);
   const planned = showQueue ? manualPlannedSessions(sessions) : [];
   const entries: QueueEntry[] = [
     ...planned.map(session => ({ kind: 'manual' as const, session })),
@@ -261,14 +262,14 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
     </>}
     {removalError && <Alert tone="danger" title="Não foi possível excluir a sessão" onClose={() => setRemovalError(null)}>{removalError}</Alert>}
     {completionError && <Alert tone="danger" title="Não foi possível concluir a sessão" onClose={() => setCompletionError(null)}>{completionError}</Alert>}
-    {showQueue && (next || planned.length > 0) && <Card title="Na sequência" description="Aqui você encontra suas sessões planejadas e as próximas atividades do ciclo.">
+    {showQueue && entries.length > 0 && <Card title="Na sequência" description="Aqui você encontra suas sessões planejadas e as próximas atividades do ciclo.">
       <div id="cycle-queue" ref={queueRef}>
-        {entries.length > 0 && <ArrowScroller controls={!expanded}><ol
+        <ArrowScroller controls={!expanded} trackClassName="rounded-lg"><ol
           aria-label="Próximos estudos do ciclo"
           tabIndex={0}
           className={expanded
             ? 'grid gap-4 sm:grid-cols-2 xl:grid-cols-4'
-            : 'grid grid-flow-col auto-cols-[minmax(min(14.5rem,calc(100%-2rem)),1fr)] gap-4 snap-x snap-proximity rounded-lg pb-3'}
+            : 'grid grid-flow-col auto-cols-[min(14.5rem,100%)] gap-4 py-1'}
         >
           {entries.map((entry, idx) => {
             const entryKey = entry.kind === 'manual' ? `manual-${entry.session.id}` : `cycle-${entry.activity.position}`;
@@ -329,7 +330,7 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
               </li>
             );
           })}
-        </ol></ArrowScroller>}
+        </ol></ArrowScroller>
       </div>
       <Button
         className="mt-4 max-sm:w-full"

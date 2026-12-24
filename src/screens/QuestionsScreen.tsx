@@ -1,3 +1,4 @@
+import { ArrowScroller } from '../components/ui/ArrowScroller';
 import { useState, useMemo } from 'react';
 import {
   CheckSquare,
@@ -324,7 +325,7 @@ export function QuestionsScreen() {
         title="Desempenho por disciplina"
         description="Selecione uma disciplina para filtrar os registros. Questões em branco não entram na taxa de acerto."
       >
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
+        <div className="grid auto-rows-fr grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
           {discAcc.map((d) => {
             const isSelected = filterDisciplineId === d.disciplineId;
             return (
@@ -348,7 +349,7 @@ export function QuestionsScreen() {
                     <span className="grid h-[1lh] shrink-0 place-items-center">
                       <DisciplineDot color={d.color} />
                     </span>
-                    <span className="wrap-anywhere">{d.name}</span>
+                    <span className="min-w-0 truncate" title={d.name}>{d.name}</span>
                   </span>
                   <span className="font-bold tabular-nums shrink-0">
                     {d.accuracy !== null ? formatPercent(d.accuracy) : EMPTY_VALUE}
@@ -486,7 +487,8 @@ export function QuestionsScreen() {
             </div>
 
             {/* Desktop Table (lg+) */}
-            <div className="hidden lg:block overflow-x-auto">
+            <div className="hidden lg:block">
+              <ArrowScroller>
               <table className="w-full text-left text-sm">
               <thead className="bg-surface-muted/40 text-xs font-semibold text-fg-muted">
                 <tr>
@@ -605,7 +607,8 @@ export function QuestionsScreen() {
                 })}
               </tbody>
             </table>
-          </div>
+              </ArrowScroller>
+            </div>
           </>
         ) : (
           <EmptyState

@@ -22,19 +22,19 @@ export function BnbLogo({ className = 'size-8', size }: BnbLogoProps) {
       role="img"
     >
       <rect width="64" height="64" rx="14" fill="#1E40AF" />
-      <rect x="5.5" y="5.5" width="53" height="53" rx="11" stroke="#D97706" strokeWidth={3.5} />
+      <rect className="logo-frame" x="5.5" y="5.5" width="53" height="53" rx="11" stroke="#D97706" strokeWidth={3.5} />
       {/* Acento circunflexo (^) do "estudaê" / Seta de aprovação */}
-      <path
+      <path className="logo-accent"
         d="M20 24 L32 14 L44 24 L40.5 27.5 L32 20.5 L23.5 27.5 Z"
         fill="#D97706"
       />
       <circle cx="32" cy="25.5" r="2.6" fill="#FFFFFF" />
       {/* Livro aberto estilizado (Edital Verticalizado / Estudos) */}
-      <path
+      <path className="logo-page-left"
         d="M15 31 C21 31 27 33 30.5 36.5 L30.5 48.5 C27 45.5 21 43.8 15 43.8 Z"
         fill="#FFFFFF"
       />
-      <path
+      <path className="logo-page-right"
         d="M49 31 C43 31 37 33 33.5 36.5 L33.5 48.5 C37 45.5 43 43.8 49 43.8 Z"
         fill="#FFFFFF"
       />

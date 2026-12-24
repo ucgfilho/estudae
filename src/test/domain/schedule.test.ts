@@ -24,6 +24,22 @@ describe('ciclo contínuo por área do edital', () => {
     expect(data.sessions).toEqual([]);
     expect(previewCycle(data, 12)).toEqual(preview);
   });
+  it('lista todos os tópicos pendentes uma vez e inclui disciplinas sem tópicos', () => {
+    const data = input();
+    const [withTopics, withoutTopics, inactive] = data.disciplines;
+    data.disciplines = [withTopics, withoutTopics, { ...inactive, active: false }];
+    data.topics = Array.from({ length: 18 }, (_, order) => ({
+      ...DEFAULT_TOPICS[0], id: `topic-${order}`, disciplineId: withTopics.id,
+      parentTopicId: null, active: true, order, status: order === 0 ? 'concluido' as const : 'nao-iniciado' as const,
+    }));
+
+    const all = previewCycle(data, 'all');
+    expect(all).toHaveLength(18);
+    expect(all[0]).toEqual(nextCycleActivity(data));
+    expect(new Set(all.map(activity => activity.topic?.id ?? null)).size).toBe(18);
+    expect(all.filter(activity => activity.topic === null).map(activity => activity.discipline.id)).toEqual([withoutTopics.id]);
+    expect(all.some(activity => activity.topic?.id === 'topic-0')).toBe(false);
+  });
   it('avança apenas com execução do ciclo e respeita mudança de ordem', () => {
     const data = input();
     const first = data.disciplines[0].id;
