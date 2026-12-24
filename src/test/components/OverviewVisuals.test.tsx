@@ -168,7 +168,7 @@ describe('MotivationalQuoteCard e Taxa de acerto na Visão Geral', () => {
     expect(screen.queryByTestId('coverage-fill')).not.toBeInTheDocument();
   });
 
-  it('preenche Seu progresso hoje em verde proporcional e ativa dourado 3D ao bater as metas do dia', async () => {
+  it('preenche a barra horizontal de progresso e mantém a cor do painel ao bater as metas do dia', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));
     const disciplines = await db.disciplines.toArray();
     const now = new Date().toISOString();
@@ -204,9 +204,9 @@ describe('MotivationalQuoteCard e Taxa de acerto na Visão Geral', () => {
       </MemoryRouter>,
     );
 
-    const dailyFill = await screen.findByTestId('daily-progress-fill');
-    expect(dailyFill).toHaveStyle({ height: '50%' }); // 10 / 20 questões = 50%
-    expect(dailyFill.closest('.accuracy-gold-glass')).toBeNull();
+    const progress = await screen.findByRole('progressbar', { name: 'Progresso das metas de hoje' });
+    expect(progress).toHaveAttribute('aria-valuenow', '50');
+    expect(progress.firstElementChild).toHaveStyle({ width: '50%' });
 
     unmount();
 
@@ -220,9 +220,9 @@ describe('MotivationalQuoteCard e Taxa de acerto na Visão Geral', () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
-      expect(screen.getByText('Seu progresso hoje').closest('.accuracy-gold-glass')).not.toBeNull();
-    });
-    expect(screen.queryByTestId('daily-progress-fill')).not.toBeInTheDocument();
+    const completed = await screen.findByRole('progressbar', { name: 'Progresso das metas de hoje' });
+    expect(completed).toHaveAttribute('aria-valuenow', '100');
+    expect(completed.firstElementChild).toHaveStyle({ width: '100%' });
+    expect(completed.closest('.accuracy-gold-glass')).toBeNull();
   });
 });

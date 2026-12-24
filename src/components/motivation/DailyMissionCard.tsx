@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { Flame, Play, Clock, Repeat2, CheckCircle2, Trophy, Target } from 'lucide-react';
-import { Card, DisciplineDot, Badge, PanelProgressFill } from '../ui/Display';
+import { Flame, Play, Clock, Repeat2, CheckCircle2, Target } from 'lucide-react';
+import { Card, DisciplineDot, Badge, ProgressBar } from '../ui/Display';
 import { Button } from '../ui/Button';
 import { dailyProgress, progressFraming } from '../../domain/motivation';
 import { cycleCompletions, manualPlannedSessions, previewCycle } from '../../domain/schedule';
@@ -72,10 +72,6 @@ export function DailyMissionCard({
     activeGoals.length > 0
       ? (activeGoals.reduce((sum, v) => sum + v, 0) / activeGoals.length) * 100
       : 0;
-  const dailyGoalReached =
-    activeGoals.length > 0 &&
-    (!hasTimeGoal || p.studiedMinutes >= p.goalMinutes) &&
-    (!hasQuestionGoal || p.questionsToday >= questionGoal);
   const nameOf = (id: string) => discMap.get(id)?.name ?? (id === 'simulado' ? 'Simulado geral' : 'Disciplina');
 
   return (
@@ -139,21 +135,11 @@ export function DailyMissionCard({
           </section>
 
           <section
-            className={cn(
-              'relative overflow-hidden panel-padding flex min-w-0 flex-col gap-4 rounded-xl bg-surface-muted',
-              dailyGoalReached && 'accuracy-gold-glass',
-            )}
+            className="panel-padding flex min-w-0 flex-col gap-4 rounded-xl bg-surface-muted"
             aria-labelledby="mission-progress-title"
           >
-            <div className="absolute inset-y-0 start-0 w-1" aria-hidden="true">
-              <PanelProgressFill percent={dailyFillPercent} reached={dailyGoalReached} direction="vertical" testId="daily-progress-fill" />
-            </div>
             <h3 id="mission-progress-title" className="flex items-center gap-2 text-sm font-semibold text-fg">
-              {dailyGoalReached ? (
-                <Trophy className="size-4 shrink-0 text-amber-600 in-data-[theme=dark]:text-amber-300" aria-hidden="true" />
-              ) : (
-                <Target className="size-4 shrink-0 text-primary" aria-hidden="true" />
-              )}
+              <Target className="size-4 shrink-0 text-primary" aria-hidden="true" />
               Seu progresso hoje
             </h3>
 
@@ -184,6 +170,16 @@ export function DailyMissionCard({
                 )}
               </div>
             </dl>
+
+            {activeGoals.length > 0 && (
+              <ProgressBar
+                value={dailyFillPercent}
+                max={100}
+                label="Progresso das metas de hoje"
+                tone="success"
+                className="h-1.5! bg-border/60!"
+              />
+            )}
 
             <div className="mt-auto space-y-2 border-t border-border pt-3 text-xs leading-relaxed">
               <p className="flex items-center gap-2 text-fg">
