@@ -32,24 +32,24 @@ describe('RankCard', () => {
     localStorage.clear();
   });
 
-  it('exibe patente atual, progresso, indicadores de hoje, sequência e proteções', () => {
+  it('exibe a patente e o progresso, com indicadores e proteções sob demanda', async () => {
+    const user = userEvent.setup();
     const today = '2026-12-03';
     // 7 dias seguidos com meta diária batida (150 XP/dia = 1050 XP -> Sargento)
     const sessions = Array.from({ length: 7 }, (_, i) => makeSession(addDays(today, i - 6), 120));
 
     render(<RankCard sessions={sessions} reviews={[]} settings={{ dailyGoalMinutes: 120 }} today={today} />);
 
-    expect(screen.getByText('Patente atual · Nível 5 de 18')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Patente atual' })).toBeInTheDocument();
     expect(screen.getByText('Sargento')).toBeInTheDocument();
     expect(screen.getByText('1.050 XP')).toBeInTheDocument();
-    expect(screen.getByText('Próxima patente:')).toBeInTheDocument();
-    expect(screen.getByText('Oficial')).toBeInTheDocument();
+    expect(screen.getByText(/para Oficial/)).toHaveTextContent('Faltam 350 XP para Oficial');
     expect(screen.getByRole('progressbar', { name: 'Progresso para Oficial' })).toHaveAttribute('aria-valuenow', '13');
 
-    expect(screen.getByText('+150 XP')).toBeInTheDocument();
-    expect(screen.getByText('Dia válido concluído')).toBeInTheDocument();
-    expect(screen.getByText('7 dias seguidos')).toBeInTheDocument();
-    expect(screen.getByText('Recorde: 7 dias')).toBeInTheDocument();
+    expect(screen.queryByText('Proteção de sequência')).not.toBeInTheDocument();
+    await user.click(screen.getByText('Constância e regras de XP'));
+    expect(screen.getByText(/\+150 XP/)).toHaveTextContent('Dia válido concluído');
+    expect(screen.getByText(/^7 dias seguidos/)).toHaveTextContent('Recorde de 7 dias');
     expect(screen.getByText('Disponível')).toBeInTheDocument();
     expect(screen.getByText('Ativo')).toBeInTheDocument();
   });
@@ -61,21 +61,18 @@ describe('RankCard', () => {
 
     render(<RankCard sessions={sessions} reviews={[]} settings={{ dailyGoalMinutes: 120 }} today={today} />);
 
-    await user.click(screen.getByText('Escada de patentes e histórico'));
-
-    expect(screen.getByRole('heading', { name: 'Escada de patentes' })).toBeInTheDocument();
-    expect(screen.getByText('3 de 18 patentes alcançadas')).toBeInTheDocument();
+    await user.click(screen.getByText('Escada de patentes'));
     const ladder = screen.getByRole('list', { name: 'Patentes' });
-    expect(within(ladder).getByText('Atual')).toBeInTheDocument();
+    expect(within(ladder).getByText('Atual').closest('li')).toHaveAttribute('aria-current', 'step');
+    expect(screen.queryByRole('list', { name: 'Movimentações recentes de XP' })).not.toBeInTheDocument();
 
-    expect(screen.getByRole('heading', { name: 'Histórico de XP' })).toBeInTheDocument();
-    expect(screen.getByText('Últimos 6 registros')).toBeInTheDocument();
+    await user.click(screen.getByText('Histórico de XP'));
+    await user.click(screen.getByRole('button', { name: 'Ver mais (2)' }));
+    expect(screen.getByRole('list', { name: 'Movimentações anteriores de XP' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Ver menos' }));
+    expect(screen.queryByRole('list', { name: 'Movimentações anteriores de XP' })).not.toBeInTheDocument();
 
-    const expandHistory = screen.getByRole('button', { name: /Ver mais \(2\)/ });
-    await user.click(expandHistory);
-    expect(screen.getByRole('button', { name: 'Ver menos' })).toBeInTheDocument();
-
-    expect(screen.getByRole('heading', { name: 'Como funciona o XP' })).toBeInTheDocument();
+    await user.click(screen.getByText('Constância e regras de XP'));
     expect(screen.getByText('Ganhos')).toBeInTheDocument();
     expect(screen.getByText('Penalidades')).toBeInTheDocument();
     expect(screen.getByText('Revisão concluída (até 4/dia)')).toBeInTheDocument();
@@ -93,7 +90,8 @@ describe('RankCard', () => {
     const { rerender } = render(<RankCard sessions={sessions} reviews={[]} settings={{ dailyGoalMinutes: 120 }} today={today} />);
 
     expect(screen.getByRole('alert')).toHaveTextContent('Estude pelo menos 30 min hoje para evitar perder 250 XP.');
-    expect(screen.getByText(/Volta em \d+ d/)).toBeInTheDocument();
+    await user.click(screen.getByText('Constância e regras de XP'));
+    expect(screen.getByText(/Volta em \d+ dias/)).toBeInTheDocument();
 
     rerender(<RankCard sessions={sessions} reviews={[]} settings={{ dailyGoalMinutes: 120 }} today="2026-12-06" />);
     expect(screen.getByText('200 XP')).toBeInTheDocument();
@@ -102,7 +100,7 @@ describe('RankCard', () => {
     rerender(<RankCard sessions={sessions} reviews={[]} settings={{ dailyGoalMinutes: 120 }} today="2026-12-07" />);
     expect(screen.getByRole('alert')).toHaveTextContent('evitar perder 200 XP');
 
-    await user.click(screen.getByText('Escada de patentes e histórico'));
+    await user.click(screen.getByText('Histórico de XP'));
     const penalty = screen.getByText(/Dia sem estudo suficiente/).closest('li')!;
     expect(within(penalty).getByText('05/12/2026')).toBeInTheDocument();
     expect(within(penalty).getByText('−250')).toBeInTheDocument();

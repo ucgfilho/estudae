@@ -79,10 +79,8 @@ test('mantém a próxima rodada na fila e credita XP apenas após concluir as re
   await expect(history).toHaveCount(0);
 
   await navigate(page, 'Visão geral');
-  const rankPanel = page.locator('summary').filter({ hasText: 'Patente, constância e regras de XP' });
-  const xpSummary = page.locator('summary').filter({ hasText: 'Escada de patentes e histórico' });
+  const xpSummary = page.locator('summary').filter({ hasText: 'Histórico de XP' });
   const xpHistory = xpSummary.locator('..');
-  await rankPanel.click();
   await xpSummary.click();
   await expect(xpHistory.getByText('5 revisões (4 com XP)', { exact: true })).toBeVisible();
   await expect(xpHistory.getByText('23/11/2026', { exact: true })).toHaveCount(0);
@@ -96,7 +94,6 @@ test('mantém a próxima rodada na fila e credita XP apenas após concluir as re
   await expect(history).toHaveCount(0);
 
   await navigate(page, 'Visão geral');
-  await rankPanel.click();
   await xpSummary.click();
   const todayXp = xpHistory.getByRole('listitem').filter({ hasText: '23/11/2026' });
   await expect(todayXp.getByText('5 revisões (4 com XP)', { exact: true })).toBeVisible();
