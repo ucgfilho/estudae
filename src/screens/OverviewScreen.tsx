@@ -9,11 +9,9 @@ import {
   TrendingUp,
   BarChart3,
   Trophy,
-  ChevronDown,
 } from 'lucide-react';
 import { ArrowScroller } from '../components/ui/ArrowScroller';
 import { Button } from '../components/ui/Button';
-import { Disclosure } from '../components/ui/Collapsible';
 import { TOPIC_PROGRESS_REPORTS } from '../components/reports/topicProgressReports';
 import {
   Card,
@@ -398,28 +396,7 @@ export function OverviewScreen() {
         </StatCard>
       </div>
 
-      {/* Gamificação em expansão progressiva para não competir com a execução do dia */}
-      <Disclosure
-        className="rounded-xl bg-surface"
-        summaryClassName="flex min-h-12 items-center justify-between gap-2 px-4 py-3 text-sm font-medium text-fg-muted hover:text-fg"
-        summary={
-          <>
-            <span className="flex items-center gap-2">
-              <Trophy className="size-4 text-primary" aria-hidden="true" />
-              <span>Patente, constância e regras de XP</span>
-            </span>
-            <span className="inline-flex items-center gap-1 text-xs text-fg-subtle">
-              <span className="group-data-[expanded=true]:hidden">Expandir</span>
-              <span className="hidden group-data-[expanded=true]:inline">Recolher</span>
-              <ChevronDown className="size-4 shrink-0 transition-transform duration-240 ease-emphasized group-data-[expanded=true]:rotate-180" aria-hidden="true" />
-            </span>
-          </>
-        }
-      >
-        <div className="p-4">
-          <RankCard sessions={sessions} reviews={reviews} settings={settings} today={today} />
-        </div>
-      </Disclosure>
+      <RankCard sessions={sessions} reviews={reviews} settings={settings} today={today} />
 
       {/* Modals */}
       <SessionModal
