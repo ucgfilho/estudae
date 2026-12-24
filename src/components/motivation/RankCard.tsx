@@ -37,15 +37,15 @@ const EVENT_STYLE: Record<RankEventType, { icon: LucideIcon; tone: string }> = {
 };
 
 const XP_GAINS = [
-  { label: `Estudo de ${XP.validMinutes} min ou meta`, value: `+${XP.studyDay} XP` },
-  { label: 'Meta diária batida', value: `+${XP.dailyGoal} XP` },
+  { label: `Estudar ${XP.validMinutes} min ou atingir a meta`, value: `+${XP.studyDay} XP` },
+  { label: 'Meta diária atingida', value: `+${XP.dailyGoal} XP` },
   { label: `Revisão concluída (até ${XP.reviewsPerDayCap}/dia)`, value: `+${XP.review} XP` },
-  { label: 'Flashcard acertado', value: `+${XP.flashcardHit} XP` },
+  { label: 'Acerto em flashcard', value: `+${XP.flashcardHit} XP` },
   { label: `Retorno após ${XP.returnBonusMinMisses} ou mais faltas`, value: `+${XP.returnBonus} XP` },
 ] as const;
 
 const XP_PENALTIES = [
-  { label: 'Flashcard errado', value: `−${XP.flashcardMiss} XP` },
+  { label: 'Erro em flashcard', value: `−${XP.flashcardMiss} XP` },
   { label: '1ª falta sem proteção', value: `−${XP.firstMiss} XP` },
   { label: 'Faltas seguidas sem proteção', value: `−${XP.nextMisses} XP/dia` },
 ] as const;
@@ -215,36 +215,77 @@ export function RankCard({ sessions, reviews, settings, today }: RankInput) {
           </ol>
         </RankDetails>
         <RankDetails title="Constância e regras de XP">
-          <dl className="mb-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-            <div><dt className="text-fg-muted">XP de hoje</dt><dd className="font-medium text-fg">{xpToday} XP · {state.todayValid ? 'Dia válido concluído' : 'Dia em andamento'}</dd></div>
-            <div><dt className="text-fg-muted">Sequência</dt><dd className="font-medium text-fg">{state.streak} {state.streak === 1 ? 'dia seguido' : 'dias seguidos'} · Recorde de {state.bestStreak} {state.bestStreak === 1 ? 'dia' : 'dias'}</dd></div>
-            <div><dt className="text-fg-muted">Proteção de sequência</dt><dd className="font-medium text-fg">{state.freezeAvailable ? 'Disponível' : `Volta em ${state.freezeCooldownLeft} dias`}</dd></div>
-            <div><dt className="text-fg-muted">Escudo de patente</dt><dd className="font-medium text-fg">{state.shield ? 'Ativo' : 'Inativo'}</dd></div>
-          </dl>
-          <p className="mb-4 text-sm text-fg-muted">
-            A proteção cobre uma falta a cada {XP.freezeCooldownDays} dias. O escudo evita uma perda de patente e é conquistado a cada {XP.shieldEveryStudyDays} dias seguidos.
-          </p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <h3 className="mb-2 text-sm font-semibold text-fg">Ganhos</h3>
-              <ul className="space-y-1 text-sm text-fg-muted">
-                {XP_GAINS.map(rule => (
-                  <li key={rule.label} className="flex justify-between gap-2">
-                    <span>{rule.label}</span><span className="shrink-0 font-medium text-success">{rule.value}</span>
-                  </li>
-                ))}
-              </ul>
+          <div className="@container">
+            <div className="grid gap-3 @min-[34rem]:grid-cols-2">
+              <section className="min-w-0 rounded-lg border border-border bg-surface-muted/35 p-3 sm:p-4">
+                <h3 className="mb-3 text-sm font-semibold text-fg">Seu ritmo</h3>
+                <dl className="grid grid-cols-2 gap-3 text-sm">
+                  <div>
+                    <dt className="text-fg-muted">XP de hoje</dt>
+                    <dd className="mt-1">
+                      <span className="block text-lg font-semibold tabular-nums text-fg">{xpToday} XP</span>
+                      <span className="mt-1 block text-fg-muted">{state.todayValid ? 'Dia válido concluído' : 'Dia em andamento'}</span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-fg-muted">Sequência</dt>
+                    <dd className="mt-1">
+                      <span className="block text-lg font-semibold tabular-nums text-fg">
+                        {state.streak} {state.streak === 1 ? 'dia seguido' : 'dias seguidos'}
+                      </span>
+                      <span className="mt-1 block text-fg-muted">
+                        Recorde de {state.bestStreak} {state.bestStreak === 1 ? 'dia' : 'dias'}
+                      </span>
+                    </dd>
+                  </div>
+                </dl>
+              </section>
+
+              <section className="min-w-0 rounded-lg border border-border bg-surface-muted/35 p-3 sm:p-4">
+                <h3 className="mb-2 text-sm font-semibold text-fg">Proteções</h3>
+                <dl className="divide-y divide-border text-sm">
+                  <div className="py-2">
+                    <dt className="font-medium text-fg">Proteção de sequência</dt>
+                    <dd className="mt-0.5 text-fg-muted">
+                      <span className="block font-medium text-fg">
+                        {state.freezeAvailable ? 'Disponível' : `Volta em ${state.freezeCooldownLeft} dias`}
+                      </span>
+                      Cobre uma falta a cada {XP.freezeCooldownDays} dias.
+                    </dd>
+                  </div>
+                  <div className="pt-2">
+                    <dt className="font-medium text-fg">Escudo de patente</dt>
+                    <dd className="mt-0.5 text-fg-muted">
+                      <span className="block font-medium text-fg">{state.shield ? 'Ativo' : 'Inativo'}</span>
+                      Evita uma queda de patente. Ganhe um escudo a cada {XP.shieldEveryStudyDays} dias seguidos.
+                    </dd>
+                  </div>
+                </dl>
+              </section>
             </div>
-            <div>
-              <h3 className="mb-2 text-sm font-semibold text-fg">Penalidades</h3>
-              <p className="mb-2 text-sm text-fg-muted">Depois do primeiro dia válido ou ganho de XP, um dia sem estudo suficiente conta como falta.</p>
-              <ul className="space-y-1 text-sm text-fg-muted">
-                {XP_PENALTIES.map(rule => (
-                  <li key={rule.label} className="flex justify-between gap-2">
-                    <span>{rule.label}</span><span className="shrink-0 font-medium text-danger">{rule.value}</span>
-                  </li>
-                ))}
-              </ul>
+
+            <div className="mt-4 grid gap-3 @min-[34rem]:grid-cols-2">
+              {([
+                { title: 'Ganhos', rules: XP_GAINS, color: 'text-success' },
+                { title: 'Penalidades', rules: XP_PENALTIES, color: 'text-danger' },
+              ] as const).map(({ title, rules, color }) => (
+                <section key={title} className="min-w-0 rounded-lg border border-border p-3 sm:p-4">
+                  <h3 className="mb-2 text-sm font-semibold text-fg">{title}</h3>
+                  <ul className="divide-y divide-border text-sm text-fg-muted">
+                    {rules.map(({ label, value }) => (
+                      <li key={label} className="flex items-baseline justify-between gap-3 py-2">
+                        <span className="min-w-0 wrap-anywhere">{label}</span>
+                        <span className={cn('shrink-0 whitespace-nowrap font-semibold tabular-nums', color)}>{value}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {title === 'Penalidades' && (
+                    <p className="mt-2 border-t border-border pt-2 text-sm leading-relaxed text-fg-muted">
+                      Após o primeiro dia válido ou ganho de XP, um dia sem estudo suficiente conta como falta.
+                    </p>
+                  )}
+                </section>
+              ))}
             </div>
           </div>
         </RankDetails>
