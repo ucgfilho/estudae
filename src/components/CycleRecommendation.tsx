@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Play, Clock3, BookOpen, Repeat2, CheckCircle2, Trash2, ChevronDown } from 'lucide-react';
 import { useDisciplines, useTopics, useSessions, useSettings, useReviews, useActiveTimer } from '../hooks/useData';
-import { cycleCompletions, manualPlannedSessions, previewCycle, type CycleActivity } from '../domain/schedule';
+import { manualPlannedSessions, previewCycle, type CycleActivity } from '../domain/schedule';
 import { startCycleTimer, startPlannedTimer } from '../services/timer';
 import { getSettings, updateSettings } from '../services/settings';
 import { completeCycleActivity, deleteSession, setSessionStatus } from '../services/sessions';
@@ -86,7 +86,7 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
   );
   if (!settings) return null;
   const timeGoalsDisabled = settings.dailyGoalMinutes === 0 && settings.weeklyGoalMinutes === 0;
-  const completed = cycleCompletions(sessions).length;
+  const completed = sessions.filter(session => session.status === 'concluida').length;
   const due = reviews.filter(r => r.status === 'pendente' && r.dueDate <= todayKey()).length;
   const technical = disciplines.filter(d => d.active && d.kind === 'technical').length;
   const general = disciplines.filter(d => d.active && d.kind === 'general').length;
@@ -256,7 +256,13 @@ export function CycleRecommendation({ showQueue = false }: { showQueue?: boolean
             <p className="text-xs leading-relaxed text-fg-muted">Quatro sessões de específicos e uma de básicos. As disciplinas se alternam dentro de cada área.</p>
             {!hasBothAreas && <p className="text-xs text-warning">Seu edital tem apenas uma área ativa. Ela ocupa todas as sessões disponíveis.</p>}
           </Card>
-          <div className="flex items-center gap-3 rounded-xl bg-surface px-(--panel-padding) py-4"><CheckCircle2 className="size-5 shrink-0 text-primary" aria-hidden /><div><p className="text-sm font-semibold text-fg">{completed} {completed === 1 ? 'sessão concluída' : 'sessões concluídas'}</p><p className="mt-1 text-xs text-fg-muted">Cada sessão é um passo no seu edital.</p></div></div>
+          <div className="flex items-center gap-3 rounded-xl bg-surface px-(--panel-padding) py-4">
+            <CheckCircle2 className="size-5 shrink-0 text-primary" aria-hidden />
+            <div>
+              <p className="text-sm font-semibold text-fg">{completed} {completed === 1 ? 'sessão concluída' : 'sessões concluídas'}</p>
+              <p className="mt-1 text-xs text-fg-muted">Total neste concurso</p>
+            </div>
+          </div>
         </aside>}
       </div>
     </>}

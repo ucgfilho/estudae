@@ -7,8 +7,8 @@ import { OverviewScreen } from '../../screens/OverviewScreen';
 import { ScheduleScreen } from '../../screens/ScheduleScreen';
 import { db, resetDatabase } from '../../db/db';
 import { cycleCompletions, nextCycleActivity } from '../../domain/schedule';
-import { discardTimer, finishTimer, pauseTimer, startCycleTimer } from '../../services/timer';
-import { createSession } from '../../services/sessions';
+import { discardTimer, finishTimer, pauseTimer, startAdHocTimer, startCycleTimer } from '../../services/timer';
+import { createSession, setSessionStatus } from '../../services/sessions';
 import { todayKey } from '../../lib/dates';
 
 function next() {
@@ -51,6 +51,7 @@ describe('ciclo contínuo na visão geral', () => {
       plannedStart: '19:30', plannedMinutes: 20, objective: 'Revisão manual', notes: '' });
     render(<MemoryRouter><ScheduleScreen /></MemoryRouter>);
 
+    expect(screen.getByText('0 sessões concluídas', { exact: true })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Ver ciclo completo' }));
     const queue = screen.getByRole('list', { name: 'Próximos estudos do ciclo' });
     const plannedCard = within(queue).getByText('Criada por você').closest('li')!;
@@ -64,6 +65,7 @@ describe('ciclo contínuo na visão geral', () => {
     const savedManual = await db.sessions.get(manual.id);
     expect(savedManual?.status).toBe('concluida');
     expect(savedManual?.actualSeconds).toBe(20 * 60);
+    expect(screen.getByText('1 sessão concluída', { exact: true })).toBeInTheDocument();
 
     const completeCycleBtn = within(queue).getAllByRole('button', { name: /^Concluir sessão \d/ })[0];
     await userEvent.click(completeCycleBtn);
@@ -72,6 +74,21 @@ describe('ciclo contínuo na visão geral', () => {
     expect(cycleDone.status).toBe('concluida');
     expect(cycleDone.actualSeconds).toBe(cycleDone.plannedMinutes * 60);
     expect(cycleDone.actualSeconds).toBe(activity.minutes * 60);
+    expect(screen.getByText('2 sessões concluídas', { exact: true })).toBeInTheDocument();
+
+    const startedAt = Date.now() - 60000;
+    await act(async () => {
+      await startAdHocTimer({
+        disciplineId: activity.discipline.id, topicId: null,
+        plannedMinutes: 30, objective: 'Estudo avulso', notes: '',
+      }, startedAt);
+      await finishTimer(startedAt + 60000);
+    });
+    expect(screen.getByText('3 sessões concluídas', { exact: true })).toBeInTheDocument();
+    expect(cycleCompletions(db.sessions.toArraySync())).toHaveLength(1);
+
+    await act(async () => { await setSessionStatus(manual.id, 'planejada'); });
+    expect(screen.getByText('2 sessões concluídas', { exact: true })).toBeInTheDocument();
   });
 
   it('inicia a sessão planejada da fila mantendo o vínculo com o calendário', async () => {
