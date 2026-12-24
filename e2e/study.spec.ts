@@ -100,6 +100,11 @@ test('registro de questões, filtro, edição e exclusão', async ({ workspace: 
   await navigate(page, 'Questões');
   await button(page, 'Hoje').click();
   await page.getByLabel('Banca ou fonte').fill('Banca de teste');
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const history = page.getByRole('table').filter({ hasText: 'Banca de teste' });
+  await expect(history).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Rolar para a/ })).toHaveCount(0);
+  expect(await history.evaluate(table => table.scrollWidth <= table.parentElement!.clientWidth)).toBe(true);
   await button(page, 'Editar lançamento').click();
   await expect(topic).toHaveText(topicName);
   await dialog.getByLabel('Banca ou fonte').fill('Banca de teste revisada');
