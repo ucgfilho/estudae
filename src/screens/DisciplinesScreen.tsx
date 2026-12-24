@@ -25,6 +25,7 @@ import { TopicModal } from '../components/modals/TopicModal';
 import { ChecklistImportModal } from '../components/modals/ChecklistImportModal';
 import { Input, Select } from '../components/ui/Form';
 import { useDisciplines, useTopics } from '../hooks/useData';
+import { topicProgress } from '../domain/metrics';
 import {
   setTopicStatus,
   setTopicActive,
@@ -123,12 +124,10 @@ export function DisciplinesScreen() {
   }, [disciplineTopics, topicSearch, subtopicsByParent]);
 
   // Progress metrics for current discipline
-  const discMetrics = useMemo(() => {
-    const all = topics.filter((t) => t.disciplineId === currentDiscipline?.id && t.active);
-    const completed = all.filter((t) => t.status === 'concluido' || t.status === 'dominado').length;
-    const percent = all.length > 0 ? (completed / all.length) * 100 : null;
-    return { total: all.length, completed, percent };
-  }, [topics, currentDiscipline]);
+  const discMetrics = useMemo(
+    () => topicProgress(topics.filter(topic => topic.disciplineId === currentDiscipline?.id)),
+    [topics, currentDiscipline?.id],
+  );
 
   const toggleExpand = (topicId: string) => {
     setExpandedTopics((prev) => {

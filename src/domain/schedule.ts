@@ -1,6 +1,7 @@
 /** O histórico de execução e as exclusões determinam a posição no ciclo contínuo. */
 import type { Discipline, Topic, StudySession, QuestionLog, ErrorNote, Settings } from '../db/types';
 import { compareSessions, supersededSessionIds } from './metrics';
+import { isTopicCompleted } from './topicCompletion';
 
 export const SIMULADO_DISCIPLINE_ID = 'simulado';
 export const CYCLE_COMPLETION = 'Sessão do ciclo concluída.';
@@ -40,31 +41,26 @@ export function completedTopicsSet(topics: readonly Topic[], sessions: readonly 
   const topicIds = new Set<string>();
   for (const t of topics) {
     topicIds.add(t.id);
-    if (t.status === 'concluido' || t.status === 'dominado') completed.add(t.id);
+    if (isTopicCompleted(t.status)) completed.add(t.id);
   }
   const pendingWithSessions = new Set<string>();
   for (const s of sessions) {
     if (s.topicId && s.status === 'planejada') pendingWithSessions.add(s.topicId);
   }
   for (const s of sessions) {
-    if (s.topicId && s.status === 'concluida' && s.actualSeconds > 0 &&
-      (!pendingWithSessions.has(s.topicId) || s.origin === 'avulsa')) {
-      if (!topicIds.has(s.topicId)) {
-        completed.add(s.topicId);
-      } else {
-        const isSimulatedPreview = s.id.startsWith('preview-');
-        if (!isSimulatedPreview) {
-          completed.add(s.topicId);
-        }
-      }
-    }
+    if (!(s.topicId && s.status === 'concluida' && s.actualSeconds > 0)) continue;
+    if (pendingWithSessions.has(s.topicId) && s.origin !== 'avulsa') continue;
+    if (topicIds.has(s.topicId) && s.id.startsWith('preview-')) continue;
+    completed.add(s.topicId);
   }
   return completed;
 }
 /** Ignora também descendentes de tópicos inativos, órfãos ou com hierarquia circular. */
 export function availableTopics(topics: readonly Topic[], disciplineId: string): Topic[] {
   const map = new Map(topics.filter(t => t.disciplineId === disciplineId).map(t => [t.id, t]));
+  const activeParentIds = new Set([...map.values()].filter(topic => topic.active).map(topic => topic.parentTopicId));
   return [...map.values()].filter(t => {
+    if (activeParentIds.has(t.id)) return false;
     const seen = new Set<string>();
     let current: Topic | undefined = t;
     while (current) {
@@ -74,7 +70,7 @@ export function availableTopics(topics: readonly Topic[], disciplineId: string):
       current = map.get(current.parentTopicId);
     }
     return false;
-  }).filter(t => ![...map.values()].some(child => child.active && child.parentTopicId === t.id));
+  });
 }
 /** Quatro posições para específicos e uma para básicos em cada bloco de cinco. */
 export function nextCycleActivity(input: CycleInput): CycleActivity | null {
