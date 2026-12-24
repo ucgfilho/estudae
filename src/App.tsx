@@ -14,7 +14,7 @@ import {
 } from './services/auth';
 import { getUserContests, refreshUserContests, syncActiveContestMetadataFromDb } from './services/contests';
 import { EntryLoading } from './components/ui/EntryLoading';
-import { LoadingState } from './components/ui/Display';
+import { ScreenLoading } from './components/ui/ScreenLoading';
 import { ToastProvider } from './components/ui/Toast';
 
 const ContestSelectorScreen = lazy(() =>
@@ -138,7 +138,7 @@ export function App() {
     screen = <EntryLoading />;
   } else {
     screen = (
-      <Suspense fallback={<LoadingState label="Carregando painel de estudos..." className="min-h-dvh bg-canvas text-fg" />}>
+      <Suspense fallback={<ScreenLoading />}>
         <StudyWorkspace onSwitchContestScreen={() => setShowContestSelector(true)} />
       </Suspense>
     );

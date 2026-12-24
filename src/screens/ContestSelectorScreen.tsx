@@ -23,7 +23,7 @@ import { getAuthSession, logoutUser, subscribeAuth } from '../services/auth';
 import { CONTEST_LIMIT_MESSAGE, MAX_USER_CONTESTS } from '../domain/contestLimit';
 import { cn } from '../lib/utils';
 
-import { LoadingState } from '../components/ui/Display';
+import { ScreenLoading } from '../components/ui/ScreenLoading';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { useToast } from '../components/ui/Toast';
 
@@ -305,7 +305,7 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
       </footer>
 
       {showNewModal && (
-        <Suspense fallback={<LoadingState label="Carregando novo concurso..." />}>
+        <Suspense fallback={<ScreenLoading />}>
           <NewContestModal
             open={showNewModal}
             onClose={() => setShowNewModal(false)}
@@ -318,7 +318,7 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
       )}
 
       {profileOpen && (
-        <Suspense fallback={<LoadingState label="Carregando perfil..." />}>
+        <Suspense fallback={<ScreenLoading />}>
           <ProfileModal open={profileOpen} onClose={() => setProfileOpen(false)} />
         </Suspense>
       )}

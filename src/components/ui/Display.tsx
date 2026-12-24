@@ -114,19 +114,6 @@ export function EmptyState({ icon, title, description, action, className }: { ic
   );
 }
 
-export function LoadingState({ label = 'Carregando…', className }: { label?: string; className?: string }) {
-  return <div role="status" className={cn('flex min-h-44 items-center justify-center p-4 text-sm text-fg-muted', className)}>
-    <div className="w-full max-w-2xl space-y-4">
-      <span>{label}</span>
-      <div aria-hidden="true" className="space-y-3 motion-safe:animate-pulse">
-        <div className="h-6 w-2/5 rounded bg-fg/10" />
-        <div className="grid grid-cols-2 gap-4"><div className="h-24 rounded-xl bg-fg/10" /><div className="rounded-xl bg-fg/10" /></div>
-        <div className="h-4 w-4/5 rounded bg-fg/10" />
-      </div>
-    </div>
-  </div>;
-}
-
 const alertIcons = {
   info: Info,
   success: CheckCircle2,
