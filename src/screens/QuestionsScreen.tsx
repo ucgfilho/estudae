@@ -1,4 +1,3 @@
-import { ArrowScroller } from '../components/ui/ArrowScroller';
 import { useState, useMemo } from 'react';
 import {
   CheckSquare,
@@ -487,9 +486,7 @@ export function QuestionsScreen() {
             </div>
 
             {/* Desktop Table (lg+) */}
-            <div className="hidden lg:block">
-              <ArrowScroller>
-              <table className="w-full text-left text-sm">
+            <table className="hidden w-full text-left text-sm lg:table">
               <thead className="bg-surface-muted/40 text-xs font-semibold text-fg-muted">
                 <tr>
                   <th className="py-2 px-1 xl:px-3">Data</th>
@@ -607,8 +604,6 @@ export function QuestionsScreen() {
                 })}
               </tbody>
             </table>
-              </ArrowScroller>
-            </div>
           </>
         ) : (
           <EmptyState
