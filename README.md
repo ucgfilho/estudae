@@ -169,6 +169,16 @@ Depois de subir o serviço, acesse
 `/api/health` e o endpoint `/health` podem ser usados para verificar a
 disponibilidade.
 
+## Desempenho e operação
+
+O build gera o HTML público da tela inicial e o esqueleto de carregamento. O navegador monta os controles e carrega os dados privados após a autenticação. A CDN da Vercel usa as regras de `vercel.json` para os arquivos versionados em `/assets/` e as fontes locais. O servidor Node aplica Gzip quando o navegador aceita.
+
+Para executar duas réplicas locais com Nginx e Redis, configure `MONGODB_URI`, `JWT_SECRET` e `DATA_ENCRYPTION_KEY` e rode `docker compose -f docker-compose.scale.yml up -d --build`. Use um replica set MongoDB com suporte a transações. O serviço escuta no loopback, na porta configurada por `PORT` ou 8080. O modo padrão com SQLite continua com uma instância. Ao publicar, mantenha as réplicas na região do banco, use HTTPS e configure a cadeia de proxies confiáveis conforme a rede real. O endereço de proxy no Compose vale apenas para a rede interna desse arquivo.
+
+Com MongoDB e `REDIS_URL`, o cache guarda resumos de concursos cifrados por até cinco minutos. A chave muda a cada revisão do documento. Falhas de cache usam o banco. A fila de IA em memória aceita quatro execuções e doze esperas por processo. O tempo máximo na fila é de oito segundos. Trabalhos pendentes são perdidos ao reiniciar o processo.
+
+Em produção, o navegador envia LCP e INP em milissegundos e CLS sem unidade a `POST /api/vitals`. Os registros `[RUM]` contêm apenas nome e valor da métrica. Calcule o percentil 75 de cada métrica separadamente. O OpenTelemetry exporta para o console os spans da API a partir de 500 ms, sem parâmetros da URL nem conteúdo da requisição.
+
 ## API
 
 Rotas públicas:
@@ -185,6 +195,8 @@ Rotas autenticadas, usando `Authorization: Bearer <token>`:
 - `PUT /api/study-data/workspace`
 - `POST /api/study-data/reset`
 - `POST /api/study-data/table/:table`
+- `GET /api/study-data/table/:table?limit=50&offset=0` retorna `data`, `total`, `limit` e `offset`. O limite vai de 1 a 100. No SQLite, questões e erros usam paginação na consulta. As demais tabelas e o documento cifrado do MongoDB usam recorte em memória. A sincronização offline mantém a leitura integral.
+- `POST /api/study-data/error-notes/flashcards/generate` aceita `Accept: application/x-ndjson` para prévias incrementais. Os eventos com `text` alimentam a prévia. Texto vazio limpa a tentativa anterior. Apenas o lote final com `cards` pode ser salvo. O cliente também aceita uma resposta JSON sem prévia.
 
 Para trabalhar com mais de um concurso, o cliente envia o cabeçalho opcional
 `X-Contest-Id`. Cada workspace é isolado por usuário e por escopo de concurso.

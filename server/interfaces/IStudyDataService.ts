@@ -5,6 +5,7 @@ import type { StudyWorkspaceDto } from '../dtos/study-data.dto';
  * Contrato do serviço de domínio dos dados de estudo do usuário (ISP & DIP).
  */
 export interface IStudyDataService {
+  readPage(userId: string, table: DataTableName, limit: number, offset: number): Promise<{ data: unknown[]; total: number }>;
   isContestActive(userId: string): Promise<boolean>;
   listContestWorkspaces(userId: string): Promise<ContestWorkspaceSummary[]>;
   getWorkspace(userId: string): Promise<StudyWorkspaceDto>;

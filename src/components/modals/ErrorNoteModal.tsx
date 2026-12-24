@@ -106,6 +106,7 @@ export function ErrorNoteModal({
   const [flashcardModalOpen, setFlashcardModalOpen] = useState(false);
   const [cardToEdit, setCardToEdit] = useState<ErrorFlashcard | null>(null);
   const {
+    preview,
     generating,
     error: generationError,
     setError: setGenerationError,
@@ -441,6 +442,7 @@ export function ErrorNoteModal({
             {generationError && (
               <Alert tone="danger" onClose={() => setGenerationError(null)}>{generationError}</Alert>
             )}
+            {generating && preview && <p className="max-h-40 overflow-auto whitespace-pre-line wrap-anywhere text-sm text-fg" aria-live="off">{preview}</p>}
             {generatedCount !== null && (
               <p role="status" className="text-xs text-fg">
                 {generatedCount === 0

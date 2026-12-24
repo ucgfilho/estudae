@@ -1,8 +1,10 @@
 import type { Discipline, Topic, TopicStatus } from '../db/types';
 
-export interface ContestSyllabus {
-  disciplines: readonly Discipline[];
-  topics: readonly Topic[];
+type SourceTopic = Pick<Topic, 'id' | 'title' | 'status' | 'disciplineId' | 'parentTopicId' | 'active'>;
+
+export interface ContestSyllabus<T extends SourceTopic = SourceTopic> {
+  disciplines: readonly Pick<Discipline, 'id' | 'active' | 'name'>[];
+  topics: readonly T[];
 }
 
 const disciplineAliases = new Map([
@@ -48,13 +50,13 @@ export function canReuseCompletion(topic: Topic): boolean {
   return topic.active && !isTopicCompleted(topic.status) && !topic.completionReuseDisabled;
 }
 
-function describeSyllabus({ disciplines, topics }: ContestSyllabus) {
+function describeSyllabus<T extends SourceTopic>({ disciplines, topics }: ContestSyllabus<T>) {
   const subjects = new Map(disciplines.filter((subject) => subject.active).map((subject) => {
     const name = normalizeLabel(subject.name);
     return [subject.id, disciplineAliases.get(name) ?? name];
   }));
   const byId = new Map(topics.map((topic) => [topic.id, topic]));
-  const children = new Map<string, Topic[]>();
+  const children = new Map<string, T[]>();
   for (const topic of topics) {
     if (!topic.active || !topic.parentTopicId) continue;
     const siblings = children.get(topic.parentTopicId) ?? [];
@@ -82,7 +84,7 @@ function describeSyllabus({ disciplines, topics }: ContestSyllabus) {
 }
 
 /** Encontra tópicos que podem aproveitar conteúdo concluído em outros concursos da conta. */
-export function findReusableCompletions(target: ContestSyllabus, sources: Iterable<ContestSyllabus>): Topic[] {
+export function findReusableCompletions(target: ContestSyllabus<Topic>, sources: Iterable<ContestSyllabus>): Topic[] {
   const pending = describeSyllabus(target).filter(({ topic }) => canReuseCompletion(topic));
   if (pending.length === 0) return [];
 

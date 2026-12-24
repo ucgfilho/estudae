@@ -126,6 +126,7 @@ export function FlashcardModal({
               {ai.error}
             </Alert>
           )}
+          {ai.generating && ai.preview && <p className="max-h-40 overflow-auto whitespace-pre-line wrap-anywhere text-sm text-fg" aria-live="off">{ai.preview}</p>}
           {ai.generatedCount === 0 && (
             <Alert tone="info">
               A IA não encontrou novos pontos para transformar em flashcards.

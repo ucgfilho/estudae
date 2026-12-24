@@ -10,7 +10,7 @@ export default defineConfig({
   outputDir: 'test-results/e2e',
   use: { baseURL, timezoneId: 'America/Bahia', locale: 'pt-BR', trace: 'retain-on-failure', viewport: { width: 1440, height: 900 } },
   webServer: {
-    command: 'npx --no-install vite build && npx --no-install vite build --ssr server/index.ts --outDir dist-server && node dist-server/index.js',
+    command: 'npm run build:node && node dist-server/index.js',
     url: baseURL + '/health',
     timeout: 120000,
     env: {

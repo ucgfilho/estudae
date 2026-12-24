@@ -1,3 +1,4 @@
+import { useDebouncedSearch } from '../hooks/useDebouncedSearch';
 import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -86,6 +87,15 @@ export function ErrorNotebookScreen() {
   const discMap = useMemo(() => new Map(disciplines.map((d) => [d.id, d])), [disciplines]);
   const topicMap = useMemo(() => new Map(topics.map((t) => [t.id, t])), [topics]);
 
+  const settled = useDebouncedSearch(filterSearch);
+  const pendingByNote = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const { errorNoteId, status } of reviews) {
+      if (errorNoteId && status === 'pendente') counts.set(errorNoteId, (counts.get(errorNoteId) ?? 0) + 1);
+    }
+    return counts;
+  }, [reviews]);
+
   // Filtered notes
   const filteredNotes = useMemo(() => {
     if (focusedNoteId) {
@@ -104,8 +114,8 @@ export function ErrorNotebookScreen() {
             if (n.mockExamId !== filterMockExamId) return false;
           }
         }
-        if (filterSearch) {
-          const q = filterSearch.toLowerCase();
+        if (settled) {
+          const q = settled.toLowerCase();
           const matchExpl = n.explanation.toLowerCase().includes(q);
           const matchSource = n.sourceReference.toLowerCase().includes(q) || (n.mockExamTitle ?? '').toLowerCase().includes(q);
           const matchTopic = n.topicId ? (topicMap.get(n.topicId)?.title ?? '').toLowerCase().includes(q) : false;
@@ -114,7 +124,7 @@ export function ErrorNotebookScreen() {
         return true;
       })
       .sort((a, b) => b.errorDate.localeCompare(a.errorDate) || b.createdAt.localeCompare(a.createdAt));
-  }, [errorNotes, focusedNoteId, filterDisciplineId, filterStatus, filterType, filterMockExamId, filterSearch, topicMap]);
+  }, [errorNotes, focusedNoteId, filterDisciplineId, filterStatus, filterType, filterMockExamId, settled, topicMap]);
 
   const counts = useMemo(() => {
     return {
@@ -210,7 +220,7 @@ export function ErrorNotebookScreen() {
       </div>
 
       <Field label="Buscar no caderno">
-        <Input type="search" placeholder="Busque por explicação, questão ou tópico" value={filterSearch} onChange={e => setFilterSearch(e.target.value)} />
+        <Input aria-label="Buscar no caderno de erros" type="search" placeholder="Busque por explicação, questão ou tópico" value={filterSearch} onChange={e => setFilterSearch(e.target.value)} />
       </Field>
       <Disclosure
         className="rounded-xl bg-surface"
@@ -322,8 +332,7 @@ export function ErrorNotebookScreen() {
           filteredNotes.map((note) => {
             const d = discMap.get(note.disciplineId);
             const t = note.topicId ? topicMap.get(note.topicId) : null;
-            const linkedReviews = reviews.filter((r) => r.errorNoteId === note.id);
-            const pendingReviews = linkedReviews.filter((r) => r.status === 'pendente');
+            const pendingReviews = pendingByNote.get(note.id) ?? 0;
 
             return (
               <Disclosure
@@ -339,7 +348,7 @@ export function ErrorNotebookScreen() {
                         <span className="text-xs font-medium text-fg-muted">{ERROR_STATUS_LABELS[note.status]}</span>
                       </div>
                       <span className="text-sm text-fg-muted">{t?.title || note.sourceReference || 'Anotação de estudo'}</span>
-                      <span className="text-xs text-fg-subtle">{formatDate(note.errorDate)} · {pendingReviews.length > 0 ? `${pendingReviews.length} revisões pendentes` : 'Revisões em dia'}</span>
+                      <span className="text-xs text-fg-subtle">{formatDate(note.errorDate)} · {pendingReviews > 0 ? `${pendingReviews} revisões pendentes` : 'Revisões em dia'}</span>
                     </div>
                     <ChevronDown className="size-5 shrink-0 text-fg-muted transition-transform duration-240 ease-emphasized group-data-[expanded=true]:rotate-180" aria-hidden />
                   </>

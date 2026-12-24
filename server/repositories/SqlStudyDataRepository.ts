@@ -94,7 +94,7 @@ export class SqlStudyDataRepository implements IStudyDataRepository {
     this.db.transaction(() => {
       // Apaga credenciais legadas da integração Gemini removida.
       this.db.run(
-        `UPDATE user_settings SET gemini_api_key = '', ai_provider = 'builtin' WHERE user_id = ?`,
+        `UPDATE user_settings SET gemini_api_key = '', ai_provider = 'builtin' WHERE user_id = ? AND (gemini_api_key IS NOT '' OR ai_provider IS NOT 'builtin')`,
         [userId],
       );
       if (userId.includes('::contest::')) {
@@ -107,7 +107,7 @@ export class SqlStudyDataRepository implements IStudyDataRepository {
       }
 
       const existingDiscs = this.db.all<{ id: string }>(
-        `SELECT id FROM disciplines WHERE user_id = ?`,
+        `SELECT id FROM disciplines WHERE user_id = ? LIMIT 1`,
         [userId],
       );
       if (existingDiscs.length === 0) {
@@ -164,10 +164,25 @@ export class SqlStudyDataRepository implements IStudyDataRepository {
     if (!settings[0] || settings[0].contestHidden || !topics.some(canReuseCompletion)) return topics;
 
     const { ownerId } = parseTenantScope(userId);
-    const sources = this.listContestWorkspaces(ownerId).flatMap(({ id }): ContestSyllabus[] => {
-      const sourceId = id === 'default' ? ownerId : `${ownerId}::contest::${id}`;
-      return sourceId === userId ? [] : [{ disciplines: this.getDisciplines(sourceId), topics: this.getTopics(sourceId) }];
-    });
+    const sourceIds = this.listContestWorkspaces(ownerId)
+      .map(({ id }) => id === 'default' ? ownerId : `${ownerId}::contest::${id}`)
+      .filter(id => id !== userId);
+    if (!sourceIds.length) return topics;
+    const placeholders = sourceIds.map(() => '?').join(',');
+    const subjects = this.db.all<{ scope: string; id: string; name: string }>(
+      `SELECT user_id AS scope, id, name FROM disciplines WHERE active = 1 AND user_id IN (${placeholders})`,
+      sourceIds,
+    );
+    const items = this.db.all<{
+      scope: string; id: string; title: string; disciplineId: string; parentTopicId: string | null; status: Topic['status'];
+    }>(
+      `SELECT user_id AS scope, id, title, discipline_id AS disciplineId, parent_topic_id AS parentTopicId, status
+       FROM topics WHERE active = 1 AND user_id IN (${placeholders})`, sourceIds,
+    );
+    const sources: ContestSyllabus[] = sourceIds.map(id => ({
+      disciplines: subjects.filter(row => row.scope === id).map(row => ({ ...row, active: true })),
+      topics: items.filter(row => row.scope === id).map(row => ({ ...row, active: true })),
+    }));
     const matches = new Set(findReusableCompletions({ disciplines, topics }, sources).map(({ id }) => id));
     if (matches.size === 0) return topics;
 
@@ -189,17 +204,25 @@ export class SqlStudyDataRepository implements IStudyDataRepository {
 
   public listContestWorkspaces(userId: string): ContestWorkspaceSummary[] {
     const prefix = `${userId}::contest::`;
-    const rows = this.db.all<{ user_id: string; discipline_count: number; topic_count: number }>(
-      `SELECT s.user_id,
+    const rows = this.db.all<{ user_id: string; discipline_count: number; topic_count: number;
+      contest_id: string | null; contest_name: string | null; contest_role: string | null;
+      edital_file_name: string | null; preferences_json: string; }>(
+      `SELECT s.user_id, s.contest_id, s.contest_name, s.contest_role, s.edital_file_name, s.preferences_json,
           (SELECT COUNT(*) FROM disciplines d WHERE d.user_id = s.user_id) AS discipline_count,
           (SELECT COUNT(*) FROM topics t WHERE t.user_id = s.user_id) AS topic_count
-       FROM user_settings s WHERE s.user_id = ? OR substr(s.user_id, 1, ?) = ?`,
-      [userId, prefix.length, prefix],
+       FROM user_settings s WHERE s.user_id = ? OR (s.user_id >= ? AND s.user_id < ?)`,
+      [userId, prefix, prefix.slice(0, -1) + ';'],
     );
     return rows.flatMap((row) => {
       const id = row.user_id === userId ? 'default' : row.user_id.slice(prefix.length);
       const summary = summarizeContestWorkspace(
-        id, this.getSettingsList(row.user_id)[0], row.discipline_count, row.topic_count,
+        id, {
+          ...JSON.parse(row.preferences_json || '{}'),
+          contestId: row.contest_id ?? undefined,
+          contestName: row.contest_name ?? undefined,
+          contestRole: row.contest_role ?? undefined,
+          editalFileName: row.edital_file_name ?? undefined,
+        }, row.discipline_count, row.topic_count,
       );
       return summary ? [summary] : [];
     });
@@ -952,7 +975,19 @@ export class SqlStudyDataRepository implements IStudyDataRepository {
     }));
   }
 
-  private getQuestionLogs(userId: string): QuestionLog[] {
+  public readPage(userId: string, table: DataTableName, limit: number, offset: number) {
+    if (table !== 'questionLogs' && table !== 'errorNotes') return null;
+    return this.db.transaction(() => {
+      const name = table === 'questionLogs' ? 'question_logs' : 'error_notes';
+      const total = this.db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM ${name} WHERE user_id = ?`, [userId])!.n;
+      const data = table === 'questionLogs'
+        ? this.getQuestionLogs(userId, limit, offset)
+        : this.getErrorNotes(userId, limit, offset);
+      return { data, total };
+    });
+  }
+
+  private getQuestionLogs(userId: string, limit = -1, offset = 0): QuestionLog[] {
     const rows = this.db.all<{
       id: string;
       date: string;
@@ -973,8 +1008,8 @@ export class SqlStudyDataRepository implements IStudyDataRepository {
               blank, duration_minutes, notes, session_id, created_at, updated_at
        FROM question_logs
        WHERE user_id = ?
-       ORDER BY date DESC, created_at DESC`,
-      [userId],
+       ORDER BY date DESC, created_at DESC, id ASC LIMIT ? OFFSET ?`,
+      [userId, limit, offset],
     );
     return rows.map((r) => ({
       id: r.id,
@@ -994,7 +1029,7 @@ export class SqlStudyDataRepository implements IStudyDataRepository {
     }));
   }
 
-  private getErrorNotes(userId: string): ErrorNote[] {
+  private getErrorNotes(userId: string, limit = -1, offset = 0): ErrorNote[] {
     const rows = this.db.all<{
       id: string;
       question_log_id: string | null;
@@ -1017,8 +1052,8 @@ export class SqlStudyDataRepository implements IStudyDataRepository {
               mock_exam_id, mock_exam_title, flashcard_json, created_at, updated_at
        FROM error_notes
        WHERE user_id = ?
-       ORDER BY error_date DESC, created_at DESC`,
-      [userId],
+       ORDER BY error_date DESC, created_at DESC, id ASC LIMIT ? OFFSET ?`,
+      [userId, limit, offset],
     );
     return rows.map((r) => ({
       id: r.id,
@@ -1117,8 +1152,6 @@ export class SqlStudyDataRepository implements IStudyDataRepository {
       schedule_start_date: string | null;
       schedule_weeks: number;
       distribution_json: string;
-      gemini_api_key: string | null;
-      ai_provider: 'builtin' | 'gemini';
       contest_id: string | null;
       contest_name: string | null;
       contest_role: string | null;
@@ -1128,7 +1161,7 @@ export class SqlStudyDataRepository implements IStudyDataRepository {
       `SELECT daily_goal_minutes, weekly_goal_minutes, daily_question_goal,
               accuracy_goal, topic_completion_goal, review_intervals_json,
               theme, exam_date, schedule_start_date, schedule_weeks,
-              distribution_json, gemini_api_key, ai_provider,
+              distribution_json,
               contest_id, contest_name, contest_role, edital_file_name, preferences_json
        FROM user_settings
        WHERE user_id = ?`,

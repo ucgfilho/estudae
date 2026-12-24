@@ -1,3 +1,4 @@
+import { readLines } from '../lib/lines';
 import { db } from '../db/db';
 import { MAX_FLASHCARDS_PER_ERROR_NOTE } from '../db/types';
 import type { ErrorFlashcard, ErrorNote, ErrorStatus, ErrorType, QuestionLog, ReviewTask } from '../db/types';
@@ -634,7 +635,7 @@ function normalizeStatement(statement: string): string {
   return statement.normalize('NFC').trim().toLocaleLowerCase('pt-BR').replace(/\s+/g, ' ').replace(/[.!?]+$/, '');
 }
 
-export async function generateFlashcardsForErrorNote(noteId: string, explanation: string, signal: AbortSignal): Promise<number> {
+export async function generateFlashcardsForErrorNote(noteId: string, explanation: string, signal: AbortSignal, preview?: (text: string) => void): Promise<number> {
   const note = db.errorNotes.getSync(noteId);
   if (!note) throw new ValidationError('Erro não encontrado no caderno.');
   const existingStatements = (note.flashcards ?? []).map((card) => card.statement.slice(0, 600));
@@ -647,11 +648,24 @@ export async function generateFlashcardsForErrorNote(noteId: string, explanation
   const contestId = getActiveContestScopeId();
   const response = await fetch('/api/study-data/error-notes/flashcards/generate', {
     method: 'POST',
-    headers: buildSessionHeaders(),
+    headers: buildSessionHeaders(preview ? { Accept: 'application/x-ndjson' } : {}),
     body: JSON.stringify({ explanation, existingStatements }),
     signal,
   });
-  const { cards } = await parseApiJson<{ cards: FlashcardInput[] }>(response, sessionId);
+  let cards: FlashcardInput[] | undefined;
+  if (response.ok && response.headers.get('content-type')?.includes('application/x-ndjson')) {
+    for await (const line of readLines(response)) {
+      signal.throwIfAborted();
+      if (sessionId !== getLocalSessionId() || contestId !== getActiveContestScopeId()) throw new ValidationError('Sessão alterada.');
+      const event = JSON.parse(line);
+      if (event.error) throw new ValidationError(event.error);
+      if (typeof event.text === 'string') preview?.(event.text);
+      if (Array.isArray(event.cards)) cards = event.cards;
+    }
+    if (!cards) throw new ValidationError('Geração interrompida. Tente novamente.');
+  } else {
+    cards = (await parseApiJson<{ cards: FlashcardInput[] }>(response, sessionId)).cards;
+  }
   signal.throwIfAborted();
   if (sessionId !== getLocalSessionId() || contestId !== getActiveContestScopeId()) {
     throw new ValidationError('A conta ou o concurso mudou durante a geração.');

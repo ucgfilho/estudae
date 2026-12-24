@@ -54,7 +54,7 @@ describe('Custom Select Component (UI-UX Pro Max)', () => {
     const option3 = screen.getByRole('option', { name: 'Opção 3' });
     await user.click(option3);
 
-    expect(handleChange).toHaveBeenCalled();
+    expect(handleChange).toHaveBeenCalledTimes(1);
     // Popover closes after selection
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
   });
@@ -82,7 +82,7 @@ describe('Custom Select Component (UI-UX Pro Max)', () => {
     await user.keyboard('{ArrowDown}');
     await user.keyboard('{Enter}');
 
-    expect(handleChange).toHaveBeenCalled();
+    expect(handleChange).toHaveBeenCalledTimes(1);
   });
 
   it('closes when pressing Escape', async () => {
@@ -159,7 +159,7 @@ describe('Custom Checkbox and Radio Components', () => {
     expect(checkbox).not.toBeChecked();
 
     await user.click(checkbox);
-    expect(handleChange).toHaveBeenCalled();
+    expect(handleChange).toHaveBeenCalledTimes(1);
   });
 
   it('renders custom radio and selects option', async () => {
@@ -179,6 +179,6 @@ describe('Custom Checkbox and Radio Components', () => {
     expect(radio).not.toBeChecked();
 
     await user.click(radio);
-    expect(handleChange).toHaveBeenCalled();
+    expect(handleChange).toHaveBeenCalledTimes(1);
   });
 });

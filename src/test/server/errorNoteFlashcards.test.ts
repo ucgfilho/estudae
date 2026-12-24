@@ -139,3 +139,22 @@ describe('generateErrorNoteFlashcards', () => {
   });
 
 });
+
+it('transmite enunciado e explicação sem pensamentos e valida o lote ao final', async () => {
+  const event = (text: string, finishReason?: string) => 'data: ' + JSON.stringify({
+    candidates: [{ finishReason, content: { parts: [{ thought: true, text: 'privado' }, { text }] } }],
+  }) + '\n\n';
+  const raw = JSON.stringify({ cards: [card] });
+  const boundary = raw.indexOf('"answer"');
+  const stream = event(raw.slice(0, boundary)) + event(raw.slice(boundary), 'STOP');
+  const fetchMock = vi.fn().mockResolvedValue(new Response(stream, { headers: { 'Content-Type': 'text/event-stream' } }));
+  vi.stubGlobal('fetch', fetchMock);
+  try {
+    const preview = vi.fn();
+    expect(await generateErrorNoteFlashcards(input, 'test', preview)).toEqual([card]);
+    expect(fetchMock.mock.calls[0][0]).toContain('streamGenerateContent?alt=sse');
+    expect(preview.mock.calls.flat().join('')).toBe(card.statement + '\n' + card.explanation);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

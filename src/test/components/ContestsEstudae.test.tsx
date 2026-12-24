@@ -63,7 +63,8 @@ describe("estudaê — Multi-Concursos, Edital Verticalizado e Perfis Estilo Net
     const searchInput = screen.getByTestId("contest-search-input");
     fireEvent.change(searchInput, { target: { value: "Polícia Federal" } });
 
-    const pfOption = screen.getByTestId("contest-option-pf-agente");
+    expect(screen.getByText("Buscando…")).toBeInTheDocument();
+    const pfOption = await screen.findByTestId("contest-option-pf-agente");
     fireEvent.click(pfOption);
 
     // Após escolher o concurso, a área de enviar o edital verticalizado é liberada

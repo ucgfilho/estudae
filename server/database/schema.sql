@@ -171,6 +171,9 @@ CREATE TABLE IF NOT EXISTS review_tasks (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
+CREATE INDEX IF NOT EXISTS idx_notes_user_date ON error_notes (user_id, error_date DESC, created_at DESC, id);
+CREATE INDEX IF NOT EXISTS idx_question_logs_page ON question_logs (user_id, date DESC, created_at DESC, id);
+CREATE INDEX IF NOT EXISTS idx_topics_user_order ON topics (user_id, sort_order, created_at);
 CREATE INDEX IF NOT EXISTS idx_reviews_user_due ON review_tasks (user_id, due_date, status);
 
 CREATE TABLE IF NOT EXISTS weekly_plans (

@@ -30,6 +30,14 @@ export class StudyDataService implements IStudyDataService {
     return parsed.data;
   }
 
+  public async readPage(userId: string, table: DataTableName, limit: number, offset: number) {
+    const page = this.repository.readPage?.(userId, table, limit, offset);
+    if (page) return page;
+    // Mongo stores an authenticated, encrypted document for the whole workspace.
+    const rows = (await this.getWorkspace(userId))[table];
+    return { data: rows.slice(offset, offset + limit), total: rows.length };
+  }
+
   public async getWorkspace(userId: string): Promise<StudyWorkspaceDto> {
     const workspace = await this.repository.getWorkspace(userId);
     return withTopicProgressBackups(workspace, this.topicProgressBackups.get(userId));

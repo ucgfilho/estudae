@@ -1,3 +1,4 @@
+import { cachedSummary } from '../services/summaryCache';
 import type { ClientSession, Db } from 'mongodb';
 import { CONTEST_LIMIT_MESSAGE, MAX_USER_CONTESTS } from '../../src/domain/contestLimit';
 import { canReuseCompletion, findReusableCompletions, type ContestSyllabus } from '../../src/domain/topicCompletion';
@@ -236,7 +237,10 @@ export class MongoStudyDataRepository implements IStudyDataRepository {
     ownerId: string,
     encryptedPayload: string,
   ): StudyWorkspaceDto {
-    const decryptedJson = this.cipher.decryptForTenant(ownerId, encryptedPayload);
+    return this.deserializeWorkspace(this.cipher.decryptForTenant(ownerId, encryptedPayload));
+  }
+
+  private deserializeWorkspace(decryptedJson: string): StudyWorkspaceDto {
     const parsed = JSON.parse(decryptedJson) as Partial<StudyWorkspaceDto>;
 
     const settings: Settings[] = (parsed.settings ?? []).map((settings) => ({
@@ -277,9 +281,8 @@ export class MongoStudyDataRepository implements IStudyDataRepository {
     }
 
     assertWorkspaceDocumentOwnership(existing, userId);
-    const workspace = this.decryptAndDeserializeWorkspace(ctx.ownerId, existing.encryptedPayload);
-
     const encryptedSettingsJson = this.cipher.decryptForTenant(ctx.ownerId, existing.encryptedPayload);
+    const workspace = this.deserializeWorkspace(encryptedSettingsJson);
     let needsUpdate = encryptedSettingsJson.includes('"geminiApiKey"') || encryptedSettingsJson.includes('"aiProvider"');
     if (!workspace.disciplines || workspace.disciplines.length === 0) {
       workspace.disciplines = [...DEFAULT_DISCIPLINES];
@@ -388,16 +391,19 @@ export class MongoStudyDataRepository implements IStudyDataRepository {
 
   public async listContestWorkspaces(userId: string, session?: ClientSession): Promise<ContestWorkspaceSummary[]> {
     const { ownerId } = parseTenantScope(userId);
-    const summaries: ContestWorkspaceSummary[] = [];
+    const summaries: Promise<ContestWorkspaceSummary | null>[] = [];
     for await (const doc of this.collection().find({ ownerId }, { session })) {
       const { scopeId } = assertWorkspaceDocumentOwnership(doc, doc._id);
-      const workspace = this.decryptAndDeserializeWorkspace(ownerId, doc.encryptedPayload);
-      const summary = summarizeContestWorkspace(
-        scopeId, workspace.settings[0], workspace.disciplines.length, workspace.topics.length,
-      );
-      if (summary) summaries.push(summary);
+      const compute = () => {
+        const workspace = this.decryptAndDeserializeWorkspace(ownerId, doc.encryptedPayload);
+        return summarizeContestWorkspace(
+          scopeId, workspace.settings[0], workspace.disciplines.length, workspace.topics.length,
+        );
+      };
+      summaries.push(session ? Promise.resolve(compute()) :
+        cachedSummary(ownerId, scopeId, doc.encryptedPayload, this.cipher, compute));
     }
-    return summaries;
+    return (await Promise.all(summaries)).filter(summary => summary !== null);
   }
 
   public async replaceWorkspace(

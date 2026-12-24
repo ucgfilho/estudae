@@ -1,3 +1,4 @@
+import { createGzip } from 'node:zlib';
 import { setSecurityHeaders } from './security/headers';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
@@ -16,6 +17,8 @@ const MIME_TYPES: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+  '.avif': 'image/avif',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
@@ -75,14 +78,24 @@ export function serveStaticFile(distDir: string, req: IncomingMessage, res: Serv
   res.statusCode = 200;
   res.setHeader('Content-Type', contentType);
 
-  if (rawUrl.startsWith('/assets/')) {
+  if (ext !== '.html' && rawUrl.startsWith('/assets/')) {
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  } else if (ext === '.woff2') {
+    res.setHeader('Cache-Control', 'public, max-age=604800');
   } else {
     res.setHeader('Cache-Control', 'no-cache');
   }
 
   const file = createReadStream(targetPath);
   file.on('error', (err) => res.destroy(err));
+  if (/^\.(?:html|m?js|css|svg|json)$/.test(ext)) {
+    res.setHeader('Vary', 'Accept-Encoding');
+    if (req.headers['accept-encoding']?.split(',').some(item => /^gzip(?:\s*;\s*q=(?!0(?:\.0*)?$)[\d.]+)?$/i.test(item.trim()))) {
+      res.setHeader('Content-Encoding', 'gzip');
+      file.pipe(createGzip()).on('error', err => res.destroy(err)).pipe(res);
+      return;
+    }
+  }
   file.pipe(res);
 }
 

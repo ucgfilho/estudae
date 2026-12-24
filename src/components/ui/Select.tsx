@@ -1,5 +1,8 @@
+import { useDebouncedSearch } from '../../hooks/useDebouncedSearch';
 import { usePresence } from '../../lib/usePresence';
 import {
+  lazy,
+  Suspense,
   useState,
   useRef,
   useEffect,
@@ -17,6 +20,8 @@ import {
 import { createPortal } from 'react-dom';
 import { ChevronDown, Check, Search } from 'lucide-react';
 import { cn } from '../../lib/utils';
+
+const VirtualOptions = lazy(() => import('./VirtualOptions'));
 
 export interface SelectOption {
   value: string;
@@ -120,7 +125,6 @@ export function Select({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const nativeSelectRef = useRef<HTMLSelectElement>(null);
 
   const [isOpen, setIsOpen] = useState(false);
   const popover = usePresence(isOpen, 120);
@@ -136,10 +140,14 @@ export function Select({
   // Lista consolidada de opções (memoizada para evitar disparos espúrios de efeitos)
   const parsedOptions = useMemo(() => parseChildrenOptions(children), [children]);
   const allOptions = explicitOptions || parsedOptions;
-  const normalizedQuery = normalizeSearch(query);
-  const visibleOptions = searchPlaceholder && normalizedQuery
+  const settled = useDebouncedSearch(query);
+  const searching = query !== settled;
+  const normalizedQuery = normalizeSearch(settled);
+  const visibleOptions = useMemo(() => searchPlaceholder && normalizedQuery
     ? allOptions.filter(({ label }) => normalizeSearch(label).includes(normalizedQuery))
-    : allOptions;
+    : allOptions, [allOptions, normalizedQuery, searchPlaceholder]);
+  const listRef = useRef<HTMLDivElement>(null);
+  const virtual = visibleOptions.length > 80;
   const highlightedIndex = highlightedOptionIndex ?? visibleOptions.findIndex((opt) => !opt.disabled);
 
   // Encontra a opção selecionada atualmente
@@ -158,12 +166,13 @@ export function Select({
 
   const scrollItemIntoView = useCallback((index: number) => {
     requestAnimationFrame(() => {
+      if (virtual) return;
       const itemEl = popoverRef.current?.querySelector(`[data-index="${index}"]`);
       if (itemEl && typeof itemEl.scrollIntoView === 'function') {
         itemEl.scrollIntoView({ block: 'nearest' });
       }
     });
-  }, []);
+  }, [virtual]);
 
   const updateCoords = useCallback(() => {
     if (!triggerRef.current) return;
@@ -251,12 +260,6 @@ export function Select({
       setUncontrolledValue(newValue);
     }
 
-    if (nativeSelectRef.current) {
-      nativeSelectRef.current.value = newValue;
-      const event = new Event('change', { bubbles: true });
-      nativeSelectRef.current.dispatchEvent(event);
-    }
-
     onChange?.({
       target: { value: newValue, name: name || '' },
       currentTarget: { value: newValue, name: name || '' },
@@ -286,6 +289,7 @@ export function Select({
     }
 
     if (!isOpen) return;
+    if (isSearchInput && searching && (isActivation || e.key.startsWith('Arrow'))) return;
 
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -346,11 +350,63 @@ export function Select({
     md: 'control-height px-3 text-sm',
   };
 
+  function renderOption(index: number) {
+    const opt = visibleOptions[index];
+    const isSelected = opt.value === currentValue;
+    const isHighlighted = index === highlightedIndex;
+    const isItemPlaceholder = opt.value === '';
+
+    return (
+      <button
+        key={`${opt.value}-${index}`}
+        type="button"
+        id={`${listboxId}-option-${index}`}
+        aria-posinset={index + 1}
+        aria-setsize={visibleOptions.length}
+        data-index={index}
+        role="option"
+        tabIndex={-1}
+        aria-selected={isSelected}
+        disabled={opt.disabled}
+        onClick={() => {
+          if (opt.disabled) return;
+          handleSelectValue(opt.value);
+        }}
+        onMouseEnter={() => {
+          if (!opt.disabled) setHighlightedIndex(index);
+        }}
+        className={cn(
+          'group flex w-full items-center justify-between rounded-md text-left cursor-pointer select-none transition-colors',
+          size === 'sm' ? 'px-2 py-1 text-xs' : 'px-2 py-1 text-sm',
+          'max-lg:min-h-11 max-lg:px-3 max-lg:text-sm',
+          isSelected
+            ? cn('font-medium', valueClassName?.(opt.value) ?? 'bg-primary/15 text-primary')
+            : isHighlighted
+            ? cn('bg-surface-muted text-fg', valueClassName?.(opt.value))
+            : isItemPlaceholder
+            ? 'text-fg-subtle italic'
+            : cn('hover:brightness-95', valueClassName?.(opt.value) ?? 'text-fg'),
+          opt.disabled && 'opacity-40 cursor-not-allowed pointer-events-none'
+        )}
+      >
+        <span className="wrap-anywhere">{opt.label}</span>
+        {isSelected && (
+          <Check
+            className={cn(
+              'shrink-0 text-primary ml-2',
+              size === 'sm' ? 'size-3.5' : 'size-4'
+            )}
+            aria-hidden="true"
+          />
+        )}
+      </button>
+    );
+  }
+
   return (
     <div className="relative min-w-0 w-full">
       {/* Select nativo mantido oculto mas presente para compatibilidade com formulários e testes */}
       <select
-        ref={nativeSelectRef}
         id={`${selectId}-native`}
         name={name}
         value={currentValue}
@@ -367,7 +423,9 @@ export function Select({
         onFocus={() => triggerRef.current?.focus()}
         {...rest}
       >
-        {children}
+        {allOptions.length > 80 || explicitOptions ? (
+          <option value={currentValue}>{selectedOption?.label}</option>
+        ) : children}
       </select>
 
       {/* Gatilho oficial da plataforma */}
@@ -379,6 +437,8 @@ export function Select({
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-controls={listboxId}
+        aria-activedescendant={!searchPlaceholder && isOpen && visibleOptions[highlightedIndex]
+          ? `${listboxId}-option-${highlightedIndex}` : undefined}
         aria-label={ariaLabel}
         aria-describedby={ariaDescribedBy}
         aria-invalid={ariaInvalid}
@@ -446,7 +506,7 @@ export function Select({
                   aria-expanded={isOpen}
                   aria-autocomplete="list"
                   aria-controls={listboxId}
-                  aria-activedescendant={visibleOptions[highlightedIndex] ? `${listboxId}-option-${highlightedIndex}` : undefined}
+                  aria-activedescendant={!searching && visibleOptions[highlightedIndex] ? `${listboxId}-option-${highlightedIndex}` : undefined}
                   autoComplete="off"
                   placeholder={searchPlaceholder}
                   value={query}
@@ -460,60 +520,17 @@ export function Select({
                 />
               </div>
             )}
-            {visibleOptions.length === 0 && (
+            {!searching && visibleOptions.length === 0 && (
               <div role="status" className="px-3 py-2 text-xs text-fg-subtle text-center">
                 {normalizedQuery ? 'Nenhuma opção encontrada' : 'Nenhuma opção disponível'}
               </div>
             )}
-            <div id={listboxId} role="listbox" aria-label={ariaLabel || 'Opções'} className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain p-1">
-              {visibleOptions.map((opt, index) => {
-                const isSelected = opt.value === currentValue;
-                const isHighlighted = index === highlightedIndex;
-                const isItemPlaceholder = opt.value === '';
-
-                return (
-                  <button
-                    key={`${opt.value}-${index}`}
-                    type="button"
-                    id={`${listboxId}-option-${index}`}
-                    data-index={index}
-                    role="option"
-                    aria-selected={isSelected}
-                    disabled={opt.disabled}
-                    onClick={() => {
-                      if (opt.disabled) return;
-                      handleSelectValue(opt.value);
-                    }}
-                    onMouseEnter={() => {
-                      if (!opt.disabled) setHighlightedIndex(index);
-                    }}
-                    className={cn(
-                      'group flex w-full items-center justify-between rounded-md text-left cursor-pointer select-none transition-colors',
-                      size === 'sm' ? 'px-2 py-1 text-xs' : 'px-2 py-1 text-sm',
-                      'max-lg:min-h-11 max-lg:px-3 max-lg:text-sm',
-                      isSelected
-                        ? cn('font-medium', valueClassName?.(opt.value) ?? 'bg-primary/15 text-primary')
-                        : isHighlighted
-                        ? cn('bg-surface-muted text-fg', valueClassName?.(opt.value))
-                        : isItemPlaceholder
-                        ? 'text-fg-subtle italic'
-                        : cn('hover:brightness-95', valueClassName?.(opt.value) ?? 'text-fg'),
-                      opt.disabled && 'opacity-40 cursor-not-allowed pointer-events-none'
-                    )}
-                  >
-                    <span className="wrap-anywhere">{opt.label}</span>
-                    {isSelected && (
-                      <Check
-                        className={cn(
-                          'shrink-0 text-primary ml-2',
-                          size === 'sm' ? 'size-3.5' : 'size-4'
-                        )}
-                        aria-hidden="true"
-                      />
-                    )}
-                  </button>
-                );
-              })}
+            <div ref={listRef} aria-busy={searching} id={listboxId} role="listbox" aria-label={ariaLabel || 'Opções'} className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain p-1">
+              {searching ? <div className="px-3 py-2 text-sm text-fg-muted">Buscando…</div> : virtual ? (
+                <Suspense fallback={<div role="status">Carregando opções…</div>}>
+                  <VirtualOptions container={listRef} active={highlightedIndex} count={visibleOptions.length} renderOption={renderOption} />
+                </Suspense>
+              ) : visibleOptions.map((_, index) => renderOption(index))}
             </div>
           </div>,
           // Dentro de um <dialog> modal o popover precisa ficar na mesma camada (top layer).

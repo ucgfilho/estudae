@@ -6,6 +6,7 @@ import type { StudyWorkspaceDto, TableMutationOperationDto } from '../dtos/study
  * Permite implementações síncronas (memória/sqlite) ou assíncronas (MongoDB).
  */
 export interface IStudyDataRepository {
+  readPage?(userId: string, table: DataTableName, limit: number, offset: number): { data: unknown[]; total: number } | null;
   ensureUserSeed(userId: string): Promise<void> | void;
   isContestActive(userId: string): Promise<boolean> | boolean;
   listContestWorkspaces(userId: string): Promise<ContestWorkspaceSummary[]> | ContestWorkspaceSummary[];

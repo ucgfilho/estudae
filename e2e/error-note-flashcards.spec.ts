@@ -140,3 +140,28 @@ test('no caderno de erros, oferece opções manual e com IA ao clicar em criar f
   await expect(choice).toHaveCount(0);
   await expect(noteCard.getByText('1 flashcard', { exact: true })).toBeVisible();
 });
+
+test('mostra a prévia da IA e descarta um fluxo interrompido', async ({ workspace: page }) => {
+  await navigate(page, 'Caderno de erros');
+  await createNote(page, 'Prévia de IA', 'A busca binária exige ordenação.');
+  const dialog = await editNote(page, 'Prévia de IA');
+  const generate = button(dialog, 'Gerar flashcards com IA');
+  await page.route(generationEndpoint, async route => {
+    expect(route.request().headers().accept).toBe('application/x-ndjson');
+    await route.fulfill({
+      contentType: 'application/x-ndjson',
+      body: JSON.stringify({ text: cards[0].statement }) + '\n',
+    });
+  });
+  await generate.click();
+  await expect(dialog.getByText('Geração interrompida. Tente novamente.')).toBeVisible();
+  await expect(dialog.getByText('Gerado por IA')).toHaveCount(0);
+  await page.unroute(generationEndpoint);
+  await page.route(generationEndpoint, route => route.fulfill({
+    contentType: 'application/x-ndjson',
+    body: [ { text: cards.map(card => card.statement).join('\n') }, { cards } ].map(row => JSON.stringify(row)).join('\n'),
+  }));
+  await generate.click();
+  await expect(dialog.locator('p[aria-live=off]')).toContainText('busca');
+  await expect(dialog.getByRole('status')).toHaveText('2 flashcards adicionados.');
+});

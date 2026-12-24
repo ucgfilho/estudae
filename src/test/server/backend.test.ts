@@ -437,6 +437,9 @@ describe('Backend SOLID Architecture, DTOs, JWT Bearer & LGPD Compliance', () =>
       const api = `http://127.0.0.1:${address.port}/api/study-data`;
       const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
       const { data } = await (await fetch(api, { headers })).json();
+      const page = await fetch(`${api}/table/disciplines?offset=1&limit=2`, { headers });
+      expect(await page.json()).toEqual({ data: data.disciplines.slice(1, 3), total: data.disciplines.length, offset: 1, limit: 2 });
+      expect((await fetch(`${api}/table/topics?limit=101`, { headers })).status).toBe(422);
       const save = (id: string) => fetch(`${api}/workspace`, {
         method: 'PUT',
         headers: { ...headers, 'X-Contest-Id': id },
