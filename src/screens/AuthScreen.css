@@ -3,6 +3,7 @@
   --auth-motion: 280ms var(--ease-emphasized);
   min-height: 100svh;
   min-height: 100dvh;
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   background: #f8f7f4;
 }
 

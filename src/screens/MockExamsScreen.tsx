@@ -44,11 +44,24 @@ export function MockExamsScreen() {
       {selected ? (
         <>
           <Card title={selected.title} description={selected.keyFileName || undefined}>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <p className="text-sm text-fg-muted">
-                {selected.questionCount} questões · {isTrueFalseExam(selected.optionCount) ? 'Certo ou Errado' : `${selected.optionCount} alternativas`} · 3h alocadas no calendário
-              </p>
-              <Field label="Data do simulado" className="w-full sm:w-48">
+            <div className="grid items-center gap-4 sm:grid-cols-[1fr_12rem]">
+              <dl className="grid grid-cols-2 gap-4 md:grid-cols-3">
+                <div>
+                  <dt className="text-sm text-fg-muted">Questões</dt>
+                  <dd className="mt-1 font-semibold">{selected.questionCount}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-fg-muted">Formato</dt>
+                  <dd className="mt-1 font-semibold">
+                    {isTrueFalseExam(selected.optionCount) ? 'Certo ou Errado' : `${selected.optionCount} alternativas`}
+                  </dd>
+                </div>
+                <div className="col-span-2 md:col-span-1">
+                  <dt className="text-sm text-fg-muted">Tempo no calendário</dt>
+                  <dd className="mt-1 font-semibold">3h</dd>
+                </div>
+              </dl>
+              <Field label="Data do simulado">
                 <DateInput
                   value={selected.date ?? todayKey()}
                   onChange={(e) => {

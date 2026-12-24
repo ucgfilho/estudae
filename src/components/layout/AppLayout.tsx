@@ -28,7 +28,7 @@ interface AppLayoutProps {
   onSwitchContestScreen?: () => void;
 }
 
-function TimerTitleSync({
+function StudyTimerLabel({
   activeContest,
 }: {
   activeContest?: UserContestProfile;
@@ -64,12 +64,25 @@ function TimerTitleSync({
     [],
   );
 
-  return null;
+  if (!activeTimer) return 'Estudar';
+  return (
+    <span className="text-[10px] tabular-nums" aria-label={activeTimer.status === 'paused' ? 'Pausado' : 'Em foco'}>
+      {formatClock(elapsedSeconds(activeTimer, now))}
+    </span>
+  );
 }
 
 export function AppLayout({ onSwitchContestScreen }: AppLayoutProps) {
   const { pathname } = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const desktop = window.matchMedia('(min-width: 64rem)');
+    const closeMenu = () => setMobileMenuOpen(false);
+    desktop.addEventListener('change', closeMenu);
+    return () => desktop.removeEventListener('change', closeMenu);
+  }, [mobileMenuOpen]);
+
   const [sidebarCollapsed, setSidebarCollapsed] = useState(
     () => window.localStorage.getItem('estudae_sidebar_collapsed') === 'true',
   );
@@ -102,7 +115,7 @@ export function AppLayout({ onSwitchContestScreen }: AppLayoutProps) {
   ];
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-canvas text-fg">
+    <div className="flex h-dvh max-lg:pt-[env(safe-area-inset-top)] overflow-hidden bg-canvas text-fg">
       <a href="#main-content" className="skip-link" onClick={(event) => {
         event.preventDefault();
         document.getElementById('main-content')?.focus();
@@ -119,13 +132,10 @@ export function AppLayout({ onSwitchContestScreen }: AppLayoutProps) {
         onSwitchContestScreen={onSwitchContestScreen}
       />
       <div className="flex flex-1 flex-col overflow-hidden min-w-0 lg:bg-[var(--navigation-background)]">
-        <TimerTitleSync activeContest={activeContest} />
-        <Header
-          activeContest={activeContest}
-        />
+        {!mobileMenuOpen && <Header />}
         <main
           id="main-content"
-          className="flex-1 bg-canvas lg:rounded-tl-xl overflow-y-auto overflow-x-hidden overscroll-y-contain px-4 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:pb-[calc(6rem+env(safe-area-inset-bottom))] max-lg:[@media(max-height:480px)]:pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-16"
+          className="flex-1 bg-canvas lg:rounded-tl-xl overflow-y-auto overflow-x-hidden overscroll-y-contain px-4 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8 lg:pb-16"
           tabIndex={-1}
         >
           <div key={pathname} className="mx-auto w-full min-w-0 max-w-7xl animate-fade-in">
@@ -138,24 +148,27 @@ export function AppLayout({ onSwitchContestScreen }: AppLayoutProps) {
         {/* Barra inferior de acesso rápido em dispositivos Mobile */}
         <nav
           aria-label="Acesso rápido mobile"
-          className="fixed inset-x-0 bottom-0 z-20 flex items-stretch gap-1 border-t border-border/80 in-data-[theme=dark]:border-border bg-surface pt-1 pb-[calc(0.5rem+env(safe-area-inset-bottom))] [@media(max-height:480px)]:pt-1 [@media(max-height:480px)]:pb-[calc(0.25rem+env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] text-center shadow-[0_-4px_20px_rgb(15_23_42/0.06)] lg:hidden"
+          className="relative z-20 flex shrink-0 items-stretch gap-1 border-t border-border/80 in-data-[theme=dark]:border-border bg-surface pt-1 pb-[calc(0.5rem+env(safe-area-inset-bottom))] [@media(max-height:480px)]:pt-1 [@media(max-height:480px)]:pb-[calc(0.25rem+env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] text-center shadow-[0_-4px_20px_rgb(15_23_42/0.06)] lg:hidden"
         >
           {mobileQuickLinks.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink
                 key={item.to}
+                aria-label={item.label}
                 to={item.to}
                 end={item.to === '/'}
                 className={({ isActive }) =>
                   cn(
-                    'flex min-h-12 [@media(max-height:480px)]:min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-xs font-medium transition-colors active:bg-primary-soft',
+                    'flex min-h-12 [@media(max-height:480px)]:min-h-11 sm:[@media(max-height:480px)]:flex-row min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-xs font-medium transition-colors active:bg-primary-soft',
                     isActive ? 'text-primary font-semibold bg-primary-soft' : 'text-fg-muted hover:text-fg',
                   )
                 }
               >
                 <Icon className="size-5 shrink-0" aria-hidden="true" />
-                <span className="max-w-full truncate">{item.label}</span>
+                <span className="max-w-full truncate">
+                  {item.to === '/estudar-agora' ? <StudyTimerLabel activeContest={activeContest} /> : item.label}
+                </span>
               </NavLink>
             );
           })}
@@ -166,7 +179,7 @@ export function AppLayout({ onSwitchContestScreen }: AppLayoutProps) {
             aria-expanded={mobileMenuOpen}
             aria-controls="main-navigation"
             className={cn(
-              'flex min-h-12 [@media(max-height:480px)]:min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-xs font-medium transition-colors hover:text-fg active:bg-primary-soft',
+              'flex min-h-12 [@media(max-height:480px)]:min-h-11 sm:[@media(max-height:480px)]:flex-row min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-xs font-medium transition-colors hover:text-fg active:bg-primary-soft',
               mobileQuickLinks.some((item) => item.to === pathname) ? 'text-fg-muted' : 'bg-primary-soft text-primary font-semibold',
             )}
           >

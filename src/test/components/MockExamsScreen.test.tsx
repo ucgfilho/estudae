@@ -235,7 +235,10 @@ describe('Simulados screen', () => {
     expect(await screen.findByText(/3 questões identificadas/i)).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: /gerar folha de respostas/i }));
 
-    expect(await screen.findByText(/3 questões · Certo ou Errado/i)).toBeInTheDocument();
+    const summary = (await screen.findByText('Formato')).closest('dl');
+    expect(summary).toHaveTextContent('Questões3');
+    expect(summary).toHaveTextContent('FormatoCerto ou Errado');
+    expect(summary).toHaveTextContent('Tempo no calendário3h');
     const group = await screen.findByRole('radiogroup', { name: 'Questão 1' });
     const radios = within(group).getAllByRole('radio');
     expect(radios.map((r) => r.getAttribute('value'))).toEqual(['C', 'E']);

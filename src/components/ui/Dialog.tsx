@@ -57,14 +57,14 @@ export function Dialog({ open, onClose, title, description, children, footer, si
       }}
       className={cn(
         'm-auto w-[calc(100%-1.5rem)] rounded-xl bg-surface p-0 text-fg shadow-lg',
-        'max-h-[calc(100dvh-2rem)]',
+        'max-h-[calc(100dvh-2rem)] max-lg:w-[calc(100%-2*max(0.75rem,env(safe-area-inset-left),env(safe-area-inset-right)))] max-sm:w-[calc(100%-2*max(env(safe-area-inset-left),env(safe-area-inset-right)))] overflow-y-auto overscroll-contain',
         sizes[size],
         // Smartphones: folha inferior (bottom sheet) ocupando toda a largura.
-        'max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-t-2xl max-sm:rounded-b-none max-sm:max-h-[92dvh] [@media(max-height:480px)]:max-h-[96dvh]',
+        'max-sm:mb-0 max-sm:max-w-none max-sm:rounded-t-2xl max-sm:rounded-b-none max-sm:max-h-[92dvh] [@media(max-height:480px)]:max-h-[96dvh]',
       )}
     >
       {render && (
-        <div className="flex max-h-[calc(100dvh-2rem)] max-sm:max-h-[92dvh] [@media(max-height:480px)]:max-h-[96dvh] flex-col">
+        <div className="flex max-h-[inherit] flex-col [@media(max-height:480px)]:block">
           <div className="shrink-0 rounded-t-xl max-sm:rounded-t-2xl border-b border-border in-data-[theme=dark]:border-b-0 bg-surface-header px-(--panel-padding) py-3 max-sm:pt-2 [@media(max-height:480px)]:py-2">
             <span aria-hidden className="mx-auto mb-2 block h-1 w-10 rounded-full bg-border-strong sm:hidden" />
             <div className="flex items-start justify-between gap-3">
@@ -86,7 +86,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
               />
             </div>
           </div>
-          <div className={cn('panel-padding min-h-0 overflow-y-auto overscroll-contain', !footer && 'max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]')}>{children}</div>
+          <div className={cn('panel-padding min-h-0 overflow-y-auto overscroll-contain [@media(max-height:480px)]:overflow-visible', !footer && 'max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]')}>{children}</div>
           {footer && (
             <div className="flex shrink-0 flex-wrap justify-end gap-2 rounded-b-xl border-t border-border in-data-[theme=dark]:border-t-0 bg-surface-header px-(--panel-padding) py-3 max-sm:rounded-b-none max-sm:pb-[calc(0.875rem+env(safe-area-inset-bottom))] [@media(max-height:480px)]:py-2 max-sm:[&>*]:flex-auto">
               {footer}

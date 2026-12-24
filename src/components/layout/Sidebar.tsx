@@ -1,3 +1,4 @@
+import { Header } from './Header';
 import { useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
@@ -75,7 +76,7 @@ export function Sidebar({
   useEffect(() => {
     if (!mobileOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
         event.stopPropagation();
         onCloseMobile();
       }
@@ -118,7 +119,7 @@ export function Sidebar({
         id="main-navigation"
         data-collapsed={collapsed}
         className={cn(
-          'fixed inset-y-0 left-0 z-40 max-lg:z-50 flex shrink-0 max-lg:w-80 max-lg:max-w-[90vw] max-lg:shadow-2xl max-lg:pt-[env(safe-area-inset-top)] max-lg:pb-[env(safe-area-inset-bottom)] flex-col navigation-chrome bg-surface transition-[width,translate,visibility] duration-240 ease-emphasized lg:static lg:translate-x-0 lg:transition-[width]',
+          'fixed inset-y-0 left-0 z-40 max-lg:z-50 flex shrink-0 max-lg:pl-[env(safe-area-inset-left)] max-lg:w-80 max-lg:max-w-[90vw] max-lg:shadow-2xl max-lg:pt-[env(safe-area-inset-top)] max-lg:pb-[env(safe-area-inset-bottom)] flex-col navigation-chrome bg-surface transition-[width,translate,visibility] duration-240 ease-emphasized lg:static lg:translate-x-0 lg:transition-[width]',
           collapsed ? 'lg:w-16' : 'lg:w-60 xl:w-64',
           mobileOpen ? 'translate-x-0' : '-translate-x-full max-lg:invisible max-lg:transition-discrete',
         )}
@@ -151,6 +152,8 @@ export function Sidebar({
             size="sm"
           />
         </div>
+
+        {mobileOpen && <Header mobile />}
 
         {/* Navigation list */}
         <nav id="sidebar-links" aria-label="Menu principal" className="flex-1 overflow-y-auto overscroll-contain px-2 py-3 max-lg:[@media(max-height:500px)]:py-1 space-y-1">

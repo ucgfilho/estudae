@@ -19,15 +19,7 @@ import { daysUntil } from '../../domain/metrics';
 import { computeRank } from '../../domain/rank';
 import { elapsedSeconds } from '../../domain/timer';
 import { formatClock } from '../../lib/format';
-import { cn } from '../../lib/utils';
-import { BnbLogo } from '../ui/BnbLogo';
 import { useToast } from '../ui/Toast';
-import type { UserContestProfile } from '../../services/contests';
-
-interface HeaderProps {
-  activeContest?: UserContestProfile;
-}
-
 function HeaderTimerChip({
   timer,
   onOpen,
@@ -54,9 +46,7 @@ function HeaderTimerChip({
   );
 }
 
-export function Header({
-  activeContest,
-}: HeaderProps) {
+export function Header({ mobile = false }: { mobile?: boolean }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [authUser, setAuthUser] = useState(() => getAuthSession()?.user ?? null);
   const settings = useSettings();
@@ -89,20 +79,11 @@ export function Header({
 
   return (
     <>
-      <header className="sticky top-0 [@media(max-height:480px)]:static z-20 flex min-h-14 py-1 max-lg:min-h-[calc(3.5rem+env(safe-area-inset-top))] max-lg:pt-[calc(0.25rem+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-2 navigation-chrome bg-surface pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))]">
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <BnbLogo className="size-7 shrink-0 lg:hidden rounded-lg" />
-
-          <div className={cn('min-w-0 lg:hidden', timer && 'max-[24rem]:hidden')}>
-            <p className="text-sm font-bold leading-tight whitespace-nowrap">estudaê</p>
-            <p
-              className="max-w-36 truncate text-xs text-fg-muted sm:max-w-52"
-              title={activeContest?.name ?? 'Seu espaço de estudos'}
-            >
-              {activeContest?.name ?? 'Seu espaço de estudos'}
-            </p>
-          </div>
-
+      <header className={mobile
+        ? 'flex justify-center px-2 pb-1 lg:hidden'
+        : 'hidden lg:flex min-h-14 shrink-0 items-center justify-between gap-2 navigation-chrome bg-surface px-6 py-1'
+      }>
+        <div className="hidden lg:flex items-center gap-3 min-w-0">
           <div className="hidden md:flex min-w-0 items-center gap-2">
             <CalendarDays className="size-4 shrink-0 text-fg-subtle" />
             <span className="truncate text-xs sm:text-sm font-medium text-fg" title={longDateLabel}>
@@ -126,7 +107,7 @@ export function Header({
 
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <ThemeToggle />
-          {timer && (
+          {!mobile && timer && (
             <HeaderTimerChip timer={timer} onOpen={() => navigate('/estudar-agora')} />
           )}
 
@@ -147,7 +128,7 @@ export function Header({
                 <RankIcon className="size-3.5" strokeWidth={2.25} aria-hidden="true" />
               </span>
               <Avatar name={authUser.name || authUser.email} src={authUser.avatarUrl} size="xs" />
-              <span className="hidden max-w-36 truncate font-medium text-fg md:block">
+              <span className="hidden max-w-36 truncate font-medium text-fg lg:block">
                 {authUser.name}
               </span>
               <Pencil className="hidden sm:block size-3 text-fg-subtle shrink-0" aria-hidden="true" />

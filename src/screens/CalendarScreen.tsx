@@ -289,7 +289,7 @@ export function CalendarScreen() {
                     key={dayKey}
                     onClick={() => setCurrentDate(dayKey)}
                     className={cn(
-                      'group flex min-w-0 min-h-14 sm:min-h-18 flex-col gap-1 rounded-md p-1 transition-colors lg:min-h-26 lg:p-1 xl:min-h-30 xl:p-2 max-lg:cursor-pointer',
+                      'group flex min-w-0 min-h-14 sm:min-h-18 flex-col gap-1 rounded-md py-1 transition-colors lg:min-h-26 lg:p-1 xl:min-h-30 xl:p-2 max-lg:cursor-pointer',
                       isToday ? 'bg-primary-soft' : isCurMonth ? 'bg-surface-muted' : 'bg-surface text-fg-subtle',
                       isSelectedDay && 'max-lg:bg-primary-soft max-lg:ring-1 max-lg:ring-primary/45'
                     )}
@@ -322,7 +322,7 @@ export function CalendarScreen() {
                         label={`Adicionar sessão em ${formatDate(dayKey)}`}
                         icon={<Plus className="size-3" />}
                         size="xs"
-                        className="hidden lg:col-start-2 lg:row-start-1 lg:inline-flex opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
+                        className="max-lg:hidden lg:col-start-2 lg:row-start-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
                         onClick={(e) => {
                           e.stopPropagation();
                           openNewSession(dayKey);

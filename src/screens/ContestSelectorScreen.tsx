@@ -120,7 +120,7 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
   return (
     <div
       data-testid="contest-selector-screen"
-      className="contest-selector-screen relative isolate min-h-screen flex flex-col justify-between overflow-hidden bg-canvas text-fg"
+      className="contest-selector-screen relative isolate min-h-dvh pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] flex flex-col justify-between overflow-hidden bg-canvas text-fg"
     >
       <ContestBackgroundGlow />
       {/* Topo com Logo estudaê e botão Sair */}
