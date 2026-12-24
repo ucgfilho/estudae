@@ -51,6 +51,30 @@ import { useSuccessToast } from '../components/ui/Toast';
 
 type CalendarView = 'monthly' | 'weekly' | 'daily';
 
+function formatRecordedDuration(totalSeconds: number): string {
+  const seconds = Math.floor(totalSeconds % 60);
+  const minutes = Math.floor(totalSeconds / 60);
+  if (minutes === 0 && seconds > 0) return `${seconds}s`;
+  const duration = formatMinutes(minutes);
+  return seconds > 0 ? `${duration} ${seconds}s` : duration;
+}
+
+function hasRecordedDuration(session: StudySession): boolean {
+  return session.status === 'concluida' || session.actualSeconds > 0;
+}
+
+function calendarSessionDuration(session: StudySession) {
+  return hasRecordedDuration(session)
+    ? { label: 'Tempo realizado', value: formatRecordedDuration(session.actualSeconds) }
+    : { label: 'Duração planejada', value: formatMinutes(session.plannedMinutes) };
+}
+
+function CalendarDuration({ session, className }: { session: StudySession; className?: string }) {
+  const { label, value } = calendarSessionDuration(session);
+  return <span className={className} title={label}><span className="sr-only">{label} </span>{value}</span>;
+}
+
+
 export function CalendarScreen() {
   const navigate = useNavigate();
   const today = useToday();
@@ -371,13 +395,13 @@ export function CalendarScreen() {
                             className={cn(
                               'w-full text-left rounded px-1 py-1 text-[11px] leading-tight line-clamp-2 wrap-anywhere transition-all',
                               s.status === 'concluida'
-                                ? 'bg-success-soft text-success line-through opacity-80'
+                                ? 'bg-success-soft text-success'
                                 : s.status === 'perdida'
                                 ? 'bg-danger-soft text-danger'
                                 : 'bg-surface-muted hover:bg-surface-muted/80 text-fg'
                             )}
                           >
-                            <span className="font-semibold mr-1">{s.plannedMinutes}m</span>
+                            <CalendarDuration session={s} className="mr-1 font-semibold tabular-nums" />
                             <span>{sessionSubject(s)}</span>
                           </button>
                         );
@@ -447,7 +471,7 @@ export function CalendarScreen() {
                                 : 'neutral'
                             }
                           >
-                            {s.plannedMinutes}m
+                            <CalendarDuration session={s} />
                           </Badge>
                         </div>
                       </button>
@@ -530,7 +554,7 @@ export function CalendarScreen() {
                               ) : null}
                               <span>{subject}</span>
                             </span>
-                            <span className="font-semibold text-fg-muted shrink-0">{s.plannedMinutes}m</span>
+                            <CalendarDuration session={s} className="shrink-0 font-semibold tabular-nums text-fg-muted" />
                           </div>
                           {s.objective && s.objective !== subject && (
                             <p className="mt-1 text-[11px] text-fg-muted wrap-anywhere">{s.objective}</p>
@@ -606,8 +630,8 @@ export function CalendarScreen() {
                       )}
                       <div className="text-xs text-fg-subtle flex flex-wrap items-center gap-x-3 gap-y-1">
                         <span>Planejado: {s.plannedMinutes} min</span>
-                        {s.actualSeconds > 0 && (
-                          <span>Realizado: {Math.round(s.actualSeconds / 60)} min</span>
+                        {hasRecordedDuration(s) && (
+                          <span>Realizado: {formatRecordedDuration(s.actualSeconds)}</span>
                         )}
                         {s.plannedStart && <span>Início previsto: {s.plannedStart}</span>}
                       </div>
@@ -767,7 +791,7 @@ export function CalendarScreen() {
               <div>
                 <span className="text-xs text-fg-muted font-medium">Tempo realizado</span>
                 <div className="font-medium text-fg mt-1 tabular-nums">
-                  {Math.round(selectedSessionDetail.actualSeconds / 60)} min
+                  {hasRecordedDuration(selectedSessionDetail) ? formatRecordedDuration(selectedSessionDetail.actualSeconds) : '—'}
                 </div>
               </div>
               <div>
