@@ -56,7 +56,8 @@ import { resolveReviewDisplayTitle } from '../services/performance';
 import { errorMessage } from '../lib/utils';
 import { useSuccessToast } from '../components/ui/Toast';
 
-const reportActionClass = 'inline-flex w-fit min-h-9 max-lg:min-h-11 items-center gap-1.5 rounded-lg bg-primary-soft px-2.5 text-xs font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2';
+const reportControlClass = 'inline-flex min-h-9 items-center rounded-lg px-2.5 max-lg:min-h-11';
+const reportActionClass = `${reportControlClass} w-fit gap-1.5 bg-primary-soft text-xs font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2`;
 
 function TopicProgressLink({ metric }: { metric: keyof typeof TOPIC_PROGRESS_REPORTS }) {
   const { id, label } = TOPIC_PROGRESS_REPORTS[metric];
@@ -354,7 +355,7 @@ export function OverviewScreen() {
                 <BarChart3 className="size-3" aria-hidden="true" />
                 Acompanhar evolução
               </button>
-              <span className="ms-auto whitespace-nowrap rounded-md bg-surface-muted px-2 py-1 font-medium text-fg-muted">Meta: {accuracyGoal}%</span>
+              <span className={`${reportControlClass} ms-auto whitespace-nowrap bg-surface-muted font-medium text-fg-muted`}>Meta: {accuracyGoal}%</span>
             </div>
           }
         >
