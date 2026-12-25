@@ -160,8 +160,8 @@ async function loadContests(): Promise<void> {
     const local = cached.get(id);
     const name = settings.contestName || template?.name || 'Concurso Público';
     const createdAt = settings.contestCreatedAt || local?.createdAt || '';
-    const examBoard = settings.contestExamBoard || local?.examBoard || template?.banca || '';
-    if (!settings.contestExamBoard && local?.examBoard && local.templateId === templateId && local.examBoard !== template?.banca) {
+    const examBoard = settings.contestExamBoard ?? local?.examBoard ?? template?.banca ?? '';
+    if (settings.contestExamBoard === undefined && local?.examBoard && local.templateId === templateId && local.examBoard !== template?.banca) {
       void syncBatchMutationsToApi([
         { table: 'settings', action: 'patch', changes: { contestExamBoard: local.examBoard } },
       ], id);

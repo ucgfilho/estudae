@@ -649,7 +649,7 @@ export async function generateFlashcardsForErrorNote(noteId: string, explanation
   const response = await fetch('/api/study-data/error-notes/flashcards/generate', {
     method: 'POST',
     headers: buildSessionHeaders(preview ? { Accept: 'application/x-ndjson' } : {}),
-    body: JSON.stringify({ explanation, existingStatements }),
+    body: JSON.stringify({ noteId, explanation, existingStatements }),
     signal,
   });
   let cards: FlashcardInput[] | undefined;

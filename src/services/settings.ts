@@ -20,6 +20,7 @@ export function validateSettingsPatch(patch: Partial<Settings>): string | null {
   if (patch.dailyQuestionGoal !== undefined && patch.dailyQuestionGoal !== null && !intIn(patch.dailyQuestionGoal, 1, 10000)) return 'A meta diária de questões deve ser um inteiro entre 1 e 10000.';
   if (patch.accuracyGoal !== undefined && !intIn(patch.accuracyGoal, 1, 100)) return 'A meta de acerto deve ser um inteiro entre 1 e 100.';
   if (patch.topicCompletionGoal !== undefined && patch.topicCompletionGoal !== null && !intIn(patch.topicCompletionGoal, 1, 100)) return 'A meta de conclusão de tópicos deve ser um inteiro entre 1 e 100.';
+  if (patch.contestExamBoard !== undefined && patch.contestExamBoard.length > 150) return 'Informe uma banca examinadora válida.';
   if (patch.examDate !== undefined && patch.examDate !== null && !isValidDateKey(patch.examDate)) return 'Informe uma data de prova válida.';
   if (patch.reviewIntervals !== undefined && (patch.reviewIntervals.length === 0 || !patch.reviewIntervals.every((n) => intIn(n, 1, 365)))) return 'Intervalos de revisão inválidos.';
   if (patch.distribution !== undefined && !Object.values(patch.distribution).every((n) => intIn(n, 0, 10080))) return 'A distribuição deve conter minutos inteiros não negativos.';
