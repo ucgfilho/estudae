@@ -13,6 +13,7 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:gemini": "RUN_LIVE_GEMINI=1 vitest run src/test/server/geminiLive.test.ts",
     "test:e2e": "playwright test",
     "build:node": "vite build && vite build --ssr scripts/prerender.tsx --outDir .cache/ssg && node .cache/ssg/prerender.js && vite build --ssr server/index.ts --outDir dist-server"
   },

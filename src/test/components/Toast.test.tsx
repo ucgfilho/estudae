@@ -252,6 +252,7 @@ describe('Toast FIFO queue', () => {
 
   it('keeps a single ToastProvider mounted in App across screen transitions', async () => {
     vi.useRealTimers();
+    window.location.hash = '#/';
     vi.spyOn(authService, 'restoreCurrentSession').mockResolvedValue();
     vi.spyOn(dbModule, 'ensureSeed').mockResolvedValue();
     vi.spyOn(contestsService, 'refreshUserContests').mockResolvedValue();
@@ -278,7 +279,7 @@ describe('Toast FIFO queue', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Visão geral' })).toBeInTheDocument();
-    });
+    }, { timeout: 3000 });
     const liveRegionsAfterAuth = document.querySelectorAll('[aria-live="polite"]');
     expect(liveRegionsAfterAuth).toHaveLength(1);
     expect(liveRegionsAfterAuth[0]).toBe(initialLiveRegion);

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createServer } from 'node:http';
+import { createHttpTestClient } from './httpTestClient';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -27,13 +27,10 @@ describe('security hardening', () => {
     const dir = mkdtempSync(join(tmpdir(), 'headers-'));
     writeFileSync(join(dir, 'index.html'), 'ok');
     const container = createAppContainer({ dbPath: ':memory:', mongoUri: '', jwtSecret: 'test-secret-key-for-jwt-signing-only-2026', dataEncryptionKey: 'test-secret-key-for-data-encryption-only-2026', seedFilePath: '__none__' });
-    const server = createServer((req, res) => { void handleApiRequest(container, req, res).then(handled => { if (!handled) serveStaticFile(dir, req, res); }); });
-    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
-    const address = server.address();
-    if (!address || typeof address === 'string') throw new Error('No address');
+    const fetch = createHttpTestClient(async (req, res) => { if (!await handleApiRequest(container, req, res)) serveStaticFile(dir, req, res); });
     try {
       for (const path of ['/', '/health', '/%00', '/api/health']) {
-        const response = await fetch(`http://127.0.0.1:${address.port}${path}`);
+        const response = await fetch(path);
         expect(response.headers.get('x-frame-options')).toBe('DENY');
         expect(response.headers.get('referrer-policy')).toBe('no-referrer');
         expect(response.headers.get('permissions-policy')).toBe('geolocation=(), microphone=(), camera=()');
@@ -41,52 +38,43 @@ describe('security hardening', () => {
         expect(response.headers.get('x-content-type-options')).toBe('nosniff');
         expect(response.headers.get('strict-transport-security')).toContain('max-age=');
       }
-    } finally { server.close(); rmSync(dir, { recursive: true, force: true }); }
+    } finally { container.dbClient?.close(); rmSync(dir, { recursive: true, force: true }); }
   });
   it('applies the mutation limiter to all protected write routes', async () => {
     const container = createAppContainer({ dbPath: ':memory:', mongoUri: '', jwtSecret: 'test-secret-key-for-jwt-signing-only-2026', dataEncryptionKey: 'test-secret-key-for-data-encryption-only-2026', seedFilePath: '__none__' });
     await container.seedReady;
     vi.spyOn(container.authGuard, 'authenticate').mockResolvedValue({ id: 'user', email: 'a@example.com', name: 'Test' });
     const limit = vi.spyOn(container.authControls, 'limitMutation').mockRejectedValue(new TooManyRequestsError());
-    const server = createServer((req, res) => { void handleApiRequest(container, req, res); });
-    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
-    const address = server.address();
-    if (!address || typeof address === 'string') throw new Error('No address');
+    const fetch = createHttpTestClient((req, res) => handleApiRequest(container, req, res));
     try {
       for (const [method, path] of [['POST', '/api/study-data/batch'], ['PUT', '/api/study-data/workspace'], ['POST', '/api/study-data/reset'], ['POST', '/api/study-data/table/topics'], ['PATCH', '/api/auth/me'], ['DELETE', '/api/auth/me']]) {
-        expect((await fetch(`http://127.0.0.1:${address.port}${path}`, { method })).status).toBe(429);
+        expect((await fetch(path, { method })).status).toBe(429);
       }
       expect(limit).toHaveBeenCalledTimes(6);
       expect(limit).toHaveBeenCalledWith('user');
-    } finally { server.close(); }
+    } finally { container.dbClient?.close(); }
   });
 
   it('rejects dangerous nested JSON keys in authenticated writes', async () => {
     const container = createAppContainer({ dbPath: ':memory:', mongoUri: '', jwtSecret: 'test-secret-key-for-jwt-signing-only-2026', dataEncryptionKey: 'test-secret-key-for-data-encryption-only-2026', seedFilePath: '__none__' });
     await container.seedReady;
     vi.spyOn(container.authGuard, 'authenticate').mockResolvedValue({ id: 'user', email: 'a@example.com', name: 'Test' });
-    const server = createServer((req, res) => { void handleApiRequest(container, req, res); });
-    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
-    const address = server.address();
-    if (!address || typeof address === 'string') throw new Error('No address');
+    const fetch = createHttpTestClient((req, res) => handleApiRequest(container, req, res));
     try {
       for (const key of ['$operator', '$', '__proto__', 'constructor', 'prototype']) {
         const body = JSON.stringify({ nested: [{ [key]: 'value' }] });
-        const response = await fetch(`http://127.0.0.1:${address.port}/api/study-data/batch`, { method: 'POST', body, headers: { 'content-type': 'application/json' } });
+        const response = await fetch('/api/study-data/batch', { method: 'POST', body, headers: { 'content-type': 'application/json' } });
         expect(response.status, key).toBe(422);
         expect((await response.json()).error).toBe('Chave inválida no JSON.');
       }
-    } finally { server.close(); }
+    } finally { container.dbClient?.close(); }
   });
 
   it('revokes the current token and clears the cookie when deleting the account', async () => {
     const container = createAppContainer({ dbPath: ':memory:', mongoUri: '', jwtSecret: 'test-secret-key-for-jwt-signing-only-2026', dataEncryptionKey: 'test-secret-key-for-data-encryption-only-2026', seedFilePath: '__none__' });
     await container.seedReady;
-    const server = createServer((req, res) => { void handleApiRequest(container, req, res); });
-    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
-    const address = server.address();
-    if (!address || typeof address === 'string') throw new Error('No address');
-    const base = `http://127.0.0.1:${address.port}/api/auth`;
+    const fetch = createHttpTestClient((req, res) => handleApiRequest(container, req, res));
+    const base = '/api/auth';
     try {
       const registration = await fetch(`${base}/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'delete@example.com', password: 'password123' }) });
       expect(registration.status).toBe(201);
@@ -98,7 +86,7 @@ describe('security hardening', () => {
       expect(await container.authControls.isRevoked(token)).toBe(true);
       expect((await fetch(`${base}/me`, { headers: { authorization: `Bearer ${token}` } })).status).toBe(401);
       expect((await fetch(`${base}/me`, { headers: { cookie, 'x-estudae-session': user.id } })).status).toBe(401);
-    } finally { server.close(); }
+    } finally { container.dbClient?.close(); }
   });
 
 });

@@ -6,6 +6,7 @@ import type { AppContainer } from './container';
 import { AppError, DtoValidationError, ForbiddenError, NotFoundError, UnauthorizedError } from './errors/AppError';
 import { queueGeneration } from './services/flashcardStream';
 import { generateErrorNoteFlashcards } from './services/ErrorNoteFlashcardGenerator';
+import { getExamBoardContext } from './services/ExamBoardResearch';
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024; // 10 MB
 
@@ -298,8 +299,11 @@ export async function handleApiRequest(
         res.write(JSON.stringify({ text }) + '\n');
       } : undefined;
       try {
-        const cards = await queueGeneration(() =>
-          generateErrorNoteFlashcards(body, container.env.geminiApiKey, preview, abort.signal));
+        const cards = await queueGeneration(async () => {
+          abort.signal.throwIfAborted();
+          const workspace = await container.studyDataService.getWorkspace(studyUser.id);
+          return generateErrorNoteFlashcards(body, container.env.geminiApiKey, preview, abort.signal, getExamBoardContext(workspace, body));
+        });
         if (res.headersSent) res.end(JSON.stringify({ cards }) + '\n');
         else sendJson(res, 200, { cards });
       } catch (err) {

@@ -417,7 +417,7 @@ export function ErrorNoteModal({
                   aria-describedby="flashcard-ai-hint"
                   onClick={() => void handleGenerateFlashcards()}
                 >
-                  {generating ? 'Gerando flashcards…' : 'Gerar flashcards com IA'}
+                  {generating ? 'Gerando e validando…' : 'Gerar flashcards com IA'}
                 </Button>
                 <Button
                   type="button"
@@ -436,7 +436,7 @@ export function ErrorNoteModal({
 
             <p id="flashcard-ai-hint" className="text-xs text-fg-subtle">
               {explanation.trim()
-                ? 'Ao gerar, a explicação acima e os enunciados dos cartões existentes são enviados ao Gemini.'
+                ? 'A explicação e os enunciados existentes são enviados ao Gemini. Apenas cartões aprovados na revisão são adicionados.'
                 : 'Preencha a explicação do erro para gerar flashcards com IA.'}
             </p>
             {generationError && (
@@ -446,7 +446,7 @@ export function ErrorNoteModal({
             {generatedCount !== null && (
               <p role="status" className="text-xs text-fg">
                 {generatedCount === 0
-                  ? 'A IA não encontrou novos pontos para transformar em flashcards.'
+                  ? 'Nenhum novo flashcard passou pela validação com segurança.'
                   : generatedCount === 1
                     ? '1 flashcard adicionado.'
                     : `${generatedCount} flashcards adicionados.`}

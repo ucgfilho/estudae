@@ -1,4 +1,4 @@
-import { createServer } from 'node:http';
+import { createHttpTestClient } from './httpTestClient';
 import { handleApiRequest } from '../../../server/app';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -364,106 +364,92 @@ describe('Backend SOLID Architecture, DTOs, JWT Bearer & LGPD Compliance', () =>
 
   it('keeps browser credentials in a protected cookie and revokes them at logout', async () => {
     container.env.nodeEnv = 'production';
-    const server = createServer((req, res) => { void handleApiRequest(container, req, res); });
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-    try {
-      const address = server.address();
-      if (!address || typeof address === 'string') throw new Error('Endereço do teste indisponível.');
-      const api = `http://127.0.0.1:${address.port}/api/auth`;
-      const login = await fetch(`${api}/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Estudae-Session': 'start' },
-        body: JSON.stringify(TEST_USER),
-      });
-      expect(login.status).toBe(200);
-      const { user, token } = await login.json();
-      expect(token).toBeUndefined();
-      const setCookie = login.headers.get('set-cookie')!;
-      expect(setCookie).toContain('HttpOnly; SameSite=Strict; Path=/api');
-      expect(setCookie).toContain('Secure');
-      const cookie = setCookie.split(';')[0];
-      const headers = { cookie, 'X-Estudae-Session': user.id };
-      expect((await fetch(`${api}/me`, { headers })).status).toBe(200);
-      const restoreHeaders = { cookie, 'X-Estudae-Session': 'restore' };
-      const restored = await fetch(`${api}/me`, { headers: restoreHeaders });
-      expect(restored.status).toBe(200);
-      expect(await restored.json()).toMatchObject({ user: { id: user.id }, expiresIn: expect.any(Number) });
-      expect((await fetch(`${api}/me`, {
-        headers: { ...restoreHeaders, 'Sec-Fetch-Site': 'cross-site' },
-      })).status).toBe(403);
+    const fetch = createHttpTestClient((req, res) => handleApiRequest(container, req, res));
+    const api = '/api/auth';
+    const login = await fetch(`${api}/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Estudae-Session': 'start' },
+      body: JSON.stringify(TEST_USER),
+    });
+    expect(login.status).toBe(200);
+    const { user, token } = await login.json();
+    expect(token).toBeUndefined();
+    const setCookie = login.headers.get('set-cookie')!;
+    expect(setCookie).toContain('HttpOnly; SameSite=Strict; Path=/api');
+    expect(setCookie).toContain('Secure');
+    const cookie = setCookie.split(';')[0];
+    const headers = { cookie, 'X-Estudae-Session': user.id };
+    expect((await fetch(`${api}/me`, { headers })).status).toBe(200);
+    const restoreHeaders = { cookie, 'X-Estudae-Session': 'restore' };
+    const restored = await fetch(`${api}/me`, { headers: restoreHeaders });
+    expect(restored.status).toBe(200);
+    expect(await restored.json()).toMatchObject({ user: { id: user.id }, expiresIn: expect.any(Number) });
+    expect((await fetch(`${api}/me`, {
+      headers: { ...restoreHeaders, 'Sec-Fetch-Site': 'cross-site' },
+    })).status).toBe(403);
 
-      const bearer = cookie.slice('estudae_session='.length);
-      const migrationHeaders = {
-        Authorization: `Bearer ${bearer}`,
-        'X-Estudae-Session': 'exchange',
-        'Content-Type': 'application/json',
-      };
-      const exchange = await fetch(`${api}/me`, { headers: migrationHeaders });
-      expect(exchange.headers.get('set-cookie')).toContain('HttpOnly');
-      expect(await exchange.json()).toMatchObject({ exchanged: true, user: { id: user.id } });
+    const bearer = cookie.slice('estudae_session='.length);
+    const migrationHeaders = {
+      Authorization: `Bearer ${bearer}`,
+      'X-Estudae-Session': 'exchange',
+      'Content-Type': 'application/json',
+    };
+    const exchange = await fetch(`${api}/me`, { headers: migrationHeaders });
+    expect(exchange.headers.get('set-cookie')).toContain('HttpOnly');
+    expect(await exchange.json()).toMatchObject({ exchanged: true, user: { id: user.id } });
 
-      const workspace = `http://127.0.0.1:${address.port}/api/study-data`;
-      const settings = { dailyGoalMinutes: 75 };
-      const save = await fetch(`${workspace}/batch`, {
-        method: 'POST',
-        headers: migrationHeaders,
-        body: JSON.stringify({ operations: [{ table: 'settings', action: 'patch', changes: settings }] }),
-      });
-      expect(save.status).toBe(200);
-      expect(await save.json()).toMatchObject({ ok: true });
-      const reload = await fetch(workspace, { headers });
-      expect(reload.status).toBe(200);
-      expect(await reload.json()).toMatchObject({ data: { settings: [settings] } });
+    const workspace = '/api/study-data';
+    const settings = { dailyGoalMinutes: 75 };
+    const save = await fetch(`${workspace}/batch`, {
+      method: 'POST',
+      headers: migrationHeaders,
+      body: JSON.stringify({ operations: [{ table: 'settings', action: 'patch', changes: settings }] }),
+    });
+    expect(save.status).toBe(200);
+    expect(await save.json()).toMatchObject({ ok: true });
+    const reload = await fetch(workspace, { headers });
+    expect(reload.status).toBe(200);
+    expect(await reload.json()).toMatchObject({ data: { settings: [settings] } });
 
-      expect((await fetch(`${api}/logout`, { method: 'POST', headers: { cookie } })).status).toBe(403);
+    expect((await fetch(`${api}/logout`, { method: 'POST', headers: { cookie } })).status).toBe(403);
 
-      const logout = await fetch(`${api}/logout`, { method: 'POST', headers });
-      expect(logout.status).toBe(200);
-      expect(logout.headers.get('set-cookie')).toContain('Max-Age=0');
-      expect((await fetch(`${api}/me`, { headers })).status).toBe(401);
-      expect((await fetch(`${api}/me`, { headers: restoreHeaders })).status).toBe(401);
-    } finally {
-      await new Promise<void>((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
-    }
+    const logout = await fetch(`${api}/logout`, { method: 'POST', headers });
+    expect(logout.status).toBe(200);
+    expect(logout.headers.get('set-cookie')).toContain('Max-Age=0');
+    expect((await fetch(`${api}/me`, { headers })).status).toBe(401);
+    expect((await fetch(`${api}/me`, { headers: restoreHeaders })).status).toBe(401);
   });
 
   it('limits concurrent contest creation per account and reuses slots after removal', async () => {
     const { data: { token } } = await container.authController.login(TEST_USER);
-    const server = createServer((req, res) => { void handleApiRequest(container, req, res); });
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-    try {
-      const address = server.address();
-      if (!address || typeof address === 'string') throw new Error('Endereço do teste indisponível.');
-      const api = `http://127.0.0.1:${address.port}/api/study-data`;
-      const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
-      const { data } = await (await fetch(api, { headers })).json();
-      const page = await fetch(`${api}/table/disciplines?offset=1&limit=2`, { headers });
-      expect(await page.json()).toEqual({ data: data.disciplines.slice(1, 3), total: data.disciplines.length, offset: 1, limit: 2 });
-      expect((await fetch(`${api}/table/topics?limit=101`, { headers })).status).toBe(422);
-      const save = (id: string) => fetch(`${api}/workspace`, {
-        method: 'PUT',
-        headers: { ...headers, 'X-Contest-Id': id },
-        body: JSON.stringify(data),
-      });
-      const responses = await Promise.all(['alpha', 'beta', 'gamma'].map(save));
-      expect(responses.map(({ status }) => status).sort()).toEqual([200, 200, 409]);
+    const fetch = createHttpTestClient((req, res) => handleApiRequest(container, req, res));
+    const api = '/api/study-data';
+    const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+    const { data } = await (await fetch(api, { headers })).json();
+    const page = await fetch(`${api}/table/disciplines?offset=1&limit=2`, { headers });
+    expect(await page.json()).toEqual({ data: data.disciplines.slice(1, 3), total: data.disciplines.length, offset: 1, limit: 2 });
+    expect((await fetch(`${api}/table/topics?limit=101`, { headers })).status).toBe(422);
+    const save = (id: string) => fetch(`${api}/workspace`, {
+      method: 'PUT',
+      headers: { ...headers, 'X-Contest-Id': id },
+      body: JSON.stringify(data),
+    });
+    const responses = await Promise.all(['alpha', 'beta', 'gamma'].map(save));
+    expect(responses.map(({ status }) => status).sort()).toEqual([200, 200, 409]);
 
-      const active = ['alpha', 'beta', 'gamma'].filter((_, index) => responses[index].ok);
-      expect((await save(active[0])).status).toBe(200);
-      expect((await fetch(api, { headers: { ...headers, 'X-Contest-Id': 'unknown' } })).status).toBe(404);
-      expect((await fetch(`${api}/batch`, {
-        method: 'POST',
-        headers: { ...headers, 'X-Contest-Id': active[0] },
-        body: JSON.stringify({ operations: [{ table: 'settings', action: 'patch', changes: { contestHidden: true } }] }),
-      })).status).toBe(200);
+    const active = ['alpha', 'beta', 'gamma'].filter((_, index) => responses[index].ok);
+    expect((await save(active[0])).status).toBe(200);
+    expect((await fetch(api, { headers: { ...headers, 'X-Contest-Id': 'unknown' } })).status).toBe(404);
+    expect((await fetch(`${api}/batch`, {
+      method: 'POST',
+      headers: { ...headers, 'X-Contest-Id': active[0] },
+      body: JSON.stringify({ operations: [{ table: 'settings', action: 'patch', changes: { contestHidden: true } }] }),
+    })).status).toBe(200);
 
-      expect((await save('replacement')).status).toBe(200);
-      expect((await save(active[0])).status).toBe(404);
-      const { contests } = await (await fetch(`${api}/contests`, { headers })).json();
-      expect(contests).toHaveLength(3);
-    } finally {
-      await new Promise<void>((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
-    }
+    expect((await save('replacement')).status).toBe(200);
+    expect((await save(active[0])).status).toBe(404);
+    const { contests } = await (await fetch(`${api}/contests`, { headers })).json();
+    expect(contests).toHaveLength(3);
   });
 
   it('requires a persistent account and rejects sessions from an earlier registration', async () => {

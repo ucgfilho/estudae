@@ -2,6 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MAX_FLASHCARDS_PER_ERROR_NOTE } from '../../../src/db/types';
 import { generateErrorNoteFlashcards } from '../../../server/services/ErrorNoteFlashcardGenerator';
 
+// Estes testes isolam a geração; a revisão real é exercitada no teste do fluxo completo.
+vi.mock('../../../server/services/FlashcardVerifier', () => ({
+  verifyFlashcards: vi.fn(async (_source: string, cards: unknown[]) => cards),
+}));
+
 const input = { explanation: 'Busca binária exige elementos ordenados.', existingStatements: [] };
 const card = { statement: 'A busca binária exige elementos ordenados.', answer: 'certo', explanation: 'Exige ordenação.' };
 function response(text: string, finishReason = 'STOP') {
@@ -10,7 +15,7 @@ function response(text: string, finishReason = 'STOP') {
 
 describe('generateErrorNoteFlashcards', () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers(); });
-  it('usa modelo rápido, JSON estruturado e pensamento baixo', async () => {
+  it('usa modelo rápido, JSON estruturado e pensamento médio', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(response(JSON.stringify({ cards: [card] })));
     vi.stubGlobal('fetch', fetchMock);
     expect(await generateErrorNoteFlashcards({ ...input, other: 'privado' }, 'test-key')).toEqual([card]);
@@ -18,7 +23,7 @@ describe('generateErrorNoteFlashcards', () => {
     expect(url).toContain('/gemini-3.8-flash:');
     const payload = JSON.parse(String(request?.body));
     expect(JSON.parse(payload.contents[0].parts[0].text)).toEqual(input);
-    expect(payload.generationConfig).toMatchObject({ thinkingConfig: { thinkingLevel: 'LOW' }, responseMimeType: 'application/json', responseSchema: { properties: { cards: { type: 'ARRAY' } } }, maxOutputTokens: 8192 });
+    expect(payload.generationConfig).toMatchObject({ thinkingConfig: { thinkingLevel: 'MEDIUM' }, responseMimeType: 'application/json', responseSchema: { properties: { cards: { type: 'ARRAY' } } }, maxOutputTokens: 16384 });
     expect(payload.systemInstruction.parts[0].text).toContain('exclusivamente');
   });
   it.each([JSON.stringify([card]), JSON.stringify({ flashcards: [card] }), '```json\n' + JSON.stringify({ cards: [card] }) + '\n```', '{"cards":[]}'])('normaliza JSON válido e ignora pensamentos', async (raw) => {
@@ -69,15 +74,15 @@ describe('generateErrorNoteFlashcards', () => {
     expect(await generateErrorNoteFlashcards(input, 'key')).toEqual([card]);
     expect(fetchMock.mock.calls[0][0]).toContain('/gemini-3.8-flash:');
     expect(fetchMock.mock.calls[1][0]).toContain('/gemini-3.5-flash-lite:');
-    expect(JSON.parse(String(fetchMock.mock.calls[1][1].body)).generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'MINIMAL' });
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1].body)).generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'MEDIUM' });
   });
-  it('retenta HTTP 400 no mesmo modelo sem thinkingConfig e responseSchema', async () => {
+  it('retenta HTTP 400 no mesmo modelo sem responseSchema, mas preserva pensamento médio', async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(new Response('', { status: 400 })).mockResolvedValueOnce(response('{"cards":[]}'));
     vi.stubGlobal('fetch', fetchMock);
     await expect(generateErrorNoteFlashcards(input, 'key')).resolves.toEqual([]);
     expect(fetchMock.mock.calls[1][0]).toContain('/gemini-3.8-flash:');
     const config = JSON.parse(String(fetchMock.mock.calls[1][1].body)).generationConfig;
-    expect(config).not.toHaveProperty('thinkingConfig');
+    expect(config.thinkingConfig).toEqual({ thinkingLevel: 'MEDIUM' });
     expect(config).not.toHaveProperty('responseSchema');
   });
   it.each([401, 403])('identifica configuração inválida para HTTP %i', async (status) => {
@@ -96,20 +101,21 @@ describe('generateErrorNoteFlashcards', () => {
     vi.stubGlobal('fetch', fetchMock);
     expect(await generateErrorNoteFlashcards(input, 'key')).toEqual([card]);
     expect(fetchMock.mock.calls.map(([url]) => String(url).match(/models\/(.*?):/ )?.[1])).toEqual(['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite']);
+    expect(JSON.parse(String(fetchMock.mock.calls[2][1].body)).generationConfig.thinkingConfig).toEqual({ thinkingBudget: 4096 });
   });
   it('usa último fallback legado quando os demais não estão disponíveis', async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(new Response('', { status: 503 })).mockResolvedValueOnce(new Response('', { status: 404 })).mockResolvedValueOnce(new Response('', { status: 404 })).mockResolvedValueOnce(response('{"cards":[]}'));
     vi.stubGlobal('fetch', fetchMock);
     await expect(generateErrorNoteFlashcards(input, 'key')).resolves.toEqual([]);
     expect(fetchMock.mock.calls[3][0]).toContain('/gemini-2.5-flash:');
-    expect(JSON.parse(String(fetchMock.mock.calls[3][1].body)).generationConfig.thinkingConfig).toEqual({ thinkingBudget: 0 });
+    expect(JSON.parse(String(fetchMock.mock.calls[3][1].body)).generationConfig.thinkingConfig).toEqual({ thinkingBudget: 4096 });
   });
   it('faz fallback após timeout e limita o orçamento compartilhado', async () => {
     vi.useFakeTimers();
-    const fetchMock = vi.fn().mockImplementationOnce(() => { vi.setSystemTime(Date.now() + 30_000); throw new DOMException('private', 'TimeoutError'); }).mockResolvedValueOnce(response('{"cards":[]}'));
+    const fetchMock = vi.fn().mockImplementationOnce(() => { vi.setSystemTime(Date.now() + 70_000); throw new DOMException('private', 'TimeoutError'); }).mockResolvedValueOnce(response('{"cards":[]}'));
     const timeout = vi.spyOn(AbortSignal, 'timeout'); vi.stubGlobal('fetch', fetchMock);
     await generateErrorNoteFlashcards(input, 'key');
-    expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([18_000, 8_000]);
+    expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([35_000, 10_000]);
   });
   it('rejeita resposta truncada ou inválida e nunca registra dados sensíveis', async () => {
     const log = vi.spyOn(console, 'warn').mockImplementation(() => {});

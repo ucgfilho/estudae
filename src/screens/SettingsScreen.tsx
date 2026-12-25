@@ -6,6 +6,7 @@ import {
   Save,
   Database,
   Target,
+  Building2,
   Trash2,
   ChevronDown,
 } from 'lucide-react';
@@ -31,6 +32,8 @@ import { todayKey, formatDate } from '../lib/dates';
 import { errorMessage } from '../lib/utils';
 import { useSuccessToast } from '../components/ui/Toast';
 import { DateInput } from '../components/ui/DateInput';
+import { ExamBoardPicker } from '../components/settings/ExamBoardPicker';
+import { selectedExamBoard } from '../domain/examBoards';
 
 export function SettingsScreen() {
   const settings = useSettings();
@@ -43,11 +46,12 @@ export function SettingsScreen() {
     topicCompletionGoal: settings?.topicCompletionGoal ? String(settings.topicCompletionGoal) : '',
     reviewIntervalsText: settings?.reviewIntervals.join(',') ?? '1, 7, 30',
     examDate: settings?.examDate ?? '',
+    contestExamBoard: selectedExamBoard(settings?.contestExamBoard),
   };
   const [draft, setDraft] = useState<Partial<typeof savedFields>>({});
   const {
     dailyGoalMinutes, weeklyGoalMinutes, dailyQuestionGoal,
-    accuracyGoal, topicCompletionGoal, reviewIntervalsText, examDate,
+    accuracyGoal, topicCompletionGoal, reviewIntervalsText, examDate, contestExamBoard,
   } = { ...savedFields, ...draft };
 
   function editField<K extends keyof typeof savedFields>(key: K, value: (typeof savedFields)[K]) {
@@ -111,6 +115,7 @@ export function SettingsScreen() {
         topicCompletionGoal: topicGoal,
         reviewIntervals: intervalsParsed.value,
         examDate: examDate.trim() || null,
+        ...(draft.contestExamBoard !== undefined ? { contestExamBoard: contestExamBoard.trim() } : {}),
       });
       setDraft((current) => current === draft ? {} : current);
       setActionSuccess('Configurações e metas salvas.');
@@ -305,6 +310,13 @@ export function SettingsScreen() {
             />
           </Field>
         </div>
+      </Card>
+
+      <Card
+        title={<div className="flex items-center gap-2"><Building2 className="size-4 text-primary" /><span>Banca examinadora</span></div>}
+        description="A IA pesquisa o estilo e as pegadinhas da banca para personalizar seus flashcards. A seleção é opcional."
+      >
+        <ExamBoardPicker value={contestExamBoard} onChange={value => editField('contestExamBoard', value)} />
       </Card>
 
       {/* Section 2: Spaced Repetition & Interface */}
