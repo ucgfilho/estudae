@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { App } from '../../App';
 import * as database from '../../db/db';
@@ -23,6 +23,9 @@ it('shows loading state while synchronizing a restored session and opens the wor
   render(<App />);
 
   expect(screen.getByText('Carregando ambiente de estudos do estudaê...')).toBeVisible();
+  const loading = screen.getByRole('status');
+  expect(within(loading).getByRole('img', { name: 'estudaê' })).toBeVisible();
+  expect(loading.querySelector('[class*="animate-pulse"]')).not.toBeInTheDocument();
 
   await act(async () => { finishInitialization(); });
 
