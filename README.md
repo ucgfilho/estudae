@@ -118,6 +118,7 @@ retomada quando a API volta a responder.
 | `DEFAULT_USER_EMAIL` | Não | E-mail opcional do usuário inicial. |
 | `DEFAULT_USER_PASSWORD` | Não | Senha opcional do usuário inicial. |
 | `DEFAULT_USER_NAME` | Não | Nome do usuário inicial. |
+| `GEMINI_API_KEY` | Para flashcards com IA | Chave de servidor do Gemini, com acesso à geração de conteúdo e Google Search. |
 
 Ao atualizar uma instalação existente, configure `DATA_ENCRYPTION_KEY` com o
 valor efetivamente usado para cifrar os dados anteriormente. Se a instalação
@@ -146,6 +147,7 @@ npm run typecheck  # verificação de tipos TypeScript
 npm run lint       # ESLint
 npm run test       # testes com Vitest
 npm run test:watch # testes em modo watch
+npm run test:gemini # teste real opcional com Gemini; requer chave e rede (usa dados sintéticos)
 npx playwright install chromium  # instalação inicial do navegador de teste
 npm run test:e2e   # testes de interface com API local e SQLite em memória
 ```
@@ -197,6 +199,8 @@ Rotas autenticadas, usando `Authorization: Bearer <token>`:
 - `POST /api/study-data/table/:table`
 - `GET /api/study-data/table/:table?limit=50&offset=0` retorna `data`, `total`, `limit` e `offset`. O limite vai de 1 a 100. No SQLite, questões e erros usam paginação na consulta. As demais tabelas e o documento cifrado do MongoDB usam recorte em memória. A sincronização offline mantém a leitura integral.
 - `POST /api/study-data/error-notes/flashcards/generate` aceita `Accept: application/x-ndjson` para prévias incrementais. Os eventos com `text` alimentam a prévia. Texto vazio limpa a tentativa anterior. Apenas o lote final com `cards` pode ser salvo. O cliente também aceita uma resposta JSON sem prévia.
+
+Quando uma banca é selecionada nas configurações do concurso, a geração pesquisa primeiro provas e pegadinhas com Google Search, usa apenas observações com fontes e submete cada cartão à revisão independente. Sem banca, não há etapa de pesquisa. As três etapas usam `thinkingLevel: MEDIUM` no Gemini 3; os modelos Gemini 2.5 de fallback usam um orçamento de 4096 tokens de raciocínio, pois não oferecem o nível nominal. O processamento completo tem um limite de 105 segundos, antes do limite de 120 segundos da função.
 
 Para trabalhar com mais de um concurso, o cliente envia o cabeçalho opcional
 `X-Contest-Id`. Cada workspace é isolado por usuário e por escopo de concurso.
