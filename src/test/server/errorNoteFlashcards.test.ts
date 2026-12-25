@@ -25,6 +25,9 @@ describe('generateErrorNoteFlashcards', () => {
     expect(JSON.parse(payload.contents[0].parts[0].text)).toEqual(input);
     expect(payload.generationConfig).toMatchObject({ thinkingConfig: { thinkingLevel: 'MEDIUM' }, responseMimeType: 'application/json', responseSchema: { properties: { cards: { type: 'ARRAY' } } }, maxOutputTokens: 16384 });
     expect(payload.systemInstruction.parts[0].text).toContain('exclusivamente');
+    expect(payload.systemInstruction.parts[0].text).toContain('aborde cada um individualmente, um por um, sem omitir nenhum');
+    expect(payload.systemInstruction.parts[0].text).toContain('confira se cada erro está contemplado nos cartões novos ou nos existentes');
+    expect(payload.systemInstruction.parts[0].text).not.toContain('com o mínimo de cartões');
   });
   it.each([JSON.stringify([card]), JSON.stringify({ flashcards: [card] }), '```json\n' + JSON.stringify({ cards: [card] }) + '\n```', '{"cards":[]}'])('normaliza JSON válido e ignora pensamentos', async (raw) => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(raw)));
