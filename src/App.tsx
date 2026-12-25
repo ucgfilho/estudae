@@ -27,6 +27,7 @@ const StudyWorkspace = lazy(() =>
 
 export function App() {
   const [session, setSession] = useState<AuthSessionDto | null>(() => getAuthSession());
+  const [registrationPending, setRegistrationPending] = useState(false);
   const [initialized, setInitialized] = useState(false);
   const [enteredSessionId, setEnteredSessionId] = useState<string | null>(null);
   const [showContestSelector, setShowContestSelector] = useState(false);
@@ -47,7 +48,7 @@ export function App() {
     return unsubscribe;
   }, []);
 
-  const activeSessionId = session?.sessionId ?? null;
+  const activeSessionId = registrationPending ? null : session?.sessionId ?? null;
 
   useEffect(() => {
     if (!activeSessionId) {
@@ -116,10 +117,12 @@ export function App() {
   }, [activeSessionId, isEntering]);
 
   let screen: ReactNode;
-  if (!session) {
+  if (!session || registrationPending) {
     screen = (
       <AuthScreen
+        onRegistrationPending={setRegistrationPending}
         onAuthenticated={(mode) => {
+          setRegistrationPending(false);
           setSession(getAuthSession());
           setShowContestSelector(mode === 'login');
         }}

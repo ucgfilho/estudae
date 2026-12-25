@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, Flame, NotebookPen, Play, Sparkles, Target, Trophy, X, type LucideIcon } from 'lucide-react';
+import { CheckCircle2, Flame, NotebookPen, Sparkles, Target, Trophy, type LucideIcon } from 'lucide-react';
 import { useActiveTimer, useDisciplines, useQuestionLogs, useSessions, useSettings, useToday } from '../../hooks/useData';
 import { useCelebrationsEnabled } from '../../hooks/useCelebrationPrefs';
 import {
@@ -10,14 +10,12 @@ import {
   nextPendingToday,
   primaryAchievement,
   snapshot,
-  type Achievement,
   type AchievementKind,
   type MotivationSnapshot,
 } from '../../domain/motivation';
 import { startPlannedTimer } from '../../services/timer';
-import { Button, IconButton } from '../ui/Button';
+import { useToast } from '../ui/Toast';
 import { Confetti } from './Confetti';
-import { cn } from '../../lib/utils';
 
 const ICONS: Record<AchievementKind, LucideIcon> = {
   'session-complete': CheckCircle2,
@@ -53,23 +51,9 @@ function alreadyCelebrated(kind: AchievementKind, today: string): boolean {
   return false;
 }
 
-interface Celebration {
-  id: number;
-  list: Achievement[];
-  primary: Achievement;
-  title: string;
-  body: string;
-  extra: string | null;
-}
-
-/**
- * Camada global de reforço positivo. Observa os dados (Dexie) e detecta
- * transições — sessão concluída, meta diária, planejamento do dia completo,
- * bom desempenho/recorde em questões, marcos de sequência — exibindo um
- * aviso breve com recompensa visual proporcional à raridade do evento.
- */
 export function CelebrationLayer() {
   const navigate = useNavigate();
+  const { notify, error } = useToast();
   const today = useToday();
   const disciplines = useDisciplines();
   const activeTimer = useActiveTimer();
@@ -80,9 +64,7 @@ export function CelebrationLayer() {
   const settings = useSettings();
 
   const prevRef = useRef<MotivationSnapshot | null>(null);
-  const [celebration, setCelebration] = useState<Celebration | null>(null);
-  const [burst, setBurst] = useState(0);
-  const [hovered, setHovered] = useState(false);
+  const [effect, setEffect] = useState({ burst: 0, big: false });
 
   useEffect(() => {
     if (!settings) return;
@@ -105,122 +87,38 @@ export function CelebrationLayer() {
 
     const { title, body } = formatAchievementMessage(primary.kind, primary.detail, discName, studiedMinutes, streakDays);
     const showsTime = list.some((a) => a.kind === 'session-complete' || a.kind === 'daily-goal');
-    setCelebration({ id: Date.now(), list, primary, title, body, extra: showsTime ? comparedToYesterday(sessions, today) : null });
-    if (primary.tier !== 'info') setBurst((b) => b + 1);
-  }, [sessions, logs, settings, today, disciplines]);
+    const details = [...new Set([
+      ...list.filter(a => a !== primary).flatMap(a => SHORT_LABEL[a.kind] ?? []),
+      ...list.flatMap(a => {
+        if (!a.detail) return [];
+        const discipline = disciplines.find(d => d.id === a.disciplineId)?.name;
+        return discipline ? `${discipline}: ${a.detail}` : a.detail;
+      }),
+      ...(showsTime ? [comparedToYesterday(sessions, today)] : []),
+    ].filter((detail): detail is string => Boolean(detail)))];
 
-  // Fecha sozinho (mais tempo para marcos), pausando enquanto o aluno interage.
-  useEffect(() => {
-    if (!celebration || hovered) return;
-    const ms = 5000;
-    const t = window.setTimeout(() => setCelebration(null), ms);
-    return () => window.clearTimeout(t);
-  }, [celebration, hovered]);
-
-  const discName = useMemo(() => new Map(disciplines.map((d) => [d.id, d.name])), [disciplines]);
-  const nextBlock = sessions ? nextPendingToday(sessions, today) : null;
-
-  if (!celebration) return <Confetti burst={0} />;
-
-  const { primary, list } = celebration;
-  const Icon = ICONS[primary.kind];
-  const isBig = primary.tier === 'big';
-  const isInfo = primary.tier === 'info';
-
-  const chips = [
-    ...list.filter((a) => a !== primary && SHORT_LABEL[a.kind]).map((a) => SHORT_LABEL[a.kind]!),
-    ...list
-      .filter((a) => a.detail)
-      .map((a) => (a.disciplineId && discName.get(a.disciplineId) ? `${discName.get(a.disciplineId)}: ${a.detail}` : a.detail!)),
-    ...(celebration.extra ? [celebration.extra] : []),
-  ].filter((v, i, arr) => arr.indexOf(v) === i);
-
-  const isQuestion = primary.kind.startsWith('questions') || primary.kind === 'personal-best';
-  const cta =
-    isInfo
-      ? { label: 'Abrir Caderno de Erros', icon: <NotebookPen className="size-4" aria-hidden />, run: () => navigate('/erros') }
+    const nextBlock = nextPendingToday(sessions, today);
+    const isQuestion = primary.kind.startsWith('questions') || primary.kind === 'personal-best';
+    const action = primary.tier === 'info'
+      ? { label: 'Abrir Caderno de Erros', run: () => navigate('/erros') }
       : !isQuestion && nextBlock && !activeTimer
         ? {
             label: 'Iniciar próximo bloco',
-            icon: <Play className="size-4" aria-hidden />,
             run: async () => {
               try {
                 await startPlannedTimer(nextBlock.id);
-              } finally {
                 navigate('/estudar-agora');
+              } catch {
+                error('Não foi possível iniciar o próximo bloco.');
               }
             },
           }
-        : null;
+        : undefined;
 
-  return (
-    <>
-      {enabled && <Confetti burst={burst} intensity={isBig ? 'big' : 'small'} />}
-      <div
-        key={celebration.id}
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        onFocus={() => setHovered(true)}
-        onBlur={() => setHovered(false)}
-        className={cn(
-          'fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 rounded-xl p-4 shadow-lg sm:inset-x-auto sm:right-6 lg:bottom-6 sm:w-96',
-          enabled && 'animate-celebrate-in',
-          isBig ? 'bg-success-soft' : isInfo ? 'bg-info-soft' : 'bg-primary-soft',
-        )}
-      >
-        <div className="flex items-start gap-3 pr-6">
-          <span
-            className={cn(
-              'grid size-10 shrink-0 place-items-center rounded-full',
-              isBig ? 'bg-success-soft text-success' : isInfo ? 'bg-info-soft text-info' : 'bg-primary-soft text-primary',
-              enabled && !isInfo && 'animate-pop',
-            )}
-            aria-hidden
-          >
-            <Icon className="size-5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-fg">{celebration.title}</p>
-            <p className="mt-1 text-sm leading-relaxed text-fg-muted">{celebration.body}</p>
-          </div>
-        </div>
+    notify({ title, message: body, details, action, icon: ICONS[primary.kind],
+      tone: primary.tier === 'info' ? 'info' : 'success' });
+    if (primary.tier !== 'info') setEffect(previous => ({ burst: previous.burst + 1, big: primary.tier === 'big' }));
+  }, [sessions, logs, settings, today, disciplines, activeTimer, navigate, notify, error]);
 
-        {chips.length > 0 && (
-          <ul className="mt-3 flex flex-wrap gap-1" aria-label="Detalhes da conquista">
-            {chips.map((c) => (
-              <li key={c} className="rounded-full bg-surface-muted px-2 py-1 text-xs font-medium text-fg-muted tabular-nums">
-                {c}
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {cta && (
-          <div className="mt-3 flex justify-end">
-            <Button
-              size="sm"
-              variant={isInfo ? 'secondary' : 'primary'}
-              icon={cta.icon}
-              onClick={() => {
-                setCelebration(null);
-                void cta.run();
-              }}
-            >
-              {cta.label}
-            </Button>
-          </div>
-        )}
-
-        <IconButton
-          label="Fechar aviso de conquista"
-          icon={<X className="size-4" />}
-          onClick={() => setCelebration(null)}
-          className="absolute top-1.5 right-1.5"
-        />
-      </div>
-    </>
-  );
+  return enabled ? <Confetti burst={effect.burst} intensity={effect.big ? 'big' : 'small'} /> : null;
 }

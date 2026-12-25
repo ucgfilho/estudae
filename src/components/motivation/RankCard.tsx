@@ -195,49 +195,28 @@ export function RankCard({ sessions, reviews, settings, today }: RankInput) {
           )}
         </RankDetails>
         <RankDetails title="Escada de patentes">
-          <ol className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-label="Patentes">
-            {RANKS.map((r, i) => {
-              const t = tierOf(i);
-              const TIcon = t.icon;
-              const isCurrent = i === state.rankIndex;
-              const reached = i <= state.rankIndex;
+          <ol className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-3" aria-label="Patentes">
+            {RANKS.map((patent, index) => {
+              const { icon: RankIcon, color } = tierOf(index);
+              const current = index === state.rankIndex;
+              const reached = index < state.rankIndex;
               return (
-                <li
-                  key={r.id}
-                  aria-current={isCurrent ? 'step' : undefined}
+                <li key={patent.id} aria-current={current ? 'step' : undefined}
                   className={cn(
-                    'aspect-square relative overflow-hidden rounded-lg px-2 py-2 text-xs transition-colors',
-                    isCurrent
-                      ? 'bg-primary-soft ring-1 ring-primary/50 text-fg'
-                      : reached
-                        ? 'bg-surface-muted text-fg'
-                        : 'bg-surface-muted/45 text-fg-muted ring-1 ring-border/40 in-data-[theme=dark]:bg-surface-inset/70 in-data-[theme=dark]:ring-0',
-                  )}
-                >
-                  {/* Ícone translúcido no fundo do quadrado */}
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-10 mix-blend-multiply">
-                    <TIcon className={cn('size-20 shrink-0', reached ? t.color : 'text-fg-subtle')} aria-hidden />
-                  </div>
-                  <div className="relative z-10 flex flex-col justify-between gap-1">
-                    <div className="flex items-center justify-between gap-1">
-                      <TIcon className={cn('size-3.5 shrink-0', reached ? t.color : 'text-fg-subtle')} aria-hidden />
-                      {isCurrent ? (
-                        <span className="rounded bg-primary/15 px-1 py-1 text-[10px] font-semibold leading-none text-primary">
-                          Atual
-                        </span>
-                      ) : reached ? (
-                        <Check className="size-3 shrink-0 text-success" aria-hidden />
-                      ) : (
-                        <span className="text-[10px] tabular-nums text-fg-subtle">#{i + 1}</span>
-                      )}
-                    </div>
-                    <span className={cn('leading-snug wrap-anywhere', isCurrent ? 'font-semibold' : 'font-medium')}>
-                      {r.name}
+                    'flex min-w-0 items-center gap-2.5 rounded-lg border border-transparent px-2.5 py-2',
+                    current ? 'border-primary/35 bg-primary-soft' : 'bg-surface-muted/45',
+                  )}>
+                  <span className="grid size-8 shrink-0 place-items-center rounded-md bg-surface">
+                    <RankIcon className={cn('size-4', current || reached ? color : 'text-fg-subtle')} aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className={cn('block text-xs leading-snug wrap-anywhere', current ? 'font-bold text-fg' : 'font-medium text-fg-muted')}>
+                      {patent.name}
                     </span>
-                    <span className="text-[11px] tabular-nums text-fg-subtle">
-                      {formatInteger(r.minXp)} XP
-                    </span>
-                  </div>
+                    <span className="block text-xs tabular-nums text-fg-subtle">{formatInteger(patent.minXp)} XP</span>
+                  </span>
+                  {current && <span className="text-xs font-semibold text-primary">Atual</span>}
+                  {reached && <Check className="size-3.5 shrink-0 text-success" aria-label="Alcançada" />}
                 </li>
               );
             })}

@@ -43,12 +43,34 @@ test('menu principal abre todas as telas e identifica o destino ativo', async ({
 
 test('hover de ação, foco por teclado e tema', async ({ page }) => {
   await page.goto('/');
+  const panel = page.locator('.auth-access-inner');
+  for (const width of [320, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const box = await panel.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x + box!.width / 2).toBeCloseTo(width / 2, 0);
+    expect(box!.y + box!.height / 2).toBeCloseTo(450, 0);
+  }
   const submit = button(page, 'Entrar na plataforma');
   await submit.hover();
   await expect(submit).toHaveCSS('translate', 'none');
+  const nameField = page.locator('[name=name]');
+  const reveal = page.locator('fieldset.auth-reveal').first();
+  const loginTab = page.getByRole('tab', { name: 'Já tenho conta' });
+  const registerTab = page.getByRole('tab', { name: 'Cadastrar conta' });
+  await expect(nameField).toBeDisabled();
+  await expect(reveal).toHaveCSS('height', '0px');
+  await registerTab.click();
+  await expect(reveal).toHaveCSS('transition-duration', '0.28s');
+  await expect(nameField).toBeEnabled();
+  await loginTab.click();
+  await expect(nameField).toBeDisabled();
+  await expect(reveal).toHaveCSS('height', '0px');
+
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(reveal).toHaveCSS('transition-duration', '0s');
   await expect(submit).toHaveCSS('translate', 'none');
-  const tab = page.getByRole('tab', { name: 'Já tenho conta' });
+  const tab = loginTab;
   await tab.focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('tab', { name: 'Cadastrar conta' })).toBeFocused();
@@ -69,17 +91,34 @@ test('credenciais inválidas e validação do cadastro preservam o formulário',
   await expect(page.getByRole('alert')).toBeVisible();
   await page.getByRole('tab', { name: 'Cadastrar conta' }).click();
   await page.locator('[name=name]').fill('Estudante');
-  await page.locator('[name=email]').fill('cadastro@example.test');
+  const registrationEmail = `cadastro-${randomUUID()}@example.test`;
+  await page.locator('[name=email]').fill(registrationEmail);
   const registrationPassword = randomUUID();
   await page.locator('[name=password]').fill(registrationPassword);
   await page.locator('[name=confirmPassword]').fill(randomUUID());
-  await button(page, 'Criar conta e iniciar meu ciclo').click();
+  await button(page, 'Próximo').click();
   await expect(page.getByRole('alert')).toContainText('As senhas digitadas não conferem');
   await page.locator('[name=confirmPassword]').fill(registrationPassword);
-  await button(page, 'Criar conta e iniciar meu ciclo').click();
-  await expect(page.getByRole('alert')).toContainText('Escolha o concurso');
-  await page.getByTestId('contest-dropdown-trigger').click();
-  await page.getByTestId('contest-search-input').fill('Concurso fictício');
-  await page.getByRole('button', { name: /como Concurso Personalizado/ }).click();
-  await expect(page.getByPlaceholder(/Petrobras/)).toHaveValue('Concurso fictício');
+  await button(page, 'Próximo').click();
+
+  const heading = page.getByRole('heading', { name: 'Escolha seu concurso' });
+  const finish = button(page, 'Criar conta e iniciar meu ciclo');
+  await expect(heading).toBeFocused();
+  await expect(finish).toBeDisabled();
+  for (const width of [320, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+
+  await page.getByRole('searchbox', { name: 'Buscar no catálogo' }).fill('Concurso fictício');
+  await expect(page.getByRole('status')).toContainText('Nenhum concurso encontrado');
+  await button(page, 'Personalizado').click();
+  await expect(page.getByLabel('Nome do concurso')).toHaveValue('Concurso fictício');
+
+  await page.route('**/api/study-data/workspace', route => route.fulfill({ status: 503 }), { times: 1 });
+  await finish.click();
+  await expect(page.getByRole('alert')).toContainText('O servidor não confirmou a criação do concurso');
+  await expect(heading).toBeVisible();
+  await finish.click();
+  await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible();
 });

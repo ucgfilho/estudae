@@ -22,8 +22,8 @@ export async function registerWorkspace(page: Page) {
   const registrationPassword = randomUUID();
   await page.locator('[name=password]').fill(registrationPassword);
   await page.locator('[name=confirmPassword]').fill(registrationPassword);
-  await page.getByTestId('contest-dropdown-trigger').click();
-  await page.getByTestId('contest-option-bnb-ti').click();
+  await button(page, 'Próximo').click();
+  await page.getByRole('radio', { name: /Banco do Nordeste.*Analista de Sistemas/i }).check();
   await button(page, 'Criar conta e iniciar meu ciclo').click();
   await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible();
 }

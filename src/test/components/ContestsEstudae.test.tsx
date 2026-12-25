@@ -47,36 +47,35 @@ describe("estudaê — Multi-Concursos, Edital Verticalizado e Perfis Estilo Net
     await resetDatabase();
   });
 
-  it("bloqueia o envio do edital verticalizado no cadastro até o usuário pesquisar e escolher o concurso no dropdown", async () => {
-    render(<AuthScreen onAuthenticated={() => {}} />);
-
-    // Alterna para a aba de cadastro
+  it("exibe o catálogo depois dos dados pessoais e libera o edital ao selecionar um concurso", () => {
+    render(<AuthScreen onAuthenticated={() => {}} onRegistrationPending={() => {}} />);
     fireEvent.click(screen.getByRole("tab", { name: /cadastrar conta/i }));
 
-    // Antes de escolher o concurso, a área de envio do edital verticalizado não é exibida
-    expect(
-      screen.queryByTestId("edital-upload-unlocked"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    const fields = [
+      [/seu nome completo/i, "Maria Oliveira"],
+      [/e-mail/i, "maria@example.test"],
+      [/^senha/i, "aula-segura-123"],
+      [/confirmar senha/i, "aula-segura-123"],
+    ] as const;
+    for (const [label, value] of fields) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    }
 
-    // Abre o dropdown com pesquisa e filtra por "Polícia Federal"
-    fireEvent.click(screen.getByTestId("contest-dropdown-trigger"));
-    const searchInput = screen.getByTestId("contest-search-input");
-    fireEvent.change(searchInput, { target: { value: "Polícia Federal" } });
+    fireEvent.click(screen.getByRole("button", { name: "Próximo" }));
+    expect(screen.getByRole("heading", { name: "Escolha seu concurso" })).toHaveFocus();
+    expect(screen.queryByTestId("edital-upload-unlocked")).not.toBeInTheDocument();
 
-    expect(screen.getByText("Buscando…")).toBeInTheDocument();
-    const pfOption = await screen.findByTestId("contest-option-pf-agente");
-    fireEvent.click(pfOption);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "policia federal" } });
+    fireEvent.click(screen.getByRole("radio", { name: /Polícia Federal.*Agente/i }));
+    fireEvent.click(screen.getByText("Adicionar edital (opcional)"));
+    expect(screen.getByTestId("edital-upload-unlocked")).toBeVisible();
+    expect(screen.getByText(/Edital verticalizado: Polícia Federal/i)).toBeVisible();
 
-    // Após escolher o concurso, a área de enviar o edital verticalizado é liberada
-    await waitFor(() => {
-      expect(screen.getByTestId("edital-upload-unlocked")).toBeInTheDocument();
-    });
-    expect(
-      screen.queryByTestId("edital-upload-locked"),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByText(/Edital verticalizado: Polícia Federal/i),
-    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
+    expect(screen.getByLabelText(/seu nome completo/i)).toHaveValue("Maria Oliveira");
+    fireEvent.click(screen.getByRole("button", { name: "Próximo" }));
+    expect(screen.getByRole("radio", { name: /Polícia Federal.*Agente/i })).toBeChecked();
   });
 
   it("cria ciclo contínuo com assuntos do edital verticalizado enviado pelo usuário", () => {
@@ -239,22 +238,18 @@ Tecnologia da Informação e Ciência de Dados:
     });
   });
 
-  it("anima a transição entre login e cadastro e desmonta campos extras após a saída", async () => {
-    render(<AuthScreen onAuthenticated={() => {}} />);
+  it("mostra os campos de cadastro conforme o modo selecionado", () => {
+    render(<AuthScreen onAuthenticated={() => {}} onRegistrationPending={() => {}} />);
 
     expect(screen.queryByRole("textbox", { name: /seu nome completo/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("tab", { name: /cadastrar conta/i }));
     const nameInput = screen.getByRole("textbox", { name: /seu nome completo/i });
     expect(nameInput).toBeRequired();
-    expect(screen.getByTestId("contest-dropdown-trigger")).toBeInTheDocument();
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
 
-    // Volta para login: campos entram em fase de saída (sem bloquear validação do login) e desmontam após exitMs
     fireEvent.click(screen.getByRole("tab", { name: /já tenho conta/i }));
-    expect(nameInput).not.toBeRequired();
-
-    await waitFor(() => {
-      expect(screen.queryByRole("textbox", { name: /seu nome completo/i })).not.toBeInTheDocument();
-    }, { timeout: 1000 });
+    expect(screen.queryByRole("textbox", { name: /seu nome completo/i })).not.toBeInTheDocument();
+    expect(nameInput).toBeDisabled();
   });
 });

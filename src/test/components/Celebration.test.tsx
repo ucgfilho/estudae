@@ -60,7 +60,7 @@ describe('Celebration layer and daily mission', () => {
     await db.sessions.add(completedSession('old', 30));
     render(<App />);
     await screen.findByRole('heading', { name: /missão de hoje/i }, { timeout: 3000 });
-    expect(screen.queryByRole('button', { name: /fechar aviso de conquista/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /fechar notificação/i })).not.toBeInTheDocument();
 
     // Aguarda carregar dados iniciais antes de disparar nova conquista
     await waitFor(async () => {
@@ -72,9 +72,9 @@ describe('Celebration layer and daily mission', () => {
 
     // Completa mais 100 min: sessão concluída + meta diária (120 min) batida.
     await db.sessions.add(completedSession('new', 100));
-    const close = await screen.findByRole('button', { name: /fechar aviso de conquista/i });
+    const close = await screen.findByRole('button', { name: /fechar notificação/i });
     expect(close).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('list', { name: /detalhes da conquista/i })).toHaveTextContent(/\+100 min/));
+    await waitFor(() => expect(screen.getByRole('list', { name: /detalhes da notificação/i })).toHaveTextContent(/\+100 min/));
     expect(localStorage.getItem(`motivation:celebrated:daily-goal:${todayKey()}`)).toBe('1');
   });
 });
