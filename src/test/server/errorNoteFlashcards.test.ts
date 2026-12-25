@@ -20,7 +20,7 @@ describe('generateErrorNoteFlashcards', () => {
     vi.stubGlobal('fetch', fetchMock);
     expect(await generateErrorNoteFlashcards({ ...input, other: 'privado' }, 'test-key')).toEqual([card]);
     const [url, request] = fetchMock.mock.calls[0];
-    expect(url).toContain('/gemini-3.8-flash:');
+    expect(url).toContain('/gemini-helium:');
     const payload = JSON.parse(String(request?.body));
     expect(JSON.parse(payload.contents[0].parts[0].text)).toEqual(input);
     expect(payload.generationConfig).toMatchObject({ thinkingConfig: { thinkingLevel: 'MEDIUM' }, responseMimeType: 'application/json', responseSchema: { properties: { cards: { type: 'ARRAY' } } }, maxOutputTokens: 16384 });
@@ -72,15 +72,15 @@ describe('generateErrorNoteFlashcards', () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(new Response('secret payload', { status })).mockResolvedValueOnce(response(JSON.stringify({ cards: [card] })));
     vi.stubGlobal('fetch', fetchMock);
     expect(await generateErrorNoteFlashcards(input, 'key')).toEqual([card]);
-    expect(fetchMock.mock.calls[0][0]).toContain('/gemini-3.8-flash:');
-    expect(fetchMock.mock.calls[1][0]).toContain('/gemini-3.5-flash-lite:');
+    expect(fetchMock.mock.calls[0][0]).toContain('/gemini-helium:');
+    expect(fetchMock.mock.calls[1][0]).toContain('/gemini-3.8-flash:');
     expect(JSON.parse(String(fetchMock.mock.calls[1][1].body)).generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'MEDIUM' });
   });
   it('retenta HTTP 400 no mesmo modelo sem responseSchema, mas preserva pensamento médio', async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(new Response('', { status: 400 })).mockResolvedValueOnce(response('{"cards":[]}'));
     vi.stubGlobal('fetch', fetchMock);
     await expect(generateErrorNoteFlashcards(input, 'key')).resolves.toEqual([]);
-    expect(fetchMock.mock.calls[1][0]).toContain('/gemini-3.8-flash:');
+    expect(fetchMock.mock.calls[1][0]).toContain('/gemini-helium:');
     const config = JSON.parse(String(fetchMock.mock.calls[1][1].body)).generationConfig;
     expect(config.thinkingConfig).toEqual({ thinkingLevel: 'MEDIUM' });
     expect(config).not.toHaveProperty('responseSchema');
@@ -100,14 +100,14 @@ describe('generateErrorNoteFlashcards', () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(new Response('', { status: 404 })).mockResolvedValueOnce(new Response('', { status: 503 })).mockResolvedValueOnce(response(JSON.stringify({ cards: [card] })));
     vi.stubGlobal('fetch', fetchMock);
     expect(await generateErrorNoteFlashcards(input, 'key')).toEqual([card]);
-    expect(fetchMock.mock.calls.map(([url]) => String(url).match(/models\/(.*?):/ )?.[1])).toEqual(['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite']);
-    expect(JSON.parse(String(fetchMock.mock.calls[2][1].body)).generationConfig.thinkingConfig).toEqual({ thinkingBudget: 4096 });
+    expect(fetchMock.mock.calls.map(([url]) => String(url).match(/models\/(.*?):/ )?.[1])).toEqual(['gemini-helium', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+    expect(JSON.parse(String(fetchMock.mock.calls[2][1].body)).generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'MEDIUM' });
   });
   it('usa último fallback legado quando os demais não estão disponíveis', async () => {
-    const fetchMock = vi.fn().mockResolvedValueOnce(new Response('', { status: 503 })).mockResolvedValueOnce(new Response('', { status: 404 })).mockResolvedValueOnce(new Response('', { status: 404 })).mockResolvedValueOnce(response('{"cards":[]}'));
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response('', { status: 503 })).mockResolvedValueOnce(new Response('', { status: 404 })).mockResolvedValueOnce(new Response('', { status: 404 })).mockResolvedValueOnce(new Response('', { status: 404 })).mockResolvedValueOnce(response('{"cards":[]}'));
     vi.stubGlobal('fetch', fetchMock);
     await expect(generateErrorNoteFlashcards(input, 'key')).resolves.toEqual([]);
-    expect(fetchMock.mock.calls[3][0]).toContain('/gemini-2.5-flash:');
+    expect(fetchMock.mock.calls[4][0]).toContain('/gemini-2.5-flash:');
     expect(JSON.parse(String(fetchMock.mock.calls[3][1].body)).generationConfig.thinkingConfig).toEqual({ thinkingBudget: 4096 });
   });
   it('faz fallback após timeout e limita o orçamento compartilhado', async () => {
@@ -133,14 +133,14 @@ describe('generateErrorNoteFlashcards', () => {
     vi.stubGlobal('fetch', fetchMock);
     await expect(generateErrorNoteFlashcards(input, 'private-key')).rejects.toMatchObject({ statusCode: 503 });
     const logs = log.mock.calls.map((call) => JSON.parse(String(call[1])));
-    expect(logs.map((item) => item.code)).toEqual(['timeout', 'network_error', 'network_error', 'network_error']);
+    expect(logs.map((item) => item.code)).toEqual(['timeout', 'network_error', 'network_error', 'network_error', 'network_error']);
     expect(JSON.stringify(log.mock.calls)).not.toMatch(/private-secret|private-key/);
   });
   it('never logs provider response bodies', async () => {
     const log = vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response('sensitive-provider-response', { status: 503 })).mockResolvedValueOnce(new Response('sensitive-provider-response', { status: 404 })).mockResolvedValueOnce(new Response('sensitive-provider-response', { status: 500 })));
     await expect(generateErrorNoteFlashcards(input, 'private-key')).rejects.toMatchObject({ statusCode: 503 });
-    expect(log).toHaveBeenCalledTimes(4);
+    expect(log).toHaveBeenCalledTimes(5);
     expect(JSON.stringify(log.mock.calls)).not.toMatch(/sensitive-provider-response|private-key/);
   });
 

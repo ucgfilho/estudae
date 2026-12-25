@@ -9757,7 +9757,7 @@ async function queueGeneration(task) {
 // server/services/geminiThinking.ts
 /** Keep reasoning enabled through generation, web research and independent review. */
 function geminiThinkingConfig(model) {
-	return model.startsWith("gemini-3.") ? { thinkingLevel: "MEDIUM" } : { thinkingBudget: 4096 };
+	return model === "gemini-helium" || model.startsWith("gemini-3.") ? { thinkingLevel: "MEDIUM" } : { thinkingBudget: 4096 };
 }
 // server/services/FlashcardVerifier.ts
 var reviewSchema = object({ reviews: array(object({
@@ -9919,6 +9919,7 @@ async function researchExamBoard(context, explanation, apiKey, models, deadline,
 }
 // server/services/ErrorNoteFlashcardGenerator.ts
 var MODELS = [
+	"gemini-helium",
 	"gemini-3.8-flash",
 	"gemini-3.5-flash-lite",
 	"gemini-2.5-flash-lite",

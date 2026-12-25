@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { MAX_FLASHCARDS_PER_ERROR_NOTE } from '../../src/db/types';
 import { AppError, DtoValidationError } from '../errors/AppError';
 
-const MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'] as const;
+const MODELS = ['gemini-helium', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'] as const;
 const ATTEMPT_TIMEOUT_MS = 35_000;
 const TOTAL_TIMEOUT_MS = 80_000;
 const inputSchema = z.object({
