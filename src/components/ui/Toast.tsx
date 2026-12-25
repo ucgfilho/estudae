@@ -4,9 +4,9 @@ import { Button } from './Button';
 import { cn } from '../../lib/utils';
 
 const toastStyles = {
-  success: { icon: CheckCircle2, color: 'bg-success-soft text-success' },
-  danger: { icon: XCircle, color: 'bg-danger-soft text-danger' },
-  info: { icon: Info, color: 'bg-info-soft text-info' },
+  success: { icon: CheckCircle2, iconColor: 'text-success' },
+  danger: { icon: XCircle, iconColor: 'text-danger' },
+  info: { icon: Info, iconColor: 'text-info' },
 };
 
 interface ToastNotice {
@@ -110,12 +110,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             aria-atomic="true"
             className={cn(
               activeToast.closing ? 'animate-toast-out' : 'animate-toast-in',
-              'pointer-events-auto flex items-start gap-3 rounded-xl border border-border bg-surface-elevated p-3 text-sm text-fg shadow-lg',
+              'pointer-events-auto flex items-start gap-2.5 rounded-lg border border-border bg-surface-elevated px-3 py-2.5 text-sm text-fg shadow-md',
             )}
           >
-            <span className={cn('grid size-8 shrink-0 place-items-center rounded-lg', style.color)}>
-              <Icon className="size-4" aria-hidden />
-            </span>
+            <Icon className={cn('mt-0.5 size-4 shrink-0', style.iconColor)} aria-hidden />
             <div className="min-w-0 flex-1 self-center wrap-anywhere">
               {activeToast.title && <p className="font-semibold">{activeToast.title}</p>}
               <p className={cn('leading-relaxed', activeToast.title ? 'text-fg-muted' : 'font-medium')}>{activeToast.message}</p>
@@ -137,7 +135,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => dismiss(activeToast.id)}
               aria-label="Fechar notificação"
-              className="inline-flex size-7 max-lg:size-11 max-lg:-my-1 max-lg:-mr-2 shrink-0 items-center justify-center rounded-lg text-fg-subtle hover:bg-surface-muted hover:text-fg"
+              className="inline-flex size-7 max-lg:size-11 max-lg:-my-1 max-lg:-mr-2 shrink-0 items-center justify-center rounded-md text-fg-subtle transition-colors hover:bg-surface-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-primary"
             >
               <X className="size-4" />
             </button>

@@ -78,15 +78,25 @@ describe('Personalização dos flashcards por banca', () => {
     expect(JSON.parse(payload.contents[0].parts[0].text)).toEqual(input);
   });
 
-  it('não gera cartões quando a pesquisa não possui evidências verificáveis', async () => {
-    const mock = vi.fn<typeof fetch>().mockImplementation(async () => generated({ fake: 'sem metadados da busca' }));
+  it('gera cartões em estilo neutro quando a pesquisa não tem evidências verificáveis', async () => {
+    const log = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const mock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(generated({ fake: 'sem metadados da busca' }))
+      .mockResolvedValueOnce(generated({ fake: 'sem metadados da busca' }))
+      .mockResolvedValueOnce(generated({ fake: 'sem metadados da busca' }))
+      .mockResolvedValueOnce(generated({ fake: 'sem metadados da busca' }))
+      .mockResolvedValueOnce(generated({ cards: [card] }))
+      .mockResolvedValueOnce(reviewed());
     vi.stubGlobal('fetch', mock);
-    await expect(generateErrorNoteFlashcards(input, 'key', undefined, undefined, context)).rejects.toMatchObject({ code: 'FLASHCARD_AI_RESEARCH_UNAVAILABLE' });
-    expect(mock).toHaveBeenCalledTimes(4);
-    expect(mock.mock.calls.every(([, request]) => JSON.parse(String(request?.body)).tools?.[0]?.google_search)).toBe(true);
-    expect(mock.mock.calls.map(([, request]) => JSON.parse(String(request?.body)).generationConfig.thinkingConfig)).toEqual([
-      { thinkingLevel: 'MEDIUM' }, { thinkingBudget: 4096 }, { thinkingLevel: 'MEDIUM' }, { thinkingBudget: 4096 },
-    ]);
+    await expect(generateErrorNoteFlashcards(input, 'key', undefined, undefined, context)).resolves.toEqual([card]);
+    expect(mock).toHaveBeenCalledTimes(6);
+    expect(mock.mock.calls.slice(0, 4).every(([, request]) => JSON.parse(String(request?.body)).tools?.[0]?.google_search)).toBe(true);
+    const generationPayload = JSON.parse(String(mock.mock.calls[4][1]?.body));
+    expect(generationPayload.tools).toBeUndefined();
+    expect(generationPayload.systemInstruction.parts[0].text).toContain('formulação neutra');
+    expect(generationPayload.systemInstruction.parts[0].text).not.toContain('estilo Cebraspe');
+    expect(JSON.parse(generationPayload.contents[0].parts[0].text)).toEqual(input);
+    expect(log).toHaveBeenCalledWith('[Flashcard AI]', JSON.stringify({ code: 'exam_board_research_unavailable', fallback: 'neutral_style' }));
   });
 
   it('descarta cartão cujo gabarito não é confirmado na revisão, mesmo com pesquisa', async () => {

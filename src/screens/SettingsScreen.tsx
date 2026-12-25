@@ -239,7 +239,15 @@ export function SettingsScreen() {
       )}
 
 
-      {/* Section 1: Study Goals */}
+      {/* Section 1: Exam Board */}
+      <Card
+        title={<div className="flex items-center gap-2"><Building2 className="size-4 text-primary" /><span>Banca examinadora</span></div>}
+        description="A IA pesquisa o estilo e as pegadinhas da banca para personalizar seus flashcards. A seleção é opcional."
+      >
+        <ExamBoardPicker value={contestExamBoard} onChange={value => editField('contestExamBoard', value)} />
+      </Card>
+
+      {/* Section 2: Study Goals */}
       <Card
         title={
           <div className="flex items-center gap-2">
@@ -312,14 +320,7 @@ export function SettingsScreen() {
         </div>
       </Card>
 
-      <Card
-        title={<div className="flex items-center gap-2"><Building2 className="size-4 text-primary" /><span>Banca examinadora</span></div>}
-        description="A IA pesquisa o estilo e as pegadinhas da banca para personalizar seus flashcards. A seleção é opcional."
-      >
-        <ExamBoardPicker value={contestExamBoard} onChange={value => editField('contestExamBoard', value)} />
-      </Card>
-
-      {/* Section 2: Spaced Repetition & Interface */}
+      {/* Section 3: Spaced Repetition & Interface */}
       <Card
         title={
           <div className="flex items-center gap-2">
@@ -347,7 +348,7 @@ export function SettingsScreen() {
         </div>
       </Card>
 
-      {/* Section 3: Persistence, Privacy & Backup */}
+      {/* Section 4: Persistence, Privacy & Backup */}
       <Card
         title={
           <div className="flex items-center gap-2">
