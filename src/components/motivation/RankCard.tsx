@@ -214,11 +214,7 @@ export function RankCard({ sessions, reviews, settings, today }: RankInput) {
                         : 'bg-surface-muted/45 text-fg-muted ring-1 ring-border/40 in-data-[theme=dark]:bg-surface-inset/70 in-data-[theme=dark]:ring-0',
                   )}
                 >
-                  {/* Ícone translúcido no fundo do quadrado */}
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-10 mix-blend-multiply">
-                    <TIcon className={cn('size-20 shrink-0', reached ? t.color : 'text-fg-subtle')} aria-hidden />
-                  </div>
-                  <div className="relative z-10 flex flex-col justify-between gap-1">
+                  <div className="flex flex-col justify-between gap-1">
                     <div className="flex items-center justify-between gap-1">
                       <TIcon className={cn('size-3.5 shrink-0', reached ? t.color : 'text-fg-subtle')} aria-hidden />
                       {isCurrent ? (
