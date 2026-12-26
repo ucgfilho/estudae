@@ -195,13 +195,14 @@ export function Sidebar({
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
                   <span className="sidebar-label min-w-0 flex-1 max-lg:wrap-anywhere lg:truncate">{item.label}</span>
 
-                  {/* Indicadores discretos e relevantes (Regra 3: sem piscar durante o estudo) */}
+                  {/* Indicadores de atividade da navegação */}
                   {isStudy && isTimerRunning && (
                     <span
                       id="sidebar-study-status"
-                      className={cn('size-2 shrink-0 rounded-full bg-primary', collapsed && 'lg:absolute lg:right-1.5 lg:top-1.5')}
+                      className={cn('relative mr-2 size-2 shrink-0 rounded-full bg-primary', collapsed && 'lg:absolute lg:right-1.5 lg:top-1.5 lg:mr-0')}
                       title="Cronômetro em andamento"
                     >
+                      <span className="pointer-events-none absolute inset-0 rounded-full bg-primary opacity-70 motion-safe:animate-ping" aria-hidden="true" />
                       <span className="sr-only">Sessão de estudo em andamento</span>
                     </span>
                   )}
