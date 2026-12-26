@@ -199,10 +199,9 @@ export function Sidebar({
                   {isStudy && isTimerRunning && (
                     <span
                       id="sidebar-study-status"
-                      className={cn('relative mr-2 size-2 shrink-0 rounded-full bg-primary', collapsed && 'lg:absolute lg:right-1.5 lg:top-1.5 lg:mr-0')}
+                      className={cn('study-status-dot relative mr-2 size-2 shrink-0 rounded-full', collapsed && 'lg:absolute lg:right-1.5 lg:top-1.5 lg:mr-0')}
                       title="Cronômetro em andamento"
                     >
-                      <span className="pointer-events-none absolute inset-0 rounded-full bg-primary opacity-70 motion-safe:animate-ping" aria-hidden="true" />
                       <span className="sr-only">Sessão de estudo em andamento</span>
                     </span>
                   )}
