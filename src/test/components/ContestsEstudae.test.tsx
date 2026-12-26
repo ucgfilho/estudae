@@ -47,6 +47,15 @@ describe("estudaê — Multi-Concursos, Edital Verticalizado e Perfis Estilo Net
     await resetDatabase();
   });
 
+  it("utiliza o mesmo fundo da seleção de concursos na tela de autenticação", () => {
+    render(<AuthScreen onAuthenticated={() => {}} onRegistrationPending={() => {}} />);
+
+    const authScreen = screen.getByRole("main");
+    expect(authScreen).toHaveClass("contest-selector-screen", "relative", "isolate", "overflow-hidden");
+    expect(authScreen.querySelector(".contest-selector-glow-primary")).toHaveAttribute("aria-hidden", "true");
+    expect(authScreen.querySelector(".contest-selector-glow-secondary")).toHaveAttribute("aria-hidden", "true");
+  });
+
   it("exibe o catálogo depois dos dados pessoais e libera o edital ao selecionar um concurso", () => {
     render(<AuthScreen onAuthenticated={() => {}} onRegistrationPending={() => {}} />);
     fireEvent.click(screen.getByRole("tab", { name: /cadastrar conta/i }));

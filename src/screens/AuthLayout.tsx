@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { BnbLogo } from '../components/ui/BnbLogo';
+import { ContestBackgroundGlow } from '../components/ui/EntryLoading';
 import './AuthScreen.css';
 
 interface AuthLayoutProps {
@@ -10,7 +11,8 @@ interface AuthLayoutProps {
 
 export function AuthLayout({ children, wide = false, themeControl }: AuthLayoutProps) {
   return (
-    <main className="auth-screen text-fg" data-contest-step={wide}>
+    <main className="auth-screen contest-selector-screen relative isolate overflow-hidden text-fg" data-contest-step={wide}>
+      <ContestBackgroundGlow />
       <div className="auth-access-inner">
         <header className="auth-header">
           <div className="auth-brand">
