@@ -1,3 +1,4 @@
+import { deriveParentTopicStatuses } from '../../src/domain/topicStatus';
 import { cachedSummary } from '../services/summaryCache';
 import type { ClientSession, Db } from 'mongodb';
 import { CONTEST_LIMIT_MESSAGE, MAX_USER_CONTESTS } from '../../src/domain/contestLimit';
@@ -316,7 +317,7 @@ export class MongoStudyDataRepository implements IStudyDataRepository {
       const stored = this.decryptAndDeserializeWorkspace(ownerId, doc.encryptedPayload);
       const workspace = mergeWorkspaceTopics(stored);
       const now = new Date().toISOString();
-      const completedTopics = await this.reuseTopicCompletions(workspace, doc._id, ownerId, now);
+      const completedTopics = deriveParentTopicStatuses(await this.reuseTopicCompletions(workspace, doc._id, ownerId, now));
       const settings = workspace.settings[0];
       const history = settings?.topicProgressHistory;
       const recorded = settings && !settings.contestHidden
@@ -533,8 +534,10 @@ export class MongoStudyDataRepository implements IStudyDataRepository {
 
       const now = new Date().toISOString();
       const settings = workspace.settings[0];
+      const topicsChanged = operations.some((op) => op.table === 'topics');
+      if (topicsChanged) workspace.topics = deriveParentTopicStatuses(workspace.topics);
       if (settings) {
-        settings.topicProgressHistory = operations.some((op) => op.table === 'topics')
+        settings.topicProgressHistory = topicsChanged
           ? recordTopicProgress(history, topicProgress(workspace.topics), toDateKey(now))
           : history;
       }

@@ -1,16 +1,10 @@
-import type { ErrorNote, QuestionLog, ReviewTask, Settings, StudySession, TimerState, Topic, TopicStatus } from '../db/types';
+import { topicStatusRank } from './topicStatus';
+import type { ErrorNote, QuestionLog, ReviewTask, Settings, StudySession, TimerState, Topic } from '../db/types';
 
 export function topicTitleKey(title: string): string {
   return title.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
     .replace(/\s+/g, ' ').replace(/\.$/, '').trimEnd();
 }
-
-const statusRank: Record<TopicStatus, number> = {
-  'nao-iniciado': 0,
-  'em-andamento': 1,
-  concluido: 2,
-  dominado: 3,
-};
 
 export function mergeDuplicateTopics(topics: Topic[]): Topic[] {
   return planTopicMerge(topics).topics;
@@ -41,7 +35,7 @@ function planTopicMerge(topics: Topic[]) {
       const merged = { ...original };
       for (const copy of copies) {
         redirects.set(copy.id, original.id);
-        if (statusRank[copy.status] > statusRank[merged.status]) merged.status = copy.status;
+        if (topicStatusRank[copy.status] > topicStatusRank[merged.status]) merged.status = copy.status;
         if (copy.updatedAt > merged.updatedAt) merged.updatedAt = copy.updatedAt;
         if (copy.completionReuseDisabled) merged.completionReuseDisabled = true;
         merged.order = Math.min(merged.order, copy.order);

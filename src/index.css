@@ -798,28 +798,23 @@ input[type='number']::-webkit-outer-spin-button {
   display: block;
   color: var(--primary);
   background: currentColor;
-  box-shadow: 0 0 3px color-mix(in srgb, currentColor 35%, transparent);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .study-status-dot::before {
     content: '';
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    box-sizing: border-box;
+    inset: -1px;
     border: 1px solid currentColor;
     border-radius: 50%;
-    transform-origin: center center;
     pointer-events: none;
-    animation: study-radar-wave 2.5s ease-out infinite;
+    animation: study-status-pulse 1.8s ease-out infinite;
   }
 }
 
-@keyframes study-radar-wave {
-  0% { transform: scale(1); opacity: .55; }
-  65%, 100% { transform: scale(2.1); opacity: 0; }
+@keyframes study-status-pulse {
+  0% { transform: scale(1); opacity: .65; }
+  75%, 100% { transform: scale(1.8); opacity: 0; }
 }
 
 @media (width >= 64rem) {

@@ -1,3 +1,4 @@
+import { deriveParentTopicStatuses } from '../../src/domain/topicStatus';
 import { CONTEST_LIMIT_MESSAGE, MAX_USER_CONTESTS } from '../../src/domain/contestLimit';
 import { canReuseCompletion, findReusableCompletions, type ContestSyllabus } from '../../src/domain/topicCompletion';
 import { mergeWorkspaceTopics } from '../../src/domain/duplicateTopics';
@@ -154,7 +155,7 @@ export class SqlStudyDataRepository implements IStudyDataRepository {
         }
         this.deleteFromTableInternal(userId, 'topics', stored.topics.filter(({ id }) => !remaining.has(id)).map(({ id }) => id));
       }
-      workspace.topics = this.reuseTopicCompletions(userId, workspace);
+      workspace.topics = deriveParentTopicStatuses(this.reuseTopicCompletions(userId, workspace));
       this.saveTopicProgress(userId, workspace.settings[0], workspace.topics);
       return workspace;
     });
@@ -300,7 +301,7 @@ export class SqlStudyDataRepository implements IStudyDataRepository {
 
   private saveTopicProgress(userId: string, settings: Settings | undefined, topics: Topic[]): void {
     if (!settings || settings.contestHidden) return;
-    const history = recordTopicProgress(settings.topicProgressHistory, topicProgress(topics), todayKey());
+    const history = recordTopicProgress(settings.topicProgressHistory, topicProgress(deriveParentTopicStatuses(topics)), todayKey());
     if (history === settings.topicProgressHistory) return;
     settings.topicProgressHistory = history;
     this.upsertSettings(userId, [settings]);

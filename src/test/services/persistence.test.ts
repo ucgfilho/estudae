@@ -23,7 +23,7 @@ import {
   restoreBackup,
 } from '../../services/backup';
 import { completeReview, reconcileReviewsAndErrorNotes, saveErrorNote, saveQuestionLog, scheduleTopicReviews } from '../../services/performance';
-import { createTopic, deleteAllTopics, importTopics, setTopicStatus, updateTopic } from '../../services/topics';
+import { createTopic, deleteAllTopics, deleteTopic, importTopics, setTopicStatus, updateTopic } from '../../services/topics';
 import { computeRank } from '../../domain/rank';
 import { reviewBuckets } from '../../domain/metrics';
 import { addDays, todayKey } from '../../lib/dates';
@@ -70,7 +70,7 @@ describe('services/persistence & workflows', () => {
     ];
     expect(await importTopics('banco-dados', checklist)).toBe(2);
     expect(await importTopics('banco-dados', checklist)).toBe(0);
-    expect(db.topics.getSync(parent.id)).toEqual(parent);
+    expect(db.topics.getSync(parent.id)).toMatchObject({ ...parent, status: 'nao-iniciado', updatedAt: expect.any(String) });
     expect(db.topics.toArraySync().filter(({ parentTopicId }) => parentTopicId === parent.id).map(({ title }) => title))
       .toEqual(['Normalização', 'Integridade']);
     await expect(createTopic('banco-dados', null, { ...input, title: 'modelagem logica' })).rejects.toThrow('Já existe');
@@ -90,7 +90,7 @@ describe('services/persistence & workflows', () => {
 
     if (status === 'concluido' || status === 'dominado') {
       await setTopicStatus(first.id, 'concluido');
-      expect(db.topics.getSync(parent.id)?.status).toBe(status);
+      expect(db.topics.getSync(parent.id)?.status).toBe('concluido');
 
       await updateTopic(first.id, { title: first.title, status: 'nao-iniciado', notes: '' });
       expect(db.topics.getSync(parent.id)?.status).toBe('em-andamento');
@@ -101,6 +101,23 @@ describe('services/persistence & workflows', () => {
       await createTopic('portugues', parent.id, { title: 'Tempos verbais', status: 'nao-iniciado', notes: '' });
       expect(db.topics.getSync(parent.id)?.status).toBe('em-andamento');
     }
+  });
+
+  it('recalcula o status do pai quando os filhos avançam ou são excluídos', async () => {
+    const parent = await createTopic('portugues', null, { title: 'Ortografia', status: 'nao-iniciado', notes: '' });
+    const first = await createTopic('portugues', parent.id, { title: 'Acentuação', status: 'nao-iniciado', notes: '' });
+    const second = await createTopic('portugues', parent.id, { title: 'Hífen', status: 'nao-iniciado', notes: '' });
+    expect(db.topics.getSync(parent.id)?.status).toBe('nao-iniciado');
+
+    await setTopicStatus(first.id, 'dominado');
+    expect(db.topics.getSync(parent.id)?.status).toBe('em-andamento');
+    expect(db.topics.getSync(second.id)?.status).toBe('nao-iniciado');
+
+    await setTopicStatus(second.id, 'concluido');
+    expect(db.topics.getSync(parent.id)?.status).toBe('concluido');
+
+    await deleteTopic(second.id);
+    expect(db.topics.getSync(parent.id)?.status).toBe('dominado');
   });
 
   it('atualiza os subtópicos quando a conclusão de uma sessão conclui o tópico-pai', async () => {

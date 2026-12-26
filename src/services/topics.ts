@@ -4,7 +4,7 @@ import type { ParsedTopic } from '../domain/checklist';
 import { topicTitleKey } from '../domain/duplicateTopics';
 import { createId, nowIso } from '../lib/utils';
 import { ValidationError } from './sessions';
-import { saveTopicWithStatus } from './topicStatus';
+import { saveTopicsWithDerivedStatuses, saveTopicWithStatus } from './topicStatus';
 
 export interface TopicInput {
   title: string;
@@ -107,6 +107,7 @@ export async function deleteTopic(id: string): Promise<void> {
     await db.errorNotes.where('topicId').anyOf(ids).modify({ topicId: null });
     await db.reviews.where('topicId').anyOf(ids).modify({ topicId: null });
     await db.topics.bulkDelete(ids);
+    await saveTopicsWithDerivedStatuses([], nowIso());
   });
 }
 
@@ -219,7 +220,7 @@ export async function importTopics(disciplineId: string, parsed: readonly Parsed
       const parent = addIfNew(p.title, null);
       p.subtopics.forEach((title) => addIfNew(title, parent));
     }
-    await db.topics.bulkAdd(records);
+    if (records.length) await saveTopicsWithDerivedStatuses(records, now);
     return records.length;
   });
 }

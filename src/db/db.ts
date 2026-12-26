@@ -12,6 +12,7 @@ import {
   waitForPendingSync,
   type RemoteTableMutation,
 } from '../services/auth';
+import { deriveParentTopicStatuses } from '../domain/topicStatus';
 import { canReuseCompletion } from '../domain/topicCompletion';
 import { DEFAULT_DISCIPLINES, DEFAULT_SETTINGS, DEFAULT_TOPICS } from './seed';
 import {
@@ -336,7 +337,7 @@ export class AppDatabase {
       });
       if (!changed && !historyChanged) return;
       if (changed) {
-        this.topics.replaceAllSilent(rows);
+        this.topics.replaceAllSilent(deriveParentTopicStatuses(rows));
         this.versionCounter++;
       }
       this.persistLocalWorkspaceCache();
@@ -479,14 +480,18 @@ export class AppDatabase {
       const rows = workspace[tableName];
       if (Array.isArray(rows)) {
         const records = rows as { id: string }[];
-        this.table(tableName).replaceAllSilent(tableName === 'settings'
-          ? records.map((row) => {
-              const safeRow = { ...row, theme: 'light' } as Record<string, unknown>;
-              delete safeRow.geminiApiKey;
-              delete safeRow.aiProvider;
-              return safeRow as typeof row;
-            })
-          : records);
+        if (tableName === 'topics') {
+          this.topics.replaceAllSilent(deriveParentTopicStatuses(rows as Topic[]));
+        } else {
+          this.table(tableName).replaceAllSilent(tableName === 'settings'
+            ? records.map((row) => {
+                const safeRow = { ...row, theme: 'light' } as Record<string, unknown>;
+                delete safeRow.geminiApiKey;
+                delete safeRow.aiProvider;
+                return safeRow as typeof row;
+              })
+            : records);
+        }
         if (rows.length > 0) {
           delete this.explicitlyClearedTables[tableName];
         }
@@ -506,9 +511,13 @@ export class AppDatabase {
       const rows = workspace[tableName];
       if (Array.isArray(rows) && rows.length > 0) {
         const records = rows as { id: string }[];
-        this.table(tableName).replaceAllSilent(tableName === 'settings'
-          ? records.map(row => ({ ...row, theme: 'light' }))
-          : records);
+        if (tableName === 'topics') {
+          this.topics.replaceAllSilent(deriveParentTopicStatuses(rows as Topic[]));
+        } else {
+          this.table(tableName).replaceAllSilent(tableName === 'settings'
+            ? records.map(row => ({ ...row, theme: 'light' }))
+            : records);
+        }
       } else {
         this.table(tableName).clearSilent();
         this.explicitlyClearedTables[tableName] = true;

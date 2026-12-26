@@ -148,7 +148,7 @@ async function assertTopicMerge(repository: IStudyDataRepository, ownerId: strin
   expect(workspace.topics).toHaveLength(4);
   const merged = workspace.topics.find(({ id }) => id === original.id)!;
   expect(merged).toMatchObject({
-    title: original.title, status: 'dominado', order: 0, notes: 'Primeira anotação\n\nSegunda anotação',
+    title: original.title, status: 'em-andamento', order: 0, notes: 'Primeira anotação\n\nSegunda anotação',
   });
   expect(workspace.topics.find(({ id }) => id === otherChild.id)?.parentTopicId).toBe(original.id);
   expect(workspace.topics).toContainEqual(otherDiscipline);
