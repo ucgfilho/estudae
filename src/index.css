@@ -766,8 +766,18 @@ input[type='number']::-webkit-outer-spin-button {
 
 .nav-selected {
   position: relative;
-  background: color-mix(in srgb, var(--surface-muted) 76%, var(--surface));
+  isolation: isolate;
   color: var(--fg);
+}
+
+.nav-selected::after {
+  content: '';
+  position: absolute;
+  inset: 2px 3px;
+  z-index: -1;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--surface-muted) 76%, var(--surface));
+  pointer-events: none;
 }
 
 .nav-selected::before {

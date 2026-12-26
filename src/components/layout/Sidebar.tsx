@@ -179,11 +179,12 @@ export function Sidebar({
                   to={item.to}
                   onClick={onCloseMobile}
                   aria-label={item.label}
+                  aria-describedby={isStudy && isTimerRunning ? 'sidebar-study-status' : undefined}
                   title={item.label}
                   end={item.to === '/'}
                   className={({ isActive }) =>
                     cn(
-                      'group flex items-center gap-2 rounded-lg px-2 py-2 max-lg:min-h-12 max-lg:[@media(max-height:500px)]:min-h-11 max-lg:gap-3 text-sm font-medium transition-[color,background-color,padding] duration-200',
+                      'group relative flex items-center gap-2 rounded-lg px-2 py-2 max-lg:min-h-12 max-lg:[@media(max-height:500px)]:min-h-11 max-lg:gap-3 text-sm font-medium transition-[color,background-color,padding] duration-200',
                       collapsed && 'lg:pl-3 lg:pr-0',
                       isActive
                         ? 'nav-selected font-semibold'
@@ -197,11 +198,11 @@ export function Sidebar({
                   {/* Indicadores discretos e relevantes (Regra 3: sem piscar durante o estudo) */}
                   {isStudy && isTimerRunning && (
                     <span
-                      className="sidebar-label inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/15 px-1 py-1 text-[10px] font-semibold text-primary"
+                      id="sidebar-study-status"
+                      className={cn('size-2 shrink-0 rounded-full bg-primary', collapsed && 'lg:absolute lg:right-1.5 lg:top-1.5')}
                       title="Cronômetro em andamento"
                     >
-                      <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
-                      Ativo
+                      <span className="sr-only">Sessão de estudo em andamento</span>
                     </span>
                   )}
                   {isReviews && pendingReviewsCount > 0 && (

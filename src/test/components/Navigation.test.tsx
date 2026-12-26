@@ -201,8 +201,14 @@ describe('App Navigation, Auth Gate and Screen Integration', () => {
       clock.mockReturnValue(now - 60000);
       await user.click(start);
       clock.mockReturnValue(now);
+      const studyLink = within(screen.getByRole('navigation', { name: 'Menu principal' })).getByRole('link', { name: 'Estudar agora' });
+      expect(within(studyLink).getByTitle('Cronômetro em andamento')).toBeInTheDocument();
+      expect(studyLink).toHaveAccessibleDescription('Sessão de estudo em andamento');
+      expect(within(studyLink).queryByText('Ativo')).not.toBeInTheDocument();
       await user.click(await screen.findByRole('button', { name: /^pausar$/i }));
+      expect(within(studyLink).queryByTitle('Cronômetro em andamento')).not.toBeInTheDocument();
       await user.click(await screen.findByRole('button', { name: /^continuar$/i }));
+      expect(within(studyLink).getByTitle('Cronômetro em andamento')).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: /finalizar e salvar/i }));
       await waitFor(() => expect(db.sessions.toArraySync().filter(s => s.status === 'concluida')).toHaveLength(1));
       expect(await screen.findByRole('button', { name: /iniciar estudo do ciclo/i })).toBeInTheDocument();
