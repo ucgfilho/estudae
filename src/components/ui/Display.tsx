@@ -28,6 +28,7 @@ export function Card({
   title,
   description,
   actions,
+  actionsClassName,
   onClose,
   children,
   className,
@@ -37,6 +38,7 @@ export function Card({
   title?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
+  actionsClassName?: string;
   onClose?: () => void;
   children: ReactNode;
   className?: string;
@@ -54,7 +56,7 @@ export function Card({
                 {description && <p className="mt-1 max-w-prose text-sm leading-relaxed text-fg-muted">{description}</p>}
               </div>
             )}
-            {actions && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}</div>}
+            {actions && <div className={cn('flex min-w-0 max-w-full flex-wrap items-center gap-2', actionsClassName)}>{actions}</div>}
           </div>
           {onClose && (
             <button

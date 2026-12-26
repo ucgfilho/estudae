@@ -21,6 +21,7 @@ import {
 import { updateSettings } from '../services/settings';
 import { errorMessage } from '../lib/utils';
 import { Button } from '../components/ui/Button';
+import { Select } from '../components/ui/Select';
 import { Card, PageHeader, StatCard, Segmented, EmptyState, DisciplineDot, Badge, ProgressBar } from '../components/ui/Display';
 import {
   useDisciplines,
@@ -49,10 +50,56 @@ import { formatMinutes, formatPercent, formatInteger, plural } from '../lib/form
 import { addDays, type DateKey } from '../lib/dates';
 import { PerformancePdfReport } from '../components/reports/PerformancePdfReport';
 import { getActiveContestProfile } from '../services/contests';
+import { sortReportRows, type ReportSort } from '../domain/reportSorting';
 import type { Settings } from '../db/types';
 
 type ReportPreferences = Pick<Settings, 'reportTimeGranularity' | 'reportPeriodDays'>;
 const CHART_ANIMATION_MS = 250;
+
+const nameSortOptions = [
+  { value: 'name-asc', label: 'Nome A–Z' },
+  { value: 'name-desc', label: 'Nome Z–A' },
+] as const;
+const accuracySortOptions = [
+  { value: 'metric-desc', label: 'Maior acerto' },
+  { value: 'metric-asc', label: 'Menor acerto' },
+  { value: 'count-desc', label: 'Mais questões' },
+  { value: 'count-asc', label: 'Menos questões' },
+  ...nameSortOptions,
+] as const;
+const progressSortOptions = [
+  { value: 'default', label: 'Ordem do edital' },
+  { value: 'metric-desc', label: 'Maior progresso' },
+  { value: 'metric-asc', label: 'Menor progresso' },
+  { value: 'count-desc', label: 'Mais concluídos' },
+  { value: 'count-asc', label: 'Menos concluídos' },
+  ...nameSortOptions,
+] as const;
+const reinforcementSortOptions = [
+  { value: 'metric-asc', label: 'Menor acerto' },
+  { value: 'metric-desc', label: 'Maior acerto' },
+  { value: 'count-desc', label: 'Mais erros' },
+  { value: 'count-asc', label: 'Menos erros' },
+  ...nameSortOptions,
+] as const;
+
+function ReportSortSelect({ label, value, options, onChange }: {
+  label: string;
+  value: ReportSort;
+  options: readonly { value: ReportSort; label: string }[];
+  onChange: (value: ReportSort) => void;
+}) {
+  return (
+    <div className="w-40 max-w-full">
+      <Select size="sm" aria-label={label} value={value} onValueChange={(next) => {
+        const option = options.find(item => item.value === next);
+        if (option) onChange(option.value);
+      }}>
+        {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </Select>
+    </div>
+  );
+}
 
 export function ReportsScreen() {
   const today = useToday();
@@ -69,6 +116,9 @@ export function ReportsScreen() {
   const timeGranularity: Granularity = pendingPreferences.reportTimeGranularity ?? settings?.reportTimeGranularity ?? 'week';
   const periodDays = pendingPreferences.reportPeriodDays ?? settings?.reportPeriodDays ?? '60';
   const [preferenceError, setPreferenceError] = useState<string | null>(null);
+  const [accuracySort, setAccuracySort] = useState<ReportSort>('metric-desc');
+  const [progressSort, setProgressSort] = useState<ReportSort>('default');
+  const [reinforcementSort, setReinforcementSort] = useState<ReportSort>('metric-asc');
 
   async function saveReportPreference<K extends keyof ReportPreferences>(key: K, value: NonNullable<ReportPreferences[K]>) {
     const request = Symbol();
@@ -105,7 +155,9 @@ export function ReportsScreen() {
   // General Totals
   const questionTotals = useMemo(() => sumQuestions(questionLogs), [questionLogs]);
   const topicsProg = useMemo(() => topicProgress(topics), [topics]);
-  const disciplineProgress = useMemo(() => topicProgressByDiscipline(topics, disciplines), [topics, disciplines]);
+  const disciplineProgress = useMemo(() => sortReportRows(topicProgressByDiscipline(topics, disciplines), progressSort, {
+    name: d => d.name, metric: d => d.percent, count: d => d.completed,
+  }), [topics, disciplines, progressSort]);
   const history = settings?.topicProgressHistory;
   const topicData = useMemo(
     () => topicProgressSeries(history ?? [], topicsProg, startDate, today, timeGranularity),
@@ -124,19 +176,24 @@ export function ReportsScreen() {
   const accuracyData = useMemo(() => accuracyPoints.filter(p => p.accuracy !== null), [accuracyPoints]);
 
   const discAccuracy = useMemo(() => {
-    return accuracyByDiscipline(questionLogs, disciplines).sort((a, b) => {
+    const rows = accuracyByDiscipline(questionLogs, disciplines).sort((a, b) => {
       const accA = a.accuracy ?? -1;
       const accB = b.accuracy ?? -1;
       if (accB !== accA) return accB - accA;
       if (b.total !== a.total) return b.total - a.total;
       return a.name.localeCompare(b.name, 'pt-BR');
     });
-  }, [questionLogs, disciplines]);
+    return sortReportRows(rows, accuracySort, {
+      name: d => d.name, metric: d => d.accuracy, count: d => d.total,
+    });
+  }, [questionLogs, disciplines, accuracySort]);
 
   // Worst performing topics
   const worstPerforming = useMemo(() => {
-    return worstTopics(questionLogs, topics, 6);
-  }, [questionLogs, topics]);
+    return sortReportRows(worstTopics(questionLogs, topics, 6), reinforcementSort, {
+      name: t => t.title, metric: t => t.accuracy, count: t => t.incorrect,
+    });
+  }, [questionLogs, topics, reinforcementSort]);
 
   const studiedMinutes = sessions.reduce((acc, s) => acc + s.actualSeconds / 60, 0);
   const completedSessions = sessions.filter(s => s.status === 'concluida').length;
@@ -313,6 +370,8 @@ export function ReportsScreen() {
         <Card
           title="Desempenho por disciplina"
           description="Taxa de acerto e questões resolvidas em todo o histórico."
+          actionsClassName="ml-auto"
+          actions={<ReportSortSelect label="Ordenar desempenho por disciplina" value={accuracySort} options={accuracySortOptions} onChange={setAccuracySort} />}
         >
           {discAccuracy.some((d) => d.total > 0) ? (
             <ul role="list" className="space-y-2">
@@ -361,6 +420,8 @@ export function ReportsScreen() {
           <Card
             title="Progresso por disciplina"
             description="Percentual de tópicos concluídos ou dominados."
+            actionsClassName="ml-auto"
+            actions={<ReportSortSelect label="Ordenar progresso por disciplina" value={progressSort} options={progressSortOptions} onChange={setProgressSort} />}
             className="@min-[48rem]:grid @min-[48rem]:min-h-0 @min-[48rem]:grid-rows-[auto_minmax(0,1fr)]"
             bodyClassName="@min-[48rem]:overflow-y-auto"
           >
@@ -392,6 +453,8 @@ export function ReportsScreen() {
           <Card
             title="Conteúdos para reforçar"
             description="Priorize os tópicos com menor taxa de acerto."
+            actionsClassName="ml-auto"
+            actions={<ReportSortSelect label="Ordenar conteúdos para reforçar" value={reinforcementSort} options={reinforcementSortOptions} onChange={setReinforcementSort} />}
             className="@min-[48rem]:grid @min-[48rem]:min-h-0 @min-[48rem]:grid-rows-[auto_minmax(0,1fr)]"
             bodyClassName="@min-[48rem]:overflow-y-auto"
           >
