@@ -317,22 +317,6 @@ export async function restoreBackup(backup: BackupFile): Promise<void> {
   await waitForPendingSync();
 }
 
-/* ------------------------- Exportação em CSV ------------------------- */
-
-function csvCell(value: unknown): string {
-  if (value === null || value === undefined) return '';
-  const raw = String(value);
-  const text = typeof value === 'string' && /^(?:[\s\uFEFF]*[=+\-@＝＋－＠]|[\t\r\n])/.test(raw)
-    ? `'${raw}`
-    : raw;
-  return /[";\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
-/** CSV com separador ";" (padrão de planilhas em pt-BR). */
-export function toCsv(headers: string[], rows: unknown[][]): string {
-  return '\uFEFF' + [headers, ...rows].map((r) => r.map(csvCell).join(';')).join('\r\n');
-}
-
 export function downloadFile(filename: string, content: string, mime: string): void {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);

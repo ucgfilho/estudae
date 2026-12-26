@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ResponsiveContainer,
   BarChart,
@@ -13,7 +14,6 @@ import {
 } from 'recharts';
 import {
   Download,
-  FileSpreadsheet,
   AlertTriangle,
   Clock,
   CheckCircle,
@@ -46,7 +46,8 @@ import {
 } from '../domain/metrics';
 import { formatMinutes, formatPercent, formatInteger, plural } from '../lib/format';
 import { addDays, type DateKey } from '../lib/dates';
-import { toCsv, downloadFile } from '../services/backup';
+import { PerformancePdfReport } from '../components/reports/PerformancePdfReport';
+import { getActiveContestProfile } from '../services/contests';
 import type { Settings } from '../db/types';
 
 type ReportPreferences = Pick<Settings, 'reportTimeGranularity' | 'reportPeriodDays'>;
@@ -116,11 +117,9 @@ export function ReportsScreen() {
   }, [sessions, startDate, today, timeGranularity]);
 
   // Accuracy evolution series
-  const accuracyData = useMemo(() => {
-    return accuracySeries(questionLogs, startDate, today, timeGranularity).filter(
-      (p) => p.accuracy !== null
-    );
-  }, [questionLogs, startDate, today, timeGranularity]);
+  const accuracyPoints = useMemo(() => accuracySeries(questionLogs, startDate, today, timeGranularity),
+    [questionLogs, startDate, today, timeGranularity]);
+  const accuracyData = useMemo(() => accuracyPoints.filter(p => p.accuracy !== null), [accuracyPoints]);
 
   const discAccuracy = useMemo(() => {
     return accuracyByDiscipline(questionLogs, disciplines).sort((a, b) => {
@@ -137,27 +136,9 @@ export function ReportsScreen() {
     return worstTopics(questionLogs, topics, 6);
   }, [questionLogs, topics]);
 
-  const handleExportQuestionsCsv = () => {
-    const headers = ['ID', 'Data', 'Disciplina', 'Topico', 'Banca_Fonte', 'Total', 'Acertos', 'Erros', 'Branco', 'TempoMin', 'Observacoes'];
-    const rows = questionLogs.map((q) => {
-      const d = discMap.get(q.disciplineId)?.name ?? q.disciplineId;
-      const t = q.topicId ? topics.find((x) => x.id === q.topicId)?.title ?? '' : '';
-      return [q.id, q.date, d, t, q.source, q.total, q.correct, q.incorrect, q.blank, q.durationMinutes ?? '', q.notes];
-    });
-    const csv = toCsv(headers, rows);
-    downloadFile(`questoes_bnb_${today}.csv`, csv, 'text/csv;charset=utf-8');
-  };
-
-  const handleExportSessionsCsv = () => {
-    const headers = ['ID', 'Data', 'Disciplina', 'Topico', 'Status', 'PlanejadoMin', 'RealizadoSeg', 'Objetivo', 'Observacoes'];
-    const rows = sessions.map((s) => {
-      const d = discMap.get(s.disciplineId)?.name ?? s.disciplineId;
-      const t = s.topicId ? topics.find((x) => x.id === s.topicId)?.title ?? '' : '';
-      return [s.id, s.date, d, t, s.status, s.plannedMinutes, s.actualSeconds, s.objective, s.notes];
-    });
-    const csv = toCsv(headers, rows);
-    downloadFile(`sessoes_bnb_${today}.csv`, csv, 'text/csv;charset=utf-8');
-  };
+  const studiedMinutes = sessions.reduce((acc, s) => acc + s.actualSeconds / 60, 0);
+  const completedSessions = sessions.filter(s => s.status === 'concluida').length;
+  const contest = getActiveContestProfile();
 
   const handleExportChartsPdf = () => window.print();
 
@@ -167,37 +148,19 @@ export function ReportsScreen() {
         title="Desempenho"
         description="Acompanhe seu progresso no edital, suas horas de estudo e sua taxa de acerto por matéria."
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="secondary" size="sm" icon={<FileSpreadsheet className="size-4" />} onClick={handleExportSessionsCsv}>
-              Exportar sessões (CSV)
-            </Button>
-            <Button variant="secondary" size="sm" icon={<FileSpreadsheet className="size-4" />} onClick={handleExportQuestionsCsv}>
-              Exportar questões (CSV)
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<Download className="size-4" />}
-              onClick={handleExportChartsPdf}
-            >
-              Exportar Dados em PDF
-            </Button>
-          </div>
+          <Button variant="secondary" size="sm" icon={<Download className="size-4" />} onClick={handleExportChartsPdf}>
+            Exportar Dados em PDF
+          </Button>
         }
       />
 
       {/* Global Summary Statistics */}
-      <section className="reports-print-area flex flex-col gap-4 @min-[40rem]:gap-6" aria-label="Dados de desempenho para exportação">
-      <header className="reports-print-heading" aria-hidden="true">
-        <p className="reports-print-eyebrow">BANCO DO NORDESTE · DESEMPENHO</p>
-        <h1>Relatório de desempenho</h1>
-        <p>Período: {periodDays === 'all' ? 'Todo o período' : `Últimos ${periodDays} dias`} · Agrupamento {timeGranularity === 'day' ? 'diário' : timeGranularity === 'week' ? 'semanal' : 'mensal'} · Emitido em {today}</p>
-      </header>
+      <section className="flex flex-col gap-4 @min-[40rem]:gap-6" aria-label="Dados de desempenho">
       <div className="stats-grid">
         <StatCard
           label="Tempo estudado"
-          value={formatMinutes(sessions.reduce((acc, s) => acc + s.actualSeconds / 60, 0))}
-          hint={`${sessions.filter((s) => s.status === 'concluida').length} sessões concluídas`}
+          value={formatMinutes(studiedMinutes)}
+          hint={`${completedSessions} sessões concluídas`}
           icon={<Clock className="size-4" />}
         />
         <StatCard
@@ -219,9 +182,9 @@ export function ReportsScreen() {
         />
       </div>
 
-      {preferenceError && <p role="alert" className="reports-print-hide text-sm text-danger">{preferenceError}</p>}
+      {preferenceError && <p role="alert" className="text-sm text-danger">{preferenceError}</p>}
       {/* Granularity & Time Filter Bar */}
-      <div className="reports-print-hide flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
         <div className="flex flex-col min-[28rem]:flex-row min-[28rem]:items-center gap-1 min-[28rem]:gap-2">
           <span className="text-xs font-medium text-fg-muted">Agrupamento:</span>
           <Segmented
@@ -437,6 +400,17 @@ export function ReportsScreen() {
         </Card>
       </div>
       </section>
+
+      {typeof document !== 'undefined' && createPortal(
+        <PerformancePdfReport
+          contestName={settings?.contestName || contest.name}
+          contestRole={settings?.contestRole || contest.role}
+          today={today} startDate={startDate} granularity={timeGranularity} periodDays={periodDays}
+          studiedMinutes={studiedMinutes} completedSessions={completedSessions} questionTotals={questionTotals}
+          progress={topicsProg} reviews={revBuckets} studyData={studyData} accuracyData={accuracyPoints}
+          topicData={topicData} disciplineData={discAccuracy} worstTopics={worstPerforming}
+        />, document.body,
+      )}
 
       {/* Gamification & Consistency Progression (Acompanhamento) */}
       <RankCard

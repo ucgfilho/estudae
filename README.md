@@ -23,7 +23,7 @@ personalizados com edital verticalizado.
 - Revisões organizadas por vencimento, com ações de concluir, adiar e reabrir.
 - Simulados com folha de respostas, resultado e caderno de erros.
 - Gerenciamento hierárquico de disciplinas, tópicos e subtópicos.
-- Relatórios por dia, semana ou mês e exportação de sessões e questões em CSV.
+- Relatórios por dia, semana ou mês e exportação em PDF com indicadores, gráficos e tabelas de desempenho.
 - Configuração de metas, tema, data da prova, intervalos de revisão e backup
   ou restauração dos dados em JSON.
 

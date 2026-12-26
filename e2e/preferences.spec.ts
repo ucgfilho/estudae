@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { button, expect, navigate, test } from './workspace';
 
-test('relatórios mantêm filtros ao navegar e exportam sessões e questões', async ({ workspace: page }) => {
+test('relatórios mantêm filtros e exportam somente o PDF completo', async ({ workspace: page }) => {
   await navigate(page, 'Desempenho');
   await button(page, 'Diário').click();
   await button(page, '30 dias').click();
@@ -10,17 +10,16 @@ test('relatórios mantêm filtros ao navegar e exportam sessões e questões', a
   for (const label of ['Diário', '30 dias']) {
     await expect(button(page, label)).toHaveAttribute('aria-pressed', 'true');
   }
-  for (const label of ['Exportar sessões (CSV)', 'Exportar questões (CSV)']) {
-    const downloading = page.waitForEvent('download');
-    await button(page, label).click();
-    const file = await downloading;
-    expect(file.suggestedFilename()).toMatch(/\.csv$/);
-    expect((await readFile((await file.path())!, 'utf8')).trim()).not.toBe('');
-  }
+  await expect(page.getByRole('button', { name: /Exportar.*CSV/i })).toHaveCount(0);
   await expect(button(page, 'Exportar Dados em PDF')).toBeVisible();
   await page.emulateMedia({ media: 'print' });
-  await expect(page.getByText('Relatório de desempenho', { exact: true })).toBeVisible();
-  await expect(page.getByText('Tempo estudado', { exact: true })).toBeVisible();
+  await expect(page.locator('.pdf-document').getByText('Relatório de desempenho', { exact: true })).toBeVisible();
+  const report = page.locator('.pdf-document');
+  await expect(report.getByText('Tempo estudado', { exact: true })).toBeVisible();
+  await expect(report.getByText('Desempenho por disciplina', { exact: true })).toBeVisible();
+  await expect(report.getByText('Evolução dos tópicos em abordagem', { exact: true })).toBeVisible();
+  await expect(report.getByText(/Patente|XP/)).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Patente' })).toBeHidden();
   await expect(page.getByText('Agrupamento:', { exact: true })).toBeHidden();
   await expect(page.getByRole('link', { name: 'Calendário' })).toBeHidden();
 });

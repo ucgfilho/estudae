@@ -21,7 +21,6 @@ import {
   createBackup,
   validateBackup,
   restoreBackup,
-  toCsv,
 } from '../../services/backup';
 import { completeReview, reconcileReviewsAndErrorNotes, saveErrorNote, saveQuestionLog, scheduleTopicReviews } from '../../services/performance';
 import { createTopic, deleteAllTopics, importTopics, setTopicStatus, updateTopic } from '../../services/topics';
@@ -40,11 +39,6 @@ describe('services/persistence & workflows', () => {
     const pending = [{ status: 'pendente' as const, intervalDays: 30 }];
     expect(reviewsAffectedByNewIntervals(pending, [1, 7, 30], [1, 7, 10, 30])[0].intervalDays).toBe(10);
     expect(reviewsAffectedByNewIntervals(pending, [1, 7, 30], [1, 7, 30, 40])).toEqual([]);
-  });
-
-  it('exporta texto potencialmente interpretável como fórmula e mantém números tipados', () => {
-    expect(toCsv(['Observação', 'Saldo'], [['@exemplo', -3], ['texto;com separador', 2]]))
-      .toBe("\uFEFFObservação;Saldo\r\n'@exemplo;-3\r\n\"texto;com separador\";2");
   });
 
   it('initializes with the 8 mandatory disciplines and default settings', async () => {
