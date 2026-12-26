@@ -1,6 +1,6 @@
 import { PdfBar, PdfDocument, PdfEmpty, PdfMetric, PdfSection } from '../pdf/PdfDocument';
 import { PdfSeriesChart } from '../pdf/PdfSeriesChart';
-import type { AccuracyPoint, DisciplineAccuracy, Granularity, QuestionTotals, ReviewBuckets, StudyTimePoint, TopicAccuracy, TopicProgress, topicProgressSeries } from '../../domain/metrics';
+import type { AccuracyPoint, DisciplineAccuracy, DisciplineProgress, Granularity, QuestionTotals, ReviewBuckets, StudyTimePoint, TopicAccuracy, TopicProgress, topicProgressSeries } from '../../domain/metrics';
 import { formatDate, type DateKey } from '../../lib/dates';
 import { formatInteger, formatMinutes, formatPercent } from '../../lib/format';
 
@@ -11,7 +11,7 @@ interface PerformancePdfReportProps {
   progress: TopicProgress; reviews: ReviewBuckets;
   studyData: StudyTimePoint[]; accuracyData: AccuracyPoint[];
   topicData: ReturnType<typeof topicProgressSeries>;
-  disciplineData: DisciplineAccuracy[]; worstTopics: TopicAccuracy[];
+  disciplineData: DisciplineAccuracy[]; disciplineProgress: DisciplineProgress[]; worstTopics: TopicAccuracy[];
 }
 
 const COLORS = { blue: '#1e40af', green: '#18774b', red: '#b33c3c', gray: '#aebaca', gold: '#a16b11' };
@@ -34,7 +34,7 @@ function Distribution({ title, items }: { title: string; items: { label: string;
 
 export function PerformancePdfReport({ contestName, contestRole, today, startDate, granularity, periodDays,
   studiedMinutes, completedSessions, questionTotals, progress, reviews, studyData, accuracyData, topicData,
-  disciplineData, worstTopics }: PerformancePdfReportProps) {
+  disciplineData, disciplineProgress, worstTopics }: PerformancePdfReportProps) {
   const granularityLabel = { day: 'Diário', week: 'Semanal', month: 'Mensal' }[granularity];
   const disciplines = new Map(disciplineData.map(discipline => [discipline.disciplineId, discipline.name]));
   const timeRows = studyData.filter(point => point.studiedMinutes > 0 || point.plannedMinutes > 0);
@@ -98,6 +98,18 @@ export function PerformancePdfReport({ contestName, contestRole, today, startDat
       </table> : <PdfEmpty>Nenhuma disciplina cadastrada.</PdfEmpty>}
       <p className="pdf-note">— indica ausência de respostas avaliáveis, não uma taxa de 0%.</p>
     </PdfSection>
+    <PdfSection title="Progresso por disciplina" description="Tópicos ativos concluídos ou dominados em cada matéria.">
+      {disciplineProgress.length ? <table className="pdf-table">
+        <colgroup><col style={{ width: '46%' }} /><col span={2} style={{ width: '17%' }} /><col style={{ width: '20%' }} /></colgroup>
+        <thead><tr><th>Disciplina</th><th className={num}>Tópicos</th><th className={num}>Concluídos</th><th className={num}>Progresso</th></tr></thead>
+        <tbody>{disciplineProgress.map(d => <tr key={d.disciplineId}>
+          <td><strong>{d.name}</strong></td><td className={num}>{integer(d.total)}</td><td className={num}>{integer(d.completed)}</td>
+          <td className={num}><strong>{percent(d.percent)}</strong>{d.percent !== null && <PdfBar value={d.percent} />}</td>
+        </tr>)}</tbody>
+      </table> : <PdfEmpty>Nenhuma matéria cadastrada.</PdfEmpty>}
+      <p className="pdf-note">— indica ausência de tópicos ativos.</p>
+    </PdfSection>
+
     <PdfSection title="Conteúdos para reforçar" description="Até seis tópicos com as menores taxas de acerto, conforme a tela de desempenho.">
       {worstTopics.length ? <table className="pdf-table">
         <colgroup><col style={{ width: '45%' }} /><col span={4} style={{ width: '10%' }} /><col style={{ width: '15%' }} /></colgroup>

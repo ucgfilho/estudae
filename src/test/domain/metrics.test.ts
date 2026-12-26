@@ -4,6 +4,7 @@ import {
   sumQuestions,
   studyStreak,
   topicProgress,
+  topicProgressByDiscipline,
   topicProgressSeries,
   worstTopics,
   accuracyByDiscipline,
@@ -229,6 +230,15 @@ describe('domain/metrics - topics and worst performers', () => {
     expect(progress.mastered).toBe(1);
     expect(progress.inProgress).toBe(1);
     expect(progress.percent).toBeCloseTo(66.67, 1);
+
+    const disciplines: Discipline[] = [
+      { id: 'redes', name: 'Redes', color: '#000000', active: true, order: 1, kind: 'technical' },
+      { id: 'arquitetura', name: 'Arquitetura', color: '#ffffff', active: true, order: 0, kind: 'technical' },
+    ];
+    expect(topicProgressByDiscipline(topics, disciplines)).toEqual([
+      { disciplineId: 'arquitetura', name: 'Arquitetura', color: '#ffffff', ...progress },
+      { disciplineId: 'redes', name: 'Redes', color: '#000000', total: 0, completed: 0, mastered: 0, inProgress: 0, percent: null, approachedPercent: null },
+    ]);
   });
 
   it('identifies worst performing topics', () => {

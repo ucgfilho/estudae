@@ -21,6 +21,10 @@ const fixture: ComponentProps<typeof PerformancePdfReport> = {
     { disciplineId: 'sql', name: 'Banco de Dados', color: '#123456', total: 100, correct: 72, incorrect: 18, blank: 10, accuracy: 80 },
     { disciplineId: 'redes', name: 'Redes', color: '#123456', total: 0, correct: 0, incorrect: 0, blank: 0, accuracy: null },
   ],
+  disciplineProgress: [
+    { disciplineId: 'sql', name: 'Banco de Dados', color: '#123456', total: 10, completed: 3, mastered: 1, inProgress: 2, percent: 30, approachedPercent: 50 },
+    { disciplineId: 'redes', name: 'Redes', color: '#123456', total: 0, completed: 0, mastered: 0, inProgress: 0, percent: null, approachedPercent: null },
+  ],
   worstTopics: [{ topicId: 'transacoes', disciplineId: 'sql', title: 'Transações', total: 10, correct: 4, incorrect: 5, blank: 1, accuracy: 4 / 9 * 100 }],
 };
 
@@ -39,6 +43,9 @@ describe('Modelo oficial de relatório PDF', () => {
     expect(within(discipline).getByText('80%')).toBeInTheDocument();
     const noData = rows.find(row => row.textContent?.includes('Redes'))!;
     expect(within(noData).getByText('—')).toBeInTheDocument();
+    const progressTable = report.getByText('Progresso por disciplina').closest('section')!;
+    expect(within(progressTable).getByText('30%')).toBeInTheDocument();
+    expect(within(progressTable).getByText('—')).toBeInTheDocument();
     expect(report.getByText('Transações')).toBeInTheDocument();
     expect(report.getByText('Backup de 03/12/2026')).toBeInTheDocument();
     expect(report.queryByText(/Patente|\bXP\b/)).not.toBeInTheDocument();
@@ -46,7 +53,7 @@ describe('Modelo oficial de relatório PDF', () => {
 
   it('trata ausência de dados sem fabricar percentuais', () => {
     render(<PerformancePdfReport {...fixture} questionTotals={{ total: 0, correct: 0, incorrect: 0, blank: 0, accuracy: null }}
-      studyData={[]} accuracyData={[]} topicData={[]} disciplineData={[]} worstTopics={[]} />);
+      studyData={[]} accuracyData={[]} topicData={[]} disciplineData={[]} disciplineProgress={[]} worstTopics={[]} />);
     expect(screen.getAllByText('Sem dados no período selecionado.')).toHaveLength(4);
     expect(screen.getByText('Nenhuma disciplina cadastrada.')).toBeInTheDocument();
     expect(screen.getByText('Nenhum ponto crítico identificado.')).toBeInTheDocument();

@@ -12,11 +12,20 @@ test('relatórios mantêm filtros e exportam somente o PDF completo', async ({ w
   }
   await expect(page.getByRole('button', { name: /Exportar.*CSV/i })).toHaveCount(0);
   await expect(button(page, 'Exportar Dados em PDF')).toBeVisible();
+  const progress = page.getByRole('heading', { name: 'Progresso por disciplina', exact: true }).locator('xpath=ancestor::section[1]');
+  const reinforcement = page.getByRole('heading', { name: 'Conteúdos para reforçar', exact: true }).locator('xpath=ancestor::section[1]');
+  const [progressBox, reinforcementBox] = await Promise.all([progress.boundingBox(), reinforcement.boundingBox()]);
+  expect(progressBox).not.toBeNull();
+  expect(reinforcementBox).not.toBeNull();
+  expect(progressBox!.height).toBeCloseTo(reinforcementBox!.height, 0);
+  expect(progressBox!.y).toBeLessThan(reinforcementBox!.y);
+  await expect(progress.getByRole('progressbar').first()).toBeVisible();
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.pdf-document').getByText('Relatório de desempenho', { exact: true })).toBeVisible();
   const report = page.locator('.pdf-document');
   await expect(report.getByText('Tempo estudado', { exact: true })).toBeVisible();
   await expect(report.getByText('Desempenho por disciplina', { exact: true })).toBeVisible();
+  await expect(report.getByText('Progresso por disciplina', { exact: true })).toBeVisible();
   await expect(report.getByText('Evolução dos tópicos em abordagem', { exact: true })).toBeVisible();
   await expect(report.getByText(/Patente|XP/)).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Patente' })).toBeHidden();

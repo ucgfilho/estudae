@@ -21,7 +21,7 @@ import {
 import { updateSettings } from '../services/settings';
 import { errorMessage } from '../lib/utils';
 import { Button } from '../components/ui/Button';
-import { Card, PageHeader, StatCard, Segmented, EmptyState, DisciplineDot, Badge } from '../components/ui/Display';
+import { Card, PageHeader, StatCard, Segmented, EmptyState, DisciplineDot, Badge, ProgressBar } from '../components/ui/Display';
 import {
   useDisciplines,
   useTopics,
@@ -40,6 +40,7 @@ import {
   studyTimeSeries,
   accuracySeries,
   topicProgress,
+  topicProgressByDiscipline,
   topicProgressSeries,
   reviewBuckets,
   type Granularity,
@@ -104,6 +105,7 @@ export function ReportsScreen() {
   // General Totals
   const questionTotals = useMemo(() => sumQuestions(questionLogs), [questionLogs]);
   const topicsProg = useMemo(() => topicProgress(topics), [topics]);
+  const disciplineProgress = useMemo(() => topicProgressByDiscipline(topics, disciplines), [topics, disciplines]);
   const history = settings?.topicProgressHistory;
   const topicData = useMemo(
     () => topicProgressSeries(history ?? [], topicsProg, startDate, today, timeGranularity),
@@ -305,7 +307,7 @@ export function ReportsScreen() {
 
       <TopicProgressCharts data={topicData} />
 
-      {/* Two columns: Accuracy by Discipline & Worst Performing Topics */}
+      {/* Two columns: Accuracy by Discipline & Discipline Progress / Worst Performing Topics */}
       <div className="grid gap-6 @min-[48rem]:grid-cols-2">
         {/* Disciplines Accuracy */}
         <Card
@@ -355,49 +357,81 @@ export function ReportsScreen() {
           )}
         </Card>
 
-        {/* Worst Performing Topics */}
-        <Card
-          title="Conteúdos para reforçar"
-          description="Priorize os tópicos com menor taxa de acerto."
-          className="@min-[48rem]:grid @min-[48rem]:grid-rows-[auto_minmax(0,1fr)] @min-[48rem]:[contain:size]"
-          bodyClassName="@min-[48rem]:overflow-y-auto"
-        >
-          {worstPerforming.length > 0 ? (
-            <div className="space-y-3">
-              {worstPerforming.map((item) => {
-                const d = discMap.get(item.disciplineId);
-                return (
-                  <div
-                    key={item.topicId}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2 rounded-lg bg-danger-soft/10 text-xs"
-                  >
-                    <div className="min-w-0 wrap-anywhere">
-                      <div className="flex items-start gap-1 font-semibold text-fg">
-                        <AlertTriangle className="size-3.5 text-danger shrink-0" />
-                        <span>{item.title}</span>
+        <div className="grid min-w-0 gap-6 @min-[48rem]:min-h-[36rem] @min-[48rem]:grid-rows-[repeat(2,minmax(0,1fr))] @min-[48rem]:[contain:size]">
+          <Card
+            title="Progresso por disciplina"
+            description="Percentual de tópicos concluídos ou dominados."
+            className="@min-[48rem]:grid @min-[48rem]:min-h-0 @min-[48rem]:grid-rows-[auto_minmax(0,1fr)]"
+            bodyClassName="@min-[48rem]:overflow-y-auto"
+          >
+            {disciplineProgress.length > 0 ? (
+              <ul role="list" className="space-y-2">
+                {disciplineProgress.map(d => (
+                  <li key={d.disciplineId} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5 rounded-lg bg-surface-muted px-3 py-2">
+                    <div className="flex min-w-0 items-start gap-2">
+                      <span className="grid h-[1lh] shrink-0 place-items-center"><DisciplineDot color={d.color} /></span>
+                      <h3 className="text-sm font-semibold text-fg wrap-anywhere">{d.name}</h3>
+                    </div>
+                    <span className="text-sm font-bold tabular-nums text-fg">{formatPercent(d.percent)}</span>
+                    <p className="col-span-2 pl-4 text-xs text-fg-muted">
+                      {d.total > 0 ? `${formatInteger(d.completed)} de ${formatInteger(d.total)} tópicos concluídos` : 'Sem tópicos ativos'}
+                    </p>
+                    {d.percent !== null && (
+                      <ProgressBar className="col-span-2 h-1.5" value={d.completed} max={d.total}
+                        label={`Progresso de ${d.name}`} tone={d.completed === d.total ? 'success' : 'primary'} />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState title="Nenhuma matéria cadastrada" description="Cadastre matérias e tópicos para acompanhar o progresso." />
+            )}
+          </Card>
+
+          {/* Worst Performing Topics */}
+          <Card
+            title="Conteúdos para reforçar"
+            description="Priorize os tópicos com menor taxa de acerto."
+            className="@min-[48rem]:grid @min-[48rem]:min-h-0 @min-[48rem]:grid-rows-[auto_minmax(0,1fr)]"
+            bodyClassName="@min-[48rem]:overflow-y-auto"
+          >
+            {worstPerforming.length > 0 ? (
+              <div className="space-y-3">
+                {worstPerforming.map((item) => {
+                  const d = discMap.get(item.disciplineId);
+                  return (
+                    <div
+                      key={item.topicId}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2 rounded-lg bg-danger-soft/10 text-xs"
+                    >
+                      <div className="min-w-0 wrap-anywhere">
+                        <div className="flex items-start gap-1 font-semibold text-fg">
+                          <AlertTriangle className="size-3.5 text-danger shrink-0" />
+                          <span>{item.title}</span>
+                        </div>
+                        <div className="text-fg-muted mt-1">{d?.name}</div>
                       </div>
-                      <div className="text-fg-muted mt-1">{d?.name}</div>
+                      <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
+                        <span className="text-fg-subtle">
+                          {item.correct}A / {item.incorrect}E
+                        </span>
+                        <Badge tone="danger" className="font-bold">
+                          {formatPercent(item.accuracy)}
+                        </Badge>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
-                      <span className="text-fg-subtle">
-                        {item.correct}A / {item.incorrect}E
-                      </span>
-                      <Badge tone="danger" className="font-bold">
-                        {formatPercent(item.accuracy)}
-                      </Badge>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <EmptyState
-              icon={<CheckCircle className="size-6" />}
-              title="Nenhum ponto crítico identificado"
-              description="Registre questões com um tópico para descobrir quais conteúdos precisam de reforço."
-            />
-          )}
-        </Card>
+                  );
+                })}
+              </div>
+            ) : (
+              <EmptyState
+                icon={<CheckCircle className="size-6" />}
+                title="Nenhum ponto crítico identificado"
+                description="Registre questões com um tópico para descobrir quais conteúdos precisam de reforço."
+              />
+            )}
+          </Card>
+        </div>
       </div>
       </section>
 
@@ -408,7 +442,7 @@ export function ReportsScreen() {
           today={today} startDate={startDate} granularity={timeGranularity} periodDays={periodDays}
           studiedMinutes={studiedMinutes} completedSessions={completedSessions} questionTotals={questionTotals}
           progress={topicsProg} reviews={revBuckets} studyData={studyData} accuracyData={accuracyPoints}
-          topicData={topicData} disciplineData={discAccuracy} worstTopics={worstPerforming}
+          topicData={topicData} disciplineData={discAccuracy} disciplineProgress={disciplineProgress} worstTopics={worstPerforming}
         />, document.body,
       )}
 

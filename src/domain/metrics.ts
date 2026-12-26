@@ -331,6 +331,24 @@ export function topicProgress(topics: readonly Topic[]): TopicProgress {
   };
 }
 
+export interface DisciplineProgress extends TopicProgress {
+  disciplineId: string;
+  name: string;
+  color: string;
+}
+
+/** Cobertura atual do edital por disciplina, seguindo a mesma regra do progresso global. */
+export function topicProgressByDiscipline(topics: readonly Topic[], disciplines: readonly Discipline[]): DisciplineProgress[] {
+  return [...disciplines]
+    .sort((a, b) => a.order - b.order)
+    .map(d => ({
+      disciplineId: d.id,
+      name: d.name,
+      color: d.color,
+      ...topicProgress(topics.filter(t => t.disciplineId === d.id)),
+    }));
+}
+
 export function recordTopicProgress(
   history: TopicProgressSnapshot[] | undefined,
   progress: Pick<TopicProgress, 'total' | 'completed' | 'inProgress'>,
