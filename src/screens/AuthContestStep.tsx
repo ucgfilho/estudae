@@ -44,7 +44,7 @@ export function AuthContestStep({ value, onChange, onReadingFileChange, disabled
       </div>
 
       {custom ? (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div key="custom" className="auth-contest-panel grid gap-3 sm:grid-cols-2">
           <Field label="Nome do concurso" required>
             <Input name="customContestName" placeholder="Ex.: Petrobras" value={value.customName ?? ''}
               onChange={e => onChange({ ...value, customName: e.target.value })} />
@@ -55,7 +55,7 @@ export function AuthContestStep({ value, onChange, onReadingFileChange, disabled
           </Field>
         </div>
       ) : (
-        <>
+        <div key="catalog" className="auth-contest-panel space-y-4">
           <Field label="Buscar no catálogo">
             <InputWithIcon type="search" placeholder="Nome, cargo ou banca" value={query}
               onChange={e => setQuery(e.target.value)} icon={<Search />} />
@@ -82,13 +82,13 @@ export function AuthContestStep({ value, onChange, onReadingFileChange, disabled
             </div>
           </fieldset>
           {value.templateId && (
-            <p className="text-xs text-fg-muted">Selecionado · {contests.find(item => item.id === value.templateId)?.role}</p>
+            <p key={value.templateId} className="auth-selection text-xs text-fg-muted">Selecionado · {contests.find(item => item.id === value.templateId)?.role}</p>
           )}
-        </>
+        </div>
       )}
 
       {value.templateId && (
-        <details key={value.templateId} className="group rounded-lg border border-border">
+        <details key={value.templateId} className="auth-edital group rounded-lg border border-border">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-medium text-fg">
             {value.editalText?.trim() ? 'Edital adicionado' : 'Adicionar edital (opcional)'}
             <ChevronDown className="size-4 shrink-0 text-fg-muted group-open:rotate-180" aria-hidden />

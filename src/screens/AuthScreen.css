@@ -7,7 +7,8 @@
 }
 
 .auth-access-inner {
-  width: min(100%, 27rem);
+  width: 100%;
+  max-width: 27rem;
   min-width: 0;
   border: 1px solid var(--border);
   border-radius: .75rem;
@@ -15,7 +16,15 @@
   padding: clamp(1rem, 4vw, 2rem);
 }
 
-.auth-screen[data-contest-step='true'] .auth-access-inner { width: min(100%, 45rem); }
+.auth-screen[data-contest-step='true'] .auth-access-inner { max-width: 45rem; }
+
+.auth-content-viewport {
+  block-size: var(--auth-content-height, auto);
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}
+
+.auth-content { display: flow-root; }
 
 .auth-header {
   display: grid;
@@ -111,14 +120,81 @@
 .auth-mode-title { display: block; }
 
 @media (prefers-reduced-motion: no-preference) {
+  .auth-access-inner {
+    animation: auth-card-in 360ms var(--ease-emphasized) backwards;
+    transition: max-width 380ms var(--ease-emphasized), background-color 220ms ease, border-color 220ms ease;
+  }
+
+  .auth-content-viewport { transition: block-size 260ms var(--ease-emphasized); }
+  .auth-screen .contest-selector-glow { transition: opacity 260ms ease; }
+  .auth-stage {
+    --auth-stage-offset: -0.75rem;
+    animation: auth-stage-in 360ms var(--ease-emphasized) backwards;
+  }
+  .auth-stage[data-stage='contest'] { --auth-stage-offset: 0.75rem; }
+
   .auth-modes::after { transition: transform 280ms var(--ease-emphasized); }
   .auth-reveal { transition: grid-template-rows 280ms var(--ease-emphasized); }
-  .auth-reveal-content { transition: opacity 180ms ease-out; }
-  .auth-mode-title { animation: auth-title-in 220ms var(--ease-emphasized) both; }
+  .auth-reveal-content { transition: opacity 200ms ease-out; }
+  .auth-mode-title,
+  .auth-step,
+  .auth-step-description,
+  .auth-submit-label,
+  .auth-contest-panel,
+  .auth-selection,
+  .auth-edital,
+  .auth-results > [role='status'] {
+    animation: auth-title-in 260ms var(--ease-emphasized) backwards;
+  }
 
+  .auth-screen :is(button, summary, .auth-option) {
+    transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease,
+      box-shadow 180ms ease, opacity 180ms ease, filter 180ms ease, transform 150ms var(--ease-emphasized);
+  }
+  .auth-screen :is(button, summary):not(:disabled, [aria-disabled='true']):active { transform: scale(.98); }
+  .auth-screen .auth-option:not(:has(:disabled)):active { transform: scale(.99); }
+  .auth-screen .auth-option input:checked { animation: auth-icon-in 220ms var(--ease-emphasized); }
+  .auth-screen :is(.auth-next-icon, .auth-edital summary svg) { transition: transform 200ms var(--ease-emphasized); }
+  .auth-screen .auth-edital summary svg { transition-property: rotate, transform; }
+  .auth-screen :is(.input-base, textarea) {
+    transition: background-color 180ms ease, box-shadow 200ms ease, border-color 180ms ease, opacity 180ms ease;
+  }
+  .auth-screen label { transition: color 180ms ease; }
+  .auth-screen div:has(> input:focus, > .relative > input:focus) > label { color: var(--primary); }
+  .auth-screen .auth-icon-swap,
+  .auth-screen .auth-theme-control svg { animation: auth-icon-in 220ms var(--ease-emphasized) backwards; }
+  .auth-screen [role='alert'] { animation: auth-title-in 240ms var(--ease-emphasized) backwards; }
+  .auth-results > .auth-option { animation: auth-title-in 200ms var(--ease-emphasized) backwards; }
+
+  @media (hover: hover) {
+    .auth-screen button:not(:disabled):hover .auth-next-icon { transform: translateX(3px); }
+    .auth-modes button:enabled:hover { color: var(--primary); }
+    .auth-source:enabled:hover, .auth-filter:enabled:hover { filter: brightness(.97); }
+  }
+
+  @keyframes auth-card-in {
+    from { opacity: 0; transform: translateY(.625rem) scale(.99); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes auth-stage-in {
+    from { opacity: 0; transform: translateX(var(--auth-stage-offset)); }
+    to { opacity: 1; transform: translateX(0); }
+  }
   @keyframes auth-title-in {
-    from { opacity: .5; transform: translateY(.25rem); }
+    from { opacity: 0; transform: translateY(.25rem); }
     to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes auth-icon-in {
+    from { opacity: .5; transform: scale(.8); }
+    to { opacity: 1; transform: scale(1); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-content-viewport { block-size: auto; overflow: visible; }
+  .auth-screen :is(button, summary, input, textarea, label, .auth-option, .auth-content-viewport) {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }
 

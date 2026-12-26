@@ -46,10 +46,12 @@ test('hover de ação, foco por teclado e tema', async ({ page }) => {
   const panel = page.locator('.auth-access-inner');
   for (const width of [320, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    const box = await panel.boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.x + box!.width / 2).toBeCloseTo(width / 2, 0);
-    expect(box!.y + box!.height / 2).toBeCloseTo(450, 0);
+    // A entrada animada pode deslocar o painel nos primeiros frames.
+    await expect.poll(async () => {
+      const box = await panel.boundingBox();
+      if (!box) return Infinity;
+      return Math.max(Math.abs(box.x + box.width / 2 - width / 2), Math.abs(box.y + box.height / 2 - 450));
+    }).toBeLessThanOrEqual(0.5);
   }
   const submit = button(page, 'Entrar na plataforma');
   await submit.hover();

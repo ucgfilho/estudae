@@ -129,84 +129,86 @@ export function AuthScreen({ onRegistrationPending, onAuthenticated }: AuthScree
       <div className="auth-intro">
         <div className="auth-reveal" data-open={isRegister} aria-hidden={!isRegister || undefined}>
           <div className="auth-reveal-content">
-            <p className="auth-step">
+            <p key={step} className="auth-step">
               {choosingContest ? 'Etapa 2 de 2 · Concurso' : 'Etapa 1 de 2 · Seus dados'}
             </p>
           </div>
         </div>
         <h1 ref={heading} tabIndex={-1}>
-          <span key={mode} className="auth-mode-title">
+          <span key={`${mode}-${step}`} className="auth-mode-title">
             {choosingContest ? 'Escolha seu concurso' : isRegister ? 'Crie sua conta' : 'Acesse sua conta'}
           </span>
         </h1>
-        {choosingContest && <p>Escolha no catálogo ou cadastre seu próprio concurso.</p>}
+        {choosingContest && <p className="auth-step-description">Escolha no catálogo ou cadastre seu próprio concurso.</p>}
       </div>
 
-      {choosingContest ? (
-        <form key="contest" onSubmit={handleContest} className="auth-form">
-          <AuthContestStep value={contest} onChange={setContest} onReadingFileChange={setReadingFile} disabled={loading || readingFile} />
-          {error && <Alert tone="danger" onClose={() => setError(null)}>{error}</Alert>}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-            {!registeredSessionId && (
-              <Button variant="ghost" icon={<ArrowLeft size={17} />} disabled={loading || readingFile} onClick={() => {
-                setError(null);
-                setStep('account');
-              }}>Voltar</Button>
-            )}
-            <Button type="submit" variant="primary" size="lg" className="ms-auto" loading={loading} disabled={!contest.templateId || readingFile}>
-              Criar conta e iniciar meu ciclo
-            </Button>
-          </div>
-        </form>
-      ) : (
-        <>
-          <div role="tablist" aria-label="Acesso à plataforma" className="auth-modes" data-register={isRegister} onKeyDown={handleTabKey}>
-            {modes.map(({ id: tab, label }) => (
-              <button key={tab} id={`${id}-${tab}`} type="button" role="tab" data-mode={tab}
-                aria-controls={`${id}-panel`} aria-selected={mode === tab} tabIndex={mode === tab ? 0 : -1}
-                disabled={loading} onClick={() => changeMode(tab)}>{label}</button>
-            ))}
-          </div>
-          <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${mode}`}>
-            <form onSubmit={handleAccount} className="auth-account-form">
-              <RegistrationFields open={isRegister}>
-                <Field label="Seu nome completo" required className="pb-4">
-                  <Input name="name" autoComplete="name" minLength={2} value={name}
-                    onChange={e => setName(e.target.value)} />
-                </Field>
-              </RegistrationFields>
-              <Field label="E-mail" required className="mb-4">
-                <Input type="email" name="email" autoComplete={isRegister ? 'email' : 'username'}
-                  placeholder="seu.email@exemplo.com" value={email} onChange={e => setEmail(e.target.value)} />
-              </Field>
-              <Field label="Senha" required className="auth-password-field" hint={(
-                <span className="auth-reveal" data-open={isRegister} aria-hidden={!isRegister || undefined}>
-                  <span className="auth-reveal-content"><span className="block pt-1">Use pelo menos 8 caracteres.</span></span>
-                </span>
-              )}>
-                <InputWithIcon type={passwordVisible ? 'text' : 'password'} name="password" minLength={isRegister ? 8 : 1}
-                  autoComplete={isRegister ? 'new-password' : 'current-password'} value={password}
-                  onChange={e => setPassword(e.target.value)} icon={<Lock />} endAction={
-                    <IconButton label={passwordVisible ? 'Ocultar senha' : 'Mostrar senha'}
-                      icon={passwordVisible ? <EyeOff size={17} /> : <Eye size={17} />}
-                      onClick={() => setPasswordVisible(!passwordVisible)} />
-                  } />
-              </Field>
-              <RegistrationFields open={isRegister}>
-                <Field label="Confirmar senha" required className="pt-4">
-                  <Input type="password" name="confirmPassword" minLength={8} autoComplete="new-password"
-                    value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} />
-                </Field>
-              </RegistrationFields>
-              {error && <div className="mt-4"><Alert tone="danger" onClose={() => setError(null)}>{error}</Alert></div>}
-              <Button type="submit" variant="primary" size="lg" className="mt-4 w-full" loading={loading}>
-                {isRegister ? 'Próximo' : 'Entrar na plataforma'}
-                <ArrowRight size={17} aria-hidden />
+      <div key={step} className="auth-stage" data-stage={step}>
+        {choosingContest ? (
+          <form onSubmit={handleContest} className="auth-form">
+            <AuthContestStep value={contest} onChange={setContest} onReadingFileChange={setReadingFile} disabled={loading || readingFile} />
+            {error && <Alert tone="danger" onClose={() => setError(null)}>{error}</Alert>}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+              {!registeredSessionId && (
+                <Button variant="ghost" icon={<ArrowLeft size={17} />} disabled={loading || readingFile} onClick={() => {
+                  setError(null);
+                  setStep('account');
+                }}>Voltar</Button>
+              )}
+              <Button type="submit" variant="primary" size="lg" className="ms-auto" loading={loading} disabled={!contest.templateId || readingFile}>
+                Criar conta e iniciar meu ciclo
               </Button>
-            </form>
-          </div>
-        </>
-      )}
+            </div>
+          </form>
+        ) : (
+          <>
+            <div role="tablist" aria-label="Acesso à plataforma" className="auth-modes" data-register={isRegister} onKeyDown={handleTabKey}>
+              {modes.map(({ id: tab, label }) => (
+                <button key={tab} id={`${id}-${tab}`} type="button" role="tab" data-mode={tab}
+                  aria-controls={`${id}-panel`} aria-selected={mode === tab} tabIndex={mode === tab ? 0 : -1}
+                  disabled={loading} onClick={() => changeMode(tab)}>{label}</button>
+              ))}
+            </div>
+            <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${mode}`}>
+              <form onSubmit={handleAccount} className="auth-account-form">
+                <RegistrationFields open={isRegister}>
+                  <Field label="Seu nome completo" required className="pb-4">
+                    <Input name="name" autoComplete="name" minLength={2} value={name}
+                      onChange={e => setName(e.target.value)} />
+                  </Field>
+                </RegistrationFields>
+                <Field label="E-mail" required className="mb-4">
+                  <Input type="email" name="email" autoComplete={isRegister ? 'email' : 'username'}
+                    placeholder="seu.email@exemplo.com" value={email} onChange={e => setEmail(e.target.value)} />
+                </Field>
+                <Field label="Senha" required className="auth-password-field" hint={(
+                  <span className="auth-reveal" data-open={isRegister} aria-hidden={!isRegister || undefined}>
+                    <span className="auth-reveal-content"><span className="block pt-1">Use pelo menos 8 caracteres.</span></span>
+                  </span>
+                )}>
+                  <InputWithIcon type={passwordVisible ? 'text' : 'password'} name="password" minLength={isRegister ? 8 : 1}
+                    autoComplete={isRegister ? 'new-password' : 'current-password'} value={password}
+                    onChange={e => setPassword(e.target.value)} icon={<Lock />} endAction={
+                      <IconButton label={passwordVisible ? 'Ocultar senha' : 'Mostrar senha'}
+                        icon={passwordVisible ? <EyeOff className="auth-icon-swap" size={17} /> : <Eye className="auth-icon-swap" size={17} />}
+                        onClick={() => setPasswordVisible(!passwordVisible)} />
+                    } />
+                </Field>
+                <RegistrationFields open={isRegister}>
+                  <Field label="Confirmar senha" required className="pt-4">
+                    <Input type="password" name="confirmPassword" minLength={8} autoComplete="new-password"
+                      value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} />
+                  </Field>
+                </RegistrationFields>
+                {error && <div className="mt-4"><Alert tone="danger" onClose={() => setError(null)}>{error}</Alert></div>}
+                <Button type="submit" variant="primary" size="lg" className="mt-4 w-full" loading={loading}>
+                  <span key={mode} className="auth-submit-label">{isRegister ? 'Próximo' : 'Entrar na plataforma'}</span>
+                  <ArrowRight className="auth-next-icon" size={17} aria-hidden />
+                </Button>
+              </form>
+            </div>
+          </>
+        )}
+      </div>
     </AuthLayout>
   );
 }
