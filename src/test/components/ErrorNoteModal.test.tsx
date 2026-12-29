@@ -30,11 +30,93 @@ describe('ErrorNoteModal - Dropdown de simulados', () => {
       });
     });
 
-    expect(explanation).toHaveValue('Explicação em andamento');
+    expect(explanation).toHaveTextContent('Explicação em andamento');
 
     rerender(<ErrorNoteModal open={false} onClose={() => {}} />);
     rerender(<ErrorNoteModal open onClose={() => {}} />);
-    expect(screen.getByPlaceholderText(/explique com suas palavras/i)).toHaveValue('');
+    expect(screen.getByPlaceholderText(/explique com suas palavras/i)).toHaveTextContent('');
+  });
+
+  it('exibe a explicação já formatada visualmente ao editar uma anotação com marcações Markdown', async () => {
+    const disciplines = await db.disciplines.toArray();
+    const markdown = [
+      '**Tecnologias que contribuem contra anomalias transacionais:**',
+      '- Two-Phase Locking (2PL): controla a concorrência.',
+      '- **Strict 2PL**: mantém bloqueios até o `COMMIT`.',
+    ].join('\n');
+
+    const note = await saveErrorNote(
+      {
+        disciplineId: disciplines[0].id,
+        topicId: null,
+        questionLogId: null,
+        sourceReference: 'Prova BNB Q12',
+        errorType: 'falta-conteudo',
+        explanation: markdown,
+        errorDate: todayKey(),
+        status: 'revisar',
+        nextReviewDate: null,
+      },
+      { scheduleReviews: false },
+    );
+
+    render(<ErrorNoteModal open onClose={() => {}} noteToEdit={note} />);
+
+    const editor = screen.getByRole('textbox', { name: /Explicação e resumo do aprendizado/i });
+    expect(editor.querySelector('strong')).toHaveTextContent(
+      'Tecnologias que contribuem contra anomalias transacionais:',
+    );
+    expect(editor.querySelectorAll('ul > li')).toHaveLength(2);
+    expect(editor.querySelector('code')).toHaveTextContent('COMMIT');
+    expect(editor.textContent).not.toContain('**');
+    expect(editor.textContent).not.toContain('`');
+    expect(editor.textContent).not.toContain('- Two-Phase');
+
+    // Ao salvar após editar, preserva a formatação em Markdown no banco
+    await userEvent.click(screen.getByRole('button', { name: /Salvar alterações/i }));
+    await waitFor(async () => {
+      const saved = await db.errorNotes.get(note.id);
+      expect(saved?.explanation).toBe(markdown);
+    });
+  });
+
+  it('aplica formatação visual pela barra de ferramentas e persiste em Markdown', async () => {
+    const disciplines = await db.disciplines.toArray();
+    const note = await saveErrorNote(
+      {
+        disciplineId: disciplines[0].id,
+        topicId: null,
+        questionLogId: null,
+        sourceReference: 'Prova BNB Q13',
+        errorType: 'falta-conteudo',
+        explanation: 'Conceito base',
+        errorDate: todayKey(),
+        status: 'revisar',
+        nextReviewDate: null,
+      },
+      { scheduleReviews: false },
+    );
+
+    render(<ErrorNoteModal open onClose={() => {}} noteToEdit={note} />);
+
+    const editor = screen.getByRole('textbox', { name: /Explicação e resumo do aprendizado/i });
+    const textNode = editor.querySelector('p')?.firstChild;
+    expect(textNode).toBeTruthy();
+
+    const range = document.createRange();
+    range.selectNodeContents(textNode!);
+    const sel = window.getSelection()!;
+    sel.removeAllRanges();
+    sel.addRange(range);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Negrito' }));
+    expect(editor.querySelector('strong')).toHaveTextContent('Conceito base');
+
+    await userEvent.click(screen.getByRole('button', { name: /Salvar alterações/i }));
+    await waitFor(async () => {
+      const saved = await db.errorNotes.get(note.id);
+      expect(saved?.explanation).toBe('**Conceito base**');
+    });
   });
 
   it('renders dropdown with completed mock exams and allows selection', async () => {

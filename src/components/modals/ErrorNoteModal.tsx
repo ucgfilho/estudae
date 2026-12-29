@@ -375,6 +375,7 @@ export function ErrorNoteModal({
         <Field label="Explicação e resumo do aprendizado" hint="Qual era o detalhe importante ou conceito que faltou?">
           <RichTextEditor
             rows={6}
+            aria-label="Explicação e resumo do aprendizado"
             placeholder="Explique com suas palavras o porquê da alternativa correta e o que você aprendeu com o erro..."
             value={explanation}
             onChange={setExplanation}
