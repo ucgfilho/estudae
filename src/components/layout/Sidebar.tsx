@@ -202,6 +202,7 @@ export function Sidebar({
                       className={cn('study-status-dot relative mr-2 size-2 shrink-0 rounded-full', collapsed && 'lg:absolute lg:right-1.5 lg:top-1.5 lg:mr-0')}
                       title="Cronômetro em andamento"
                     >
+                      <span className="study-status-core" aria-hidden="true" />
                       <span className="sr-only">Sessão de estudo em andamento</span>
                     </span>
                   )}
