@@ -7,8 +7,8 @@ import { z } from 'zod';
 import { MAX_FLASHCARDS_PER_ERROR_NOTE } from '../../src/db/types';
 import { AppError, DtoValidationError } from '../errors/AppError';
 
-const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.1-flash-lite', 'gemini-3.5-flash'] as const;
-const ATTEMPT_TIMEOUT_MS = 25_000;
+const MODELS = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-4-neon', 'gemini-4-carbon'] as const;
+const ATTEMPT_TIMEOUT_MS = 35_000;
 const TOTAL_TIMEOUT_MS = 80_000;
 const inputSchema = z.object({
   explanation: z.string().trim().min(1).max(50_000),
@@ -128,11 +128,11 @@ export async function generateErrorNoteFlashcards(body: unknown, apiKey: string,
             if (cards.length >= 2 && cards.some((card, index) => card.answer !== answerPlan[index])) {
               throw new Error('Answer plan not followed');
             }
-            const healthyReviewers = MODELS.filter(candidate => candidate !== model && !failedGenerationModels.has(candidate));
-            const fallbackReviewers = MODELS.filter(candidate => candidate !== model && failedGenerationModels.has(candidate));
+            const healthyReviewers = MODELS.filter(candidate => !failedGenerationModels.has(candidate));
+            const fallbackReviewers = MODELS.filter(candidate => failedGenerationModels.has(candidate));
             const verified = await verifyFlashcards(
               input.data.explanation, cards, apiKey,
-              [...healthyReviewers, model, ...fallbackReviewers],
+              [...healthyReviewers, ...fallbackReviewers],
               verificationDeadline, signal,
             );
             if (verified.length) preview?.(verified.map(card => card.statement + '\n' + card.explanation).join('\n'));
