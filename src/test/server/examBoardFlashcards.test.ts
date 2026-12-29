@@ -78,20 +78,79 @@ describe('Personalização dos flashcards por banca', () => {
     expect(JSON.parse(payload.contents[0].parts[0].text)).toEqual(input);
   });
 
+  it('usa pesquisa pública em HTTPS quando o google_search nativo retorna 429 e valida estritamente as URLs', async () => {
+    const fetchedUrl = 'https://blog.grancursosonline.com.br/perfil-banca-fgv/';
+    const privateText = 'Anotação privada secreta do aluno sobre busca binária exige elementos ordenados.';
+    const privateInput = { explanation: privateText, existingStatements: [] };
+    const geminiCalls: { url: string; body: Record<string, unknown> }[] = [];
+    const externalUrls: string[] = [];
+
+    const mock = vi.fn<typeof fetch>().mockImplementation(async (url, request) => {
+      const target = String(url);
+      if (target.startsWith('https://generativelanguage.googleapis.com/')) {
+        const body = JSON.parse(String(request?.body)) as Record<string, unknown>;
+        geminiCalls.push({ url: target, body });
+        if (geminiCalls.length === 1) {
+          return Response.json({ error: { status: 'RESOURCE_EXHAUSTED' } }, { status: 429 });
+        }
+        if (geminiCalls.length === 2) {
+          return generated({
+            observations: [
+              { observation, sources: [fetchedUrl, 'https://inventada.invalid/fake'] },
+              { observation: 'Observação sem fonte válida deve ser descartada.', sources: ['https://outra-inventada.invalid'] },
+            ],
+          });
+        }
+        if (geminiCalls.length === 3) return generated({ cards: [card] });
+        return generated({ reviews: [{ index: 0, verdict: 'certo', explanationSupported: true, evidence: 'busca binária exige elementos ordenados.' }] });
+      }
+      externalUrls.push(target);
+      if (target.includes('blog.grancursosonline.com.br')) {
+        return Response.json([{
+          link: fetchedUrl,
+          title: { rendered: 'Perfil da banca FGV: estilo de questões e pegadinhas' },
+          content: { rendered: '<p>A banca FGV costuma elaborar enunciados contextualizados e explorar pegadinhas sutis nos requisitos de algoritmos e interpretação técnica.</p>' },
+        }]);
+      }
+      return Response.json([]);
+    });
+    vi.stubGlobal('fetch', mock);
+
+    expect(await generateErrorNoteFlashcards(privateInput, 'key', undefined, undefined, context)).toEqual([card]);
+    expect(geminiCalls).toHaveLength(4);
+    expect(geminiCalls[0].body.tools).toEqual([{ google_search: {} }]);
+    expect(geminiCalls[1].body.tools).toBeUndefined();
+    expect(externalUrls.length).toBeGreaterThan(0);
+    expect(externalUrls.every(url => !url.includes('privada') && !url.includes('secreta'))).toBe(true);
+    const generationInput = JSON.parse((geminiCalls[2].body.contents as { parts: { text: string }[] }[])[0].parts[0].text);
+    expect(generationInput.boardResearch).toEqual([{ observation, sources: [fetchedUrl] }]);
+  });
+
   it('gera cartões em estilo neutro quando a pesquisa não tem evidências verificáveis', async () => {
     const log = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const mock = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(generated({ fake: 'sem metadados da busca' }))
-      .mockResolvedValueOnce(generated({ fake: 'sem metadados da busca' }))
-      .mockResolvedValueOnce(generated({ fake: 'sem metadados da busca' }))
-      .mockResolvedValueOnce(generated({ fake: 'sem metadados da busca' }))
-      .mockResolvedValueOnce(generated({ cards: [card] }))
-      .mockResolvedValueOnce(reviewed());
+    let geminiStageCalls = 0;
+    const mock = vi.fn<typeof fetch>().mockImplementation(async (url, request) => {
+      const target = String(url);
+      if (!target.startsWith('https://generativelanguage.googleapis.com/')) {
+        return new Response('', { status: 404 });
+      }
+      const body = JSON.parse(String(request?.body));
+      if (body.tools) {
+        geminiStageCalls++;
+        return generated({ fake: 'sem metadados da busca' });
+      }
+      if (body.generationConfig?.temperature === 0) return reviewed();
+      return generated({ cards: [card] });
+    });
     vi.stubGlobal('fetch', mock);
     await expect(generateErrorNoteFlashcards(input, 'key', undefined, undefined, context)).resolves.toEqual([card]);
-    expect(mock).toHaveBeenCalledTimes(6);
-    expect(mock.mock.calls.slice(0, 4).every(([, request]) => JSON.parse(String(request?.body)).tools?.[0]?.google_search)).toBe(true);
-    const generationPayload = JSON.parse(String(mock.mock.calls[4][1]?.body));
+    expect(geminiStageCalls).toBe(4);
+    const generationCall = mock.mock.calls.find(([url, request]) => {
+      if (!String(url).startsWith('https://generativelanguage.googleapis.com/')) return false;
+      const body = JSON.parse(String(request?.body));
+      return !body.tools && body.generationConfig?.temperature === 0.75;
+    });
+    const generationPayload = JSON.parse(String(generationCall?.[1]?.body));
     expect(generationPayload.tools).toBeUndefined();
     expect(generationPayload.systemInstruction.parts[0].text).toContain('formulação neutra');
     expect(generationPayload.systemInstruction.parts[0].text).not.toContain('estilo Cebraspe');
