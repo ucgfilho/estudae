@@ -8,25 +8,41 @@ import { DateInput } from '../ui/DateInput';
 import { FileDropzone } from './FileDropzone';
 import { parseAnswerKey, validateRanges } from '../../domain/mockExam';
 import { readFileText } from '../../services/fileText';
-import { createMockExam } from '../../services/mockExams';
-import { isValidDateKey, todayKey } from '../../lib/dates';
+import { createMockExam, updateMockExamSetup } from '../../services/mockExams';
+import { isValidDateKey } from '../../lib/dates';
 import type { Discipline, MockExam, MockExamRange } from '../../db/types';
 import { errorMessage } from '../../lib/utils';
 
+export interface ExamSetupDraft {
+  title: string;
+  date: string;
+  keyFile: File | null;
+  keyFileName: string | null;
+  keyText: string;
+  optionCount: number;
+  ranges: MockExamRange[];
+}
+
 interface ExamSetupProps {
   disciplines: Discipline[];
+  draft: ExamSetupDraft;
+  editingExam?: MockExam | null;
+  onDraftChange: (updater: (prev: ExamSetupDraft) => ExamSetupDraft) => void;
   onCreated: (exam: MockExam) => void;
+  onAdvance?: (exam: MockExam) => void;
 }
 
 const stripExtension = (name: string) => name.replace(/\.[^.]+$/, '');
 
-export function ExamSetup({ disciplines, onCreated }: ExamSetupProps) {
-  const [title, setTitle] = useState('');
-  const [date, setDate] = useState(() => todayKey());
-  const [keyFile, setKeyFile] = useState<File | null>(null);
-  const [keyText, setKeyText] = useState('');
-  const [optionCount, setOptionCount] = useState(5);
-  const [ranges, setRanges] = useState<MockExamRange[]>([]);
+export function ExamSetup({
+  disciplines,
+  draft,
+  editingExam = null,
+  onDraftChange,
+  onCreated,
+  onAdvance,
+}: ExamSetupProps) {
+  const { title, date, keyFile, keyFileName, keyText, optionCount, ranges } = draft;
   const [fileError, setFileError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -40,50 +56,78 @@ export function ExamSetup({ disciplines, onCreated }: ExamSetupProps) {
   const ready = keyOk && nameOk && dateOk && rangeErrors.length === 0;
 
   const onKeyFile = async (file: File | null) => {
-    setKeyFile(file);
     setFileError(null);
-    setRanges([]);
     if (!file) {
-      setKeyText('');
+      onDraftChange((prev) => ({
+        ...prev,
+        keyFile: null,
+        keyFileName: null,
+        keyText: '',
+        ranges: [],
+      }));
       return;
     }
-    if (!title.trim()) {
-      setTitle(stripExtension(file.name));
-    }
+    onDraftChange((prev) => ({
+      ...prev,
+      keyFile: file,
+      keyFileName: file.name,
+      title: prev.title.trim() ? prev.title : stripExtension(file.name),
+    }));
     try {
-      setKeyText(await readFileText(file));
+      const content = await readFileText(file);
+      onDraftChange((prev) => ({ ...prev, keyText: content }));
     } catch (e) {
-      setKeyText('');
+      onDraftChange((prev) => ({ ...prev, keyText: '' }));
       setFileError(errorMessage(e));
     }
   };
 
   const updateRange = (index: number, patch: Partial<MockExamRange>) =>
-    setRanges((prev) => prev.map((r, i) => (i === index ? { ...r, ...patch } : r)));
+    onDraftChange((prev) => ({
+      ...prev,
+      ranges: prev.ranges.map((r, i) => (i === index ? { ...r, ...patch } : r)),
+    }));
 
   const addRange = () => {
     if (!parsed) return;
     const last = ranges.reduce((max, r) => Math.max(max, r.to), 0);
     const from = Math.min(last + 1, parsed.questionCount);
-    setRanges((prev) => [...prev, { from, to: parsed.questionCount, disciplineId: disciplines[0]?.id ?? '' }]);
+    onDraftChange((prev) => ({
+      ...prev,
+      ranges: [...prev.ranges, { from, to: parsed.questionCount, disciplineId: disciplines[0]?.id ?? '' }],
+    }));
   };
 
-  const create = async () => {
+  const submitStep = async () => {
     if (!parsed) return;
     setSaving(true);
     setSubmitError(null);
     try {
-      const exam = await createMockExam({
-        title,
-        date,
-        examFileName: null,
-        keyFileName: keyFile?.name ?? null,
-        answerKey: parsed.key,
-        questionCount: parsed.questionCount,
-        optionCount,
-        ranges,
-      });
-      onCreated(exam);
+      if (editingExam) {
+        const updated = await updateMockExamSetup(editingExam.id, {
+          title,
+          date,
+          examFileName: editingExam.examFileName,
+          keyFileName: keyFile?.name ?? keyFileName ?? null,
+          answerKey: parsed.key,
+          questionCount: parsed.questionCount,
+          optionCount,
+          ranges,
+        });
+        onAdvance?.(updated);
+      } else {
+        const exam = await createMockExam({
+          title,
+          date,
+          examFileName: null,
+          keyFileName: keyFile?.name ?? keyFileName ?? null,
+          answerKey: parsed.key,
+          questionCount: parsed.questionCount,
+          optionCount,
+          ranges,
+        });
+        onCreated(exam);
+      }
     } catch (e) {
       setSubmitError(errorMessage(e));
     } finally {
@@ -104,6 +148,7 @@ export function ExamSetup({ disciplines, onCreated }: ExamSetupProps) {
           hint="PDF, TXT ou CSV com as respostas certas"
           accept=".pdf,.txt,.csv,text/plain,application/pdf"
           file={keyFile}
+          fileName={keyFileName}
           required
           onFile={(f) => void onKeyFile(f)}
         />
@@ -111,6 +156,7 @@ export function ExamSetup({ disciplines, onCreated }: ExamSetupProps) {
         {fileError && <Alert tone="danger" onClose={() => setFileError(null)}>{fileError}</Alert>}
 
         <Disclosure
+          defaultOpen={Boolean(editingExam && !keyFile && !keyFileName && keyText.trim())}
           className="rounded-lg bg-surface-muted px-3 py-2"
           summaryClassName="flex max-lg:min-h-11 items-center justify-between gap-2 text-sm font-medium text-fg-muted max-lg:py-1"
           summary={
@@ -133,8 +179,12 @@ export function ExamSetup({ disciplines, onCreated }: ExamSetupProps) {
                 rows={5}
                 value={keyText}
                 onChange={(e) => {
-                  setKeyText(e.target.value);
-                  setRanges([]);
+                  const nextText = e.target.value;
+                  onDraftChange((prev) => ({
+                    ...prev,
+                    keyText: nextText,
+                    ranges: nextText.trim() ? prev.ranges : [],
+                  }));
                 }}
                 placeholder={optionCount === 2 ? '1 C\n2 E\n3 C' : '1 A\n2 C\n3 B'}
               />
@@ -158,13 +208,32 @@ export function ExamSetup({ disciplines, onCreated }: ExamSetupProps) {
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="Nome do simulado" required className="sm:col-span-2 lg:col-span-1">
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Simulado BNB 01" />
+            <Input
+              value={title}
+              onChange={(e) => {
+                const nextTitle = e.target.value;
+                onDraftChange((prev) => ({ ...prev, title: nextTitle }));
+              }}
+              placeholder="Ex.: Simulado BNB 01"
+            />
           </Field>
           <Field label="Data do simulado" hint="Adiciona 3h no seu calendário" required>
-            <DateInput value={date} onChange={(e) => setDate(e.target.value)} />
+            <DateInput
+              value={date}
+              onChange={(e) => {
+                const nextDate = e.target.value;
+                onDraftChange((prev) => ({ ...prev, date: nextDate }));
+              }}
+            />
           </Field>
           <Field label="Alternativas por questão">
-            <Select value={optionCount} onChange={(e) => setOptionCount(Number(e.target.value))}>
+            <Select
+              value={optionCount}
+              onChange={(e) => {
+                const nextCount = Number(e.target.value);
+                onDraftChange((prev) => ({ ...prev, optionCount: nextCount }));
+              }}
+            >
               <option value={2}>Certo ou Errado (C–E)</option>
               <option value={4}>4 alternativas (A–D)</option>
               <option value={5}>5 alternativas (A–E)</option>
@@ -174,6 +243,7 @@ export function ExamSetup({ disciplines, onCreated }: ExamSetupProps) {
 
         {keyOk && parsed && (
           <Disclosure
+            defaultOpen={Boolean(editingExam && ranges.length > 0)}
             className="rounded-lg bg-surface-muted px-3 py-2"
             summaryClassName="flex max-lg:min-h-11 items-center justify-between gap-2 text-sm font-medium text-fg-muted max-lg:py-1"
             summary={
@@ -207,7 +277,12 @@ export function ExamSetup({ disciplines, onCreated }: ExamSetupProps) {
                   <IconButton
                     label="Remover faixa"
                     icon={<Trash2 className="size-4" />}
-                    onClick={() => setRanges((prev) => prev.filter((_, idx) => idx !== i))}
+                    onClick={() =>
+                      onDraftChange((prev) => ({
+                        ...prev,
+                        ranges: prev.ranges.filter((_, idx) => idx !== i),
+                      }))
+                    }
                   />
                 </div>
               ))}
@@ -242,10 +317,10 @@ export function ExamSetup({ disciplines, onCreated }: ExamSetupProps) {
             icon={<ArrowRight className="size-4" />}
             loading={saving}
             disabled={!ready}
-            onClick={() => void create()}
+            onClick={() => void submitStep()}
             className="sm:min-w-56"
           >
-            Gerar folha de respostas
+            {editingExam ? 'Avançar' : 'Gerar folha de respostas'}
           </Button>
         </div>
       </div>

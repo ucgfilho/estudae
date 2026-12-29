@@ -3,12 +3,13 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import {
   BookOpen,
   CalendarRange,
+  Loader2,
   LogOut,
   Pencil,
   Plus,
   Trash2,
 } from 'lucide-react';
-import { ContestBackgroundGlow } from '../components/ui/EntryLoading';
+import { ContestBackgroundGlow, EntryLoading } from '../components/ui/EntryLoading';
 import { BnbLogo } from '../components/ui/BnbLogo';
 import { Avatar } from '../components/ui/Avatar';
 import {
@@ -117,6 +118,12 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
     }
   };
 
+  const isBusy = loadingId !== null || pendingContest !== null;
+
+  if (initializing) {
+    return <EntryLoading />;
+  }
+
   return (
     <div
       data-testid="contest-selector-screen"
@@ -143,11 +150,11 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
             <button
               type="button"
               data-testid="selector-profile-button"
-              disabled={initializing}
+              disabled={isBusy}
               onClick={() => setProfileOpen(true)}
               title={`Editar perfil (${authUser.name})`}
               aria-label={`Editar perfil (${authUser.name})`}
-              className="inline-flex control-height min-w-11 items-center justify-center gap-2 rounded-lg bg-surface px-2 sm:px-2 text-xs font-medium text-fg transition cursor-pointer"
+              className="inline-flex control-height min-w-11 items-center justify-center gap-2 rounded-lg bg-surface px-2 sm:px-2 text-xs font-medium text-fg transition cursor-pointer disabled:opacity-50"
             >
               <Avatar name={authUser.name || authUser.email} src={authUser.avatarUrl} size="sm" />
               <span className="hidden sm:inline-block max-w-36 truncate font-semibold text-fg">
@@ -187,26 +194,33 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
         )}
 
         {/* Grade de Perfis de Concursos (Estilo Netflix) */}
-        <div aria-busy={initializing} className="flex flex-wrap items-stretch justify-center gap-4 sm:gap-6 w-full max-w-5xl">
+        <div aria-busy={isBusy} className="flex flex-wrap items-stretch justify-center gap-4 sm:gap-6 w-full max-w-5xl">
           {contests.map((contest) => {
             const isLoading = loadingId === contest.id || pendingContest?.id === contest.id;
+            const isDimmed = isBusy && !isLoading;
             const isCurrent = contest.id === activeScopeId;
             return (
               <div
                 key={contest.id}
-                className={cn(
-                  'group relative w-full max-w-[260px] min-[440px]:w-[calc(50%_-_0.5rem)] min-[440px]:max-w-[208px] sm:w-52 rounded-xl bg-surface flex flex-col transition-colors duration-150',
-                  'hover:bg-surface-muted',
-                  isCurrent && 'bg-primary-soft',
-                  isLoading && 'opacity-75',
-                )}
+                className="group relative w-full max-w-[260px] min-[440px]:w-[calc(50%_-_0.5rem)] min-[440px]:max-w-[208px] sm:w-52 rounded-xl flex flex-col"
               >
                 <button
                   type="button"
                   data-testid={`contest-card-${contest.id}`}
-                  disabled={initializing || isLoading}
+                  aria-busy={isLoading}
+                  disabled={isBusy}
                   onClick={() => void handleChoose(contest)}
-                  className="flex flex-1 flex-col items-center p-4 text-center rounded-xl cursor-pointer disabled:cursor-wait"
+                  className={cn(
+                    'flex flex-1 flex-col items-center p-4 text-center rounded-xl transition-[color,background-color,box-shadow,opacity] duration-150 cursor-pointer',
+                    isLoading
+                      ? 'bg-primary-soft ring-2 ring-inset ring-primary shadow-md disabled:cursor-wait'
+                      : isDimmed
+                        ? cn(isCurrent ? 'bg-primary-soft' : 'bg-surface', 'opacity-50 disabled:cursor-not-allowed')
+                        : cn(
+                            isCurrent ? 'bg-primary-soft' : 'bg-surface',
+                            'hover:bg-surface-muted active:bg-primary-soft active:ring-2 active:ring-inset active:ring-primary active:shadow-sm',
+                          ),
+                  )}
                 >
                   {/* Emblema do concurso */}
                   <div
@@ -220,7 +234,7 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
                     </span>
                   </div>
 
-                  <div className="w-full wrap-anywhere font-semibold text-base text-fg group-hover:text-primary transition-colors">
+                  <div className={cn('w-full wrap-anywhere font-semibold text-base text-fg transition-colors', !isBusy && 'group-hover:text-primary')}>
                     {contest.name}
                   </div>
                   <div className="w-full wrap-anywhere text-sm leading-relaxed text-fg-muted mt-1">{contest.role}</div>
@@ -236,11 +250,13 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
                     </span>
                   </div>
 
-                  <div className="h-4 mt-1 flex items-center justify-center">
+                  <div className="h-4 mt-2 flex items-center justify-center">
                     {isLoading && (
-                      <span role="status" className="text-xs font-semibold text-primary">
-                        Abrindo painel...
-                      </span>
+                      <Loader2
+                        data-testid={`contest-card-spinner-${contest.id}`}
+                        className="size-4 animate-spin text-primary"
+                        aria-hidden="true"
+                      />
                     )}
                   </div>
                 </button>
@@ -248,11 +264,11 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
                 {manageMode && contests.length > 1 && (
                   <button
                     type="button"
-                    disabled={initializing}
+                    disabled={isBusy}
                     onClick={() => handleDelete(contest)}
                     title="Excluir concurso"
                     aria-label={`Excluir concurso ${contest.name}`}
-                    className="absolute top-2 right-2 size-8 max-lg:size-11 rounded-full bg-danger-soft text-danger hover:bg-danger hover:text-status-fg flex items-center justify-center transition-colors"
+                    className="absolute top-2 right-2 size-8 max-lg:size-11 rounded-full bg-danger-soft text-danger hover:bg-danger hover:text-status-fg flex items-center justify-center transition-colors disabled:opacity-50"
                   >
                     <Trash2 className="size-3.5 max-lg:size-4" aria-hidden="true" />
                   </button>
@@ -265,15 +281,23 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
           <button
             type="button"
             data-testid="new-contest-card-button"
-            disabled={initializing || atContestLimit}
+            disabled={atContestLimit || isBusy}
             aria-describedby={atContestLimit ? "contest-limit" : undefined}
             onClick={() => setShowNewModal(true)}
-            className="group w-full max-w-[260px] min-[440px]:w-[calc(50%_-_0.5rem)] min-[440px]:max-w-[208px] sm:w-52 rounded-xl bg-surface/50 hover:bg-primary-soft/15 p-4 flex flex-col items-center text-center transition-colors duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+            className={cn(
+              'group w-full max-w-[260px] min-[440px]:w-[calc(50%_-_0.5rem)] min-[440px]:max-w-[208px] sm:w-52 rounded-xl bg-surface/50 p-4 flex flex-col items-center text-center transition-[color,background-color,opacity] duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
+              !isBusy && !atContestLimit && 'hover:bg-primary-soft/15',
+            )}
           >
-            <div className="size-20 sm:size-24 rounded-xl bg-surface-muted group-hover:bg-primary/15 text-fg-muted group-hover:text-primary flex items-center justify-center mb-3 transition-colors duration-150">
+            <div
+              className={cn(
+                'size-20 sm:size-24 rounded-xl bg-surface-muted text-fg-muted flex items-center justify-center mb-3 transition-colors duration-150',
+                !isBusy && !atContestLimit && 'group-hover:bg-primary/15 group-hover:text-primary',
+              )}
+            >
               <Plus className="size-9 stroke-[2]" />
             </div>
-            <div className="font-bold text-sm sm:text-base text-fg group-hover:text-primary transition">
+            <div className={cn('font-bold text-sm sm:text-base text-fg transition', !isBusy && !atContestLimit && 'group-hover:text-primary')}>
               Novo concurso
             </div>
             <div className="text-xs text-fg-muted mt-1">
@@ -290,9 +314,9 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
           <div className="mt-8">
             <button
               type="button"
-              disabled={initializing}
+              disabled={isBusy}
               onClick={() => setManageMode((prev) => !prev)}
-              className="rounded-lg bg-surface px-4 py-2 max-lg:py-2 max-lg:min-h-11 text-xs font-semibold text-fg-muted hover:text-fg transition"
+              className="rounded-lg bg-surface px-4 py-2 max-lg:py-2 max-lg:min-h-11 text-xs font-semibold text-fg-muted hover:text-fg transition disabled:opacity-50"
             >
               {manageMode ? 'Concluir gerenciamento' : 'Gerenciar concursos'}
             </button>

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Pie, PieChart, Cell, ResponsiveContainer, Tooltip, Bar, BarChart, XAxis, YAxis, Legend, CartesianGrid } from 'recharts';
-import { CircleMinus, Minus, TrendingUp, Trophy, Undo2, X as XIcon } from 'lucide-react';
+import { ArrowLeft, CircleMinus, Minus, TrendingUp, Trophy, Undo2, X as XIcon } from 'lucide-react';
 import { Button, IconButton } from '../ui/Button';
 import { Card, StatCard } from '../ui/Display';
 import { analyzeExam, isTrueFalseExam, optionLabel, statsByDiscipline, statsByThird } from '../../domain/mockExam';
@@ -16,9 +16,11 @@ interface ExamResultProps {
   exam: MockExam;
   disciplines: Discipline[];
   accuracyGoal: number;
+  onBack?: () => void;
+  onReopened?: () => void;
 }
 
-export function ExamResult({ exam, disciplines, accuracyGoal }: ExamResultProps) {
+export function ExamResult({ exam, disciplines, accuracyGoal, onBack, onReopened }: ExamResultProps) {
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const graded = useMemo(() => gradeStoredExam(exam), [exam]);
   const names = useMemo(() => Object.fromEntries(disciplines.map((d) => [d.id, d.name])), [disciplines]);
@@ -50,9 +52,22 @@ export function ExamResult({ exam, disciplines, accuracyGoal }: ExamResultProps)
       title="Seu resultado"
       description={`${exam.title}${exam.date ? `, realizado em ${formatDate(exam.date)}` : ''}, enviado em ${new Date(exam.submittedAt ?? exam.updatedAt).toLocaleString('pt-BR')}`}
       actions={
-        <Button size="sm" icon={<Undo2 className="size-4" />} onClick={() => void reopenMockExam(exam.id)}>
-          Reabrir folha
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {onBack && (
+            <Button variant="secondary" size="sm" icon={<ArrowLeft className="size-4" />} onClick={onBack}>
+              Voltar
+            </Button>
+          )}
+          <Button
+            size="sm"
+            icon={<Undo2 className="size-4" />}
+            onClick={() => {
+              void reopenMockExam(exam.id).then(() => onReopened?.());
+            }}
+          >
+            Reabrir folha
+          </Button>
+        </div>
       }
     >
       <div className="flex flex-col gap-6" data-testid="exam-result">

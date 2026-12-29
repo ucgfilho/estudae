@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AuthScreen } from './screens/AuthScreen';
 import { db, ensureSeed } from './db/db';
 import {
@@ -17,9 +17,10 @@ import { EntryLoading } from './components/ui/EntryLoading';
 import { ScreenLoading } from './components/ui/ScreenLoading';
 import { ToastProvider } from './components/ui/Toast';
 
-const ContestSelectorScreen = lazy(() =>
-  import('./screens/ContestSelectorScreen').then(mod => ({ default: mod.ContestSelectorScreen }))
-);
+const loadContestSelectorScreen = () =>
+  import('./screens/ContestSelectorScreen').then((mod) => ({ default: mod.ContestSelectorScreen }));
+
+const ContestSelectorScreen = lazy(loadContestSelectorScreen);
 
 const StudyWorkspace = lazy(() =>
   import('./StudyWorkspace').then((mod) => ({ default: mod.StudyWorkspace }))
@@ -28,9 +29,10 @@ const StudyWorkspace = lazy(() =>
 export function App() {
   const [session, setSession] = useState<AuthSessionDto | null>(() => getAuthSession());
   const [registrationPending, setRegistrationPending] = useState(false);
-  const [initialized, setInitialized] = useState(false);
+  const [initializedSessionId, setInitializedSessionId] = useState<string | null>(null);
   const [enteredSessionId, setEnteredSessionId] = useState<string | null>(null);
   const [showContestSelector, setShowContestSelector] = useState(false);
+  const preloadContestSelectorRef = useRef(false);
 
   useEffect(() => {
     let previousSessionId = getAuthSession()?.sessionId;
@@ -39,8 +41,12 @@ export function App() {
       if (previousSessionId !== next?.sessionId) {
         previousSessionId = next?.sessionId;
         db.clearMemory();
+        setInitializedSessionId(null);
         setEnteredSessionId(null);
-        if (!next) setShowContestSelector(false);
+        if (!next) {
+          setShowContestSelector(false);
+          preloadContestSelectorRef.current = false;
+        }
       }
       setSession(next);
     });
@@ -49,14 +55,17 @@ export function App() {
   }, []);
 
   const activeSessionId = registrationPending ? null : session?.sessionId ?? null;
+  const initialized = !activeSessionId || initializedSessionId === activeSessionId;
 
   useEffect(() => {
     if (!activeSessionId) {
-      setInitialized(true);
+      setInitializedSessionId(null);
       return;
     }
-    setInitialized(false);
     let cancelled = false;
+    const preloadContestSelector = preloadContestSelectorRef.current
+      ? loadContestSelectorScreen().catch(() => undefined)
+      : Promise.resolve();
     const load = async () => {
       if (getAuthSession()?.legacyToken) await verifyCurrentSession();
       if (cancelled || getLocalSessionId() !== activeSessionId) return;
@@ -71,17 +80,17 @@ export function App() {
         db.clearMemory();
         setActiveContestScopeId(contests[0]?.id ?? 'default');
       }
-      await ensureSeed();
+      await Promise.all([ensureSeed(), preloadContestSelector]);
     };
     void load()
       .then(() => {
         if (cancelled) return;
         syncActiveContestMetadataFromDb();
-        setInitialized(true);
+        setInitializedSessionId(activeSessionId);
       })
       .catch((err) => {
         console.error('Falha ao inicializar os dados do usuário:', err);
-        if (!cancelled) setInitialized(true);
+        if (!cancelled) setInitializedSessionId(activeSessionId);
       });
     return () => { cancelled = true; };
   }, [activeSessionId]);
@@ -122,27 +131,38 @@ export function App() {
       <AuthScreen
         onRegistrationPending={setRegistrationPending}
         onAuthenticated={(mode) => {
+          const shouldShowSelector = mode === 'login';
+          preloadContestSelectorRef.current = shouldShowSelector;
+          if (shouldShowSelector) void loadContestSelectorScreen();
           setRegistrationPending(false);
           setSession(getAuthSession());
-          setShowContestSelector(mode === 'login');
+          setShowContestSelector(shouldShowSelector);
         }}
       />
     );
+  } else if (!initialized) {
+    screen = <EntryLoading />;
   } else if (showContestSelector) {
     screen = (
       <Suspense fallback={<EntryLoading />}>
         <ContestSelectorScreen
-          initializing={!initialized}
+          initializing={false}
           onSelectContest={() => setShowContestSelector(false)}
         />
       </Suspense>
     );
-  } else if (!initialized || isEntering) {
+  } else if (isEntering) {
     screen = <EntryLoading />;
   } else {
     screen = (
       <Suspense fallback={<ScreenLoading />}>
-        <StudyWorkspace onSwitchContestScreen={() => setShowContestSelector(true)} />
+        <StudyWorkspace
+          onSwitchContestScreen={() => {
+            preloadContestSelectorRef.current = true;
+            void loadContestSelectorScreen();
+            setShowContestSelector(true);
+          }}
+        />
       </Suspense>
     );
   }
