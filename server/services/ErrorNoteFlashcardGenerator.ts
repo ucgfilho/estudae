@@ -1,14 +1,14 @@
 import { readGeneration } from './flashcardStream';
 import { verifyFlashcards } from './FlashcardVerifier';
 import { researchExamBoard, type ExamBoardContext } from './ExamBoardResearch';
-import { geminiThinkingConfig } from './geminiThinking';
+import { geminiThinkingConfig, readSafeProviderError, safeFinishReason } from './geminiThinking';
 import { randomInt } from 'node:crypto';
 import { z } from 'zod';
 import { MAX_FLASHCARDS_PER_ERROR_NOTE } from '../../src/db/types';
 import { AppError, DtoValidationError } from '../errors/AppError';
 
-const MODELS = ['gemini-helium', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'] as const;
-const ATTEMPT_TIMEOUT_MS = 35_000;
+const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.1-flash-lite', 'gemini-3.5-flash'] as const;
+const ATTEMPT_TIMEOUT_MS = 25_000;
 const TOTAL_TIMEOUT_MS = 80_000;
 const inputSchema = z.object({
   explanation: z.string().trim().min(1).max(50_000),
@@ -49,11 +49,11 @@ export async function generateErrorNoteFlashcards(body: unknown, apiKey: string,
 
   const startedAt = Date.now();
   const deadline = startedAt + TOTAL_TIMEOUT_MS;
-  const verificationDeadline = startedAt + 105_000;
+  const verificationDeadline = startedAt + 110_000;
   let boardResearch: Awaited<ReturnType<typeof researchExamBoard>> | undefined;
   if (examBoard) {
     try {
-      boardResearch = await researchExamBoard(examBoard, input.data.explanation, apiKey, [MODELS[0], MODELS[3], MODELS[1], MODELS[2]], deadline, signal);
+      boardResearch = await researchExamBoard(examBoard, input.data.explanation, apiKey, MODELS, deadline, signal);
     } catch (error) {
       if (!(error instanceof AppError) || error.code !== 'FLASHCARD_AI_RESEARCH_UNAVAILABLE') throw error;
       console.warn('[Flashcard AI]', JSON.stringify({ code: 'exam_board_research_unavailable', fallback: 'neutral_style' }));
@@ -79,6 +79,7 @@ export async function generateErrorNoteFlashcards(body: unknown, apiKey: string,
     } } }, required: ['cards'],
   };
   let quota = false;
+  const failedGenerationModels = new Set<string>();
   for (const model of MODELS) {
     // A 400 may indicate that this model does not support the structured-output options.
     for (const simplified of [false, true]) {
@@ -106,23 +107,19 @@ export async function generateErrorNoteFlashcards(body: unknown, apiKey: string,
         });
         httpStatus = response.status;
         if (!response.ok) {
-          // Only log recognized provider codes; free-form messages may contain secrets or user data.
-          const errorBody = await response.json().catch(() => null) as { error?: { status?: unknown; details?: { reason?: unknown }[] } } | null;
-          const allowed = ['API_KEY_INVALID', 'API_KEY_EXPIRED', 'PERMISSION_DENIED', 'UNAUTHENTICATED', 'NOT_FOUND', 'INVALID_ARGUMENT', 'RESOURCE_EXHAUSTED', 'SERVICE_DISABLED', 'API_KEY_SERVICE_BLOCKED'];
-          const safeCode = (value: unknown) => typeof value === 'string' && allowed.includes(value) ? value : undefined;
-          apiErrorStatus = safeCode(errorBody?.error?.status);
-          apiErrorReason = Array.isArray(errorBody?.error?.details) ? errorBody.error.details.map((detail) => safeCode(detail?.reason)).find(Boolean) : undefined;
+          ({ apiErrorStatus, apiErrorReason } = await readSafeProviderError(response));
           code = `http_${httpStatus}`;
           if (httpStatus === 401 || httpStatus === 403 || apiErrorReason === 'API_KEY_INVALID' || apiErrorReason === 'API_KEY_EXPIRED') {
             throw new AppError('A chave Gemini está inválida ou sem permissão no servidor.', 503, 'FLASHCARD_AI_NOT_CONFIGURED');
           }
           quota ||= httpStatus === 429;
           retrySimple = httpStatus === 400 && !simplified;
+          if (!retrySimple) failedGenerationModels.add(model);
         } else {
           // Nunca exiba conteúdo que ainda não passou pela revisão semântica.
           const generation = await readGeneration(response);
           finishReason = generation.finishReason;
-          if (finishReason !== 'STOP') { preview?.(''); code = 'incomplete'; }
+          if (finishReason !== 'STOP') { preview?.(''); code = 'incomplete'; failedGenerationModels.add(model); }
           else {
             const raw = generation.raw;
             const parsed: unknown = JSON.parse(raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''));
@@ -131,9 +128,11 @@ export async function generateErrorNoteFlashcards(body: unknown, apiKey: string,
             if (cards.length >= 2 && cards.some((card, index) => card.answer !== answerPlan[index])) {
               throw new Error('Answer plan not followed');
             }
+            const healthyReviewers = MODELS.filter(candidate => candidate !== model && !failedGenerationModels.has(candidate));
+            const fallbackReviewers = MODELS.filter(candidate => candidate !== model && failedGenerationModels.has(candidate));
             const verified = await verifyFlashcards(
               input.data.explanation, cards, apiKey,
-              [...MODELS.filter(candidate => candidate !== model), model],
+              [...healthyReviewers, model, ...fallbackReviewers],
               verificationDeadline, signal,
             );
             if (verified.length) preview?.(verified.map(card => card.statement + '\n' + card.explanation).join('\n'));
@@ -144,11 +143,15 @@ export async function generateErrorNoteFlashcards(body: unknown, apiKey: string,
       } catch (error) {
         if (signal?.aborted) throw error;
         if (httpStatus === 200) preview?.('');
-        if (error instanceof AppError) throw error;
+        if (error instanceof AppError) {
+          code = error.code ?? 'app_error';
+          throw error;
+        }
+        failedGenerationModels.add(model);
         const timeout = typeof error === 'object' && error !== null && 'name' in error && (error.name === 'TimeoutError' || error.name === 'AbortError');
         code = timeout ? 'timeout' : httpStatus === undefined ? 'network_error' : 'invalid_response';
       } finally {
-        console.warn('[Flashcard AI]', JSON.stringify({ model, httpStatus, apiErrorStatus, apiErrorReason, finishReason: finishReason && ['STOP', 'MAX_TOKENS', 'SAFETY', 'RECITATION', 'OTHER'].includes(finishReason) ? finishReason : undefined, latencyMs: Date.now() - started, code, simplified }));
+        console.warn('[Flashcard AI]', JSON.stringify({ model, httpStatus, apiErrorStatus, apiErrorReason, finishReason: safeFinishReason(finishReason), latencyMs: Date.now() - started, code, simplified }));
       }
       if (!retrySimple) break;
     }
