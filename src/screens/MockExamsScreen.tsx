@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Plus, Trash2, FileText } from 'lucide-react';
-import { PageHeader, Card, Badge, EmptyState } from '../components/ui/Display';
+import { Alert, PageHeader, Card, Badge, EmptyState } from '../components/ui/Display';
 import { Button, IconButton } from '../components/ui/Button';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { Field } from '../components/ui/Form';
@@ -11,9 +11,16 @@ import { ExamResult } from '../components/mockexam/ExamResult';
 import { ExamErrorNotebooks } from '../components/mockexam/ExamErrorNotebooks';
 import { Stepper, type ExamStep } from '../components/mockexam/Stepper';
 import { useDisciplines, useMockExams, useSettings } from '../hooks/useData';
-import { answerKeyRecordToText, deleteMockExam, updateMockExamDate } from '../services/mockExams';
-import { isTrueFalseExam } from '../domain/mockExam';
+import {
+  answerKeyRecordToText,
+  deleteMockExam,
+  keyToRecord,
+  updateMockExamDate,
+  updateMockExamSetup,
+} from '../services/mockExams';
+import { isTrueFalseExam, parseAnswerKey, validateRanges } from '../domain/mockExam';
 import { formatDate, isValidDateKey, todayKey } from '../lib/dates';
+import { errorMessage } from '../lib/utils';
 import type { MockExam } from '../db/types';
 
 function createEmptyExamDraft(): ExamSetupDraft {
@@ -40,6 +47,24 @@ function draftFromExam(exam: MockExam): ExamSetupDraft {
   };
 }
 
+function hasPendingSetupChanges(exam: MockExam, draft: ExamSetupDraft, parsedKey: Record<string, string>, questionCount: number): boolean {
+  const nextTitle = draft.title.trim();
+  const nextKeyFileName = draft.keyFile?.name ?? draft.keyFileName ?? null;
+  if (exam.title !== nextTitle) return true;
+  if ((exam.date ?? todayKey()) !== draft.date) return true;
+  if (exam.optionCount !== draft.optionCount) return true;
+  if (exam.questionCount !== questionCount) return true;
+  if (exam.keyFileName !== nextKeyFileName) return true;
+  if (exam.ranges.length !== draft.ranges.length) return true;
+  if (exam.ranges.some((r, i) => r.from !== draft.ranges[i].from || r.to !== draft.ranges[i].to || r.disciplineId !== draft.ranges[i].disciplineId)) {
+    return true;
+  }
+  const prevKeys = Object.keys(exam.answerKey);
+  const nextKeys = Object.keys(parsedKey);
+  if (prevKeys.length !== nextKeys.length) return true;
+  return prevKeys.some((k) => exam.answerKey[k] !== parsedKey[k]);
+}
+
 export function MockExamsScreen() {
   const exams = useMockExams();
   const disciplines = useDisciplines();
@@ -47,6 +72,7 @@ export function MockExamsScreen() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [step, setStep] = useState<ExamStep>(1);
   const [draft, setDraft] = useState<ExamSetupDraft>(() => createEmptyExamDraft());
+  const [stepperError, setStepperError] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<MockExam | null>(null);
 
   const selected = exams.find((e) => e.id === selectedId) ?? null;
@@ -68,13 +94,59 @@ export function MockExamsScreen() {
     return Boolean(selected.submittedAt);
   };
 
+  const updateDraft = (updater: (prev: ExamSetupDraft) => ExamSetupDraft) => {
+    setStepperError(null);
+    setDraft(updater);
+  };
+
+  const handleSelectStep = async (target: ExamStep) => {
+    if (!canSelectStep(target) || target === effectiveStep) return;
+    setStepperError(null);
+
+    if (effectiveStep === 1 && selected && (target === 2 || target === 3)) {
+      const parsed = draft.keyText.trim() ? parseAnswerKey(draft.keyText, draft.optionCount) : null;
+      const keyOk = parsed !== null && parsed.questionCount > 0;
+      const rangeErrors = parsed ? validateRanges(draft.ranges, parsed.questionCount) : [];
+      const nameOk = draft.title.trim().length > 0;
+      const dateOk = isValidDateKey(draft.date);
+
+      if (!nameOk || !keyOk || !dateOk || rangeErrors.length > 0) {
+        setStepperError(rangeErrors[0] ?? 'Corrija os campos pendentes da Etapa 1 antes de avançar.');
+        return;
+      }
+
+      const nextKeyRecord = keyToRecord(parsed.key);
+      if (hasPendingSetupChanges(selected, draft, nextKeyRecord, parsed.questionCount)) {
+        try {
+          await updateMockExamSetup(selected.id, {
+            title: draft.title,
+            date: draft.date,
+            examFileName: selected.examFileName,
+            keyFileName: draft.keyFile?.name ?? draft.keyFileName ?? null,
+            answerKey: parsed.key,
+            questionCount: parsed.questionCount,
+            optionCount: draft.optionCount,
+            ranges: draft.ranges,
+          });
+        } catch (err) {
+          setStepperError(errorMessage(err));
+          return;
+        }
+      }
+    }
+
+    setStep(target);
+  };
+
   const openNewExam = () => {
+    setStepperError(null);
     setSelectedId(null);
     setStep(1);
     setDraft(createEmptyExamDraft());
   };
 
   const openExistingExam = (exam: MockExam) => {
+    setStepperError(null);
     setSelectedId(exam.id);
     setDraft(draftFromExam(exam));
     setStep(exam.submittedAt ? 3 : 2);
@@ -99,9 +171,15 @@ export function MockExamsScreen() {
         completed={completedSteps}
         canSelect={canSelectStep}
         onSelect={(target) => {
-          if (canSelectStep(target)) setStep(target);
+          void handleSelectStep(target);
         }}
       />
+
+      {stepperError && (
+        <Alert tone="warning" onClose={() => setStepperError(null)}>
+          {stepperError}
+        </Alert>
+      )}
 
       {selected && effectiveStep !== 1 ? (
         <>
@@ -161,15 +239,18 @@ export function MockExamsScreen() {
       ) : (
         <>
           <ExamSetup
+            key={selected?.id ?? 'new'}
             disciplines={disciplines}
             draft={draft}
             editingExam={selected}
-            onDraftChange={setDraft}
+            onDraftChange={updateDraft}
             onCreated={(exam) => {
+              setStepperError(null);
               setSelectedId(exam.id);
               setStep(2);
             }}
             onAdvance={(exam) => {
+              setStepperError(null);
               setSelectedId(exam.id);
               setStep(2);
             }}

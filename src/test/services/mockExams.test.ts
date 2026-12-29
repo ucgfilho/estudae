@@ -232,6 +232,40 @@ describe('services/mockExams', () => {
     expect(intact?.responses).toEqual({ '1': 'A' });
   });
 
+  it('recomputes linked session summary notes when editing answerKey/questionCount/optionCount on a submitted exam', async () => {
+    const exam = await createMockExam({
+      title: 'Simulado Enviado',
+      date: '2026-11-10',
+      answerKey: { 1: 'A', 2: 'B', 3: 'C', 4: 'D' },
+      questionCount: 4,
+      optionCount: 4,
+    });
+    const sessionBefore = await db.sessions.get(exam.sessionId!);
+    await db.sessions.put({ ...sessionBefore!, notes: 'Nota pessoal do candidato' });
+
+    await setMockExamAnswer(exam.id, 1, 'A');
+    await setMockExamAnswer(exam.id, 2, 'A');
+    await submitMockExam(exam.id);
+
+    const submittedSession = await db.sessions.get(exam.sessionId!);
+    expect(submittedSession?.notes).toContain('Nota pessoal do candidato');
+    expect(submittedSession?.notes).toContain('Resultado do simulado: 1/4 acertos (25%).');
+
+    // Altera gabarito e quantidade de questões após envio: resumo antigo deve ser substituído pelo novo
+    await updateMockExamSetup(exam.id, {
+      title: 'Simulado Enviado',
+      date: '2026-11-10',
+      answerKey: { 1: 'A', 2: 'A' },
+      questionCount: 2,
+      optionCount: 4,
+    });
+
+    const updatedSession = await db.sessions.get(exam.sessionId!);
+    expect(updatedSession?.notes).toContain('Nota pessoal do candidato');
+    expect(updatedSession?.notes).not.toContain('1/4 acertos (25%)');
+    expect(updatedSession?.notes).toContain('Resultado do simulado: 2/2 acertos (100%).');
+  });
+
   it('includes mock exams in backups and restores them', async () => {
     const { id } = await createMockExam(baseInput);
     await setMockExamAnswer(id, 1, 'A');

@@ -404,5 +404,58 @@ describe('Simulados screen', () => {
     expect(bubble1A).not.toHaveClass('bg-brand');
     expect(row1).toHaveAttribute('data-answered', 'false');
     expect(markedBadge1).toHaveClass('opacity-0');
+
+    // Após enviar e voltar à Etapa 2 (readOnly), alternativa marcada não recebe hover:bg-primary-hover
+    await user.click(radio1A);
+    await user.click(screen.getByRole('button', { name: /enviar respostas/i }));
+    await user.click(await screen.findByRole('button', { name: /enviar mesmo assim/i }));
+    await screen.findByTestId('exam-result');
+    await user.click(screen.getByRole('button', { name: /^voltar$/i }));
+    const readonlyRadio1A = await screen.findByRole('radio', { name: 'Questão 1 alternativa A' });
+    const readonlyBubble1A = readonlyRadio1A.parentElement?.querySelector('span[data-selected]') as HTMLElement;
+    expect(readonlyBubble1A).toHaveAttribute('data-selected', 'true');
+    expect(readonlyBubble1A).not.toHaveClass('hover:bg-primary-hover');
+  });
+
+  it('syncs pending Step 1 edits and validates invalid state when clicking Stepper steps directly', async () => {
+    const user = userEvent.setup();
+    await openScreen();
+
+    await user.type(screen.getByLabelText(/nome do simulado/i), 'Via Stepper');
+    await user.type(screen.getByLabelText(/gabarito \(texto\)/i), '1 A\n2 B');
+    await user.click(screen.getByRole('button', { name: /gerar folha de respostas/i }));
+    await screen.findByRole('heading', { name: /marque suas respostas/i });
+    await user.click(screen.getByRole('radio', { name: 'Questão 1 alternativa A' }));
+
+    const stepper = screen.getByRole('navigation', { name: /etapas do simulado/i });
+    await user.click(within(stepper).getByRole('button', { name: /enviar arquivos/i }));
+    const titleInput = await screen.findByLabelText(/nome do simulado/i);
+    expect(titleInput).toHaveValue('Via Stepper');
+
+    // Estado inválido na Etapa 1 impede avançar pelo Stepper e exibe aviso
+    await user.clear(titleInput);
+    await user.click(within(stepper).getByRole('button', { name: /marcar respostas/i }));
+    expect(await screen.findByText(/corrija os campos pendentes da etapa 1/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/nome do simulado/i)).toBeInTheDocument();
+
+    // Edição válida sincroniza ao clicar diretamente na Etapa 2 do Stepper
+    await user.type(titleInput, 'Via Stepper Atualizado');
+    await user.click(within(stepper).getByRole('button', { name: /marcar respostas/i }));
+    expect(await screen.findByRole('heading', { name: /marque suas respostas/i })).toBeInTheDocument();
+    expect(screen.getByText('Via Stepper Atualizado')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Questão 1 alternativa A' })).toBeChecked();
+
+    // Envia, volta à Etapa 1 pelo Stepper, edita título e vai direto para Etapa 3 pelo Stepper
+    await user.click(screen.getByRole('radio', { name: 'Questão 2 alternativa B' }));
+    await user.click(screen.getByRole('button', { name: /enviar respostas/i }));
+    await screen.findByTestId('exam-result');
+
+    await user.click(within(stepper).getByRole('button', { name: /enviar arquivos/i }));
+    const editAgain = await screen.findByLabelText(/nome do simulado/i);
+    await user.clear(editAgain);
+    await user.type(editAgain, 'Via Stepper Final');
+    await user.click(within(stepper).getByRole('button', { name: /ver resultado/i }));
+    expect(await screen.findByTestId('exam-result')).toBeInTheDocument();
+    expect(screen.getByText('Via Stepper Final')).toBeInTheDocument();
   });
 });

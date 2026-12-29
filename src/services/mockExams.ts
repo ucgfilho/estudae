@@ -86,6 +86,23 @@ const sanitizeFileName = (name: string | null | undefined): string | null => {
   return cleaned || null;
 };
 
+const stripSummaryNotes = (notes: string): string =>
+  notes
+    .split('\n')
+    .filter((line) => !/^Resultado do simulado: /.test(line.trim()))
+    .join('\n')
+    .trim();
+
+const formatSummaryNote = (graded: GradedExam): string =>
+  `Resultado do simulado: ${graded.totals.correct}/${graded.totals.scored} acertos (${graded.totals.accuracy ?? 0}%).`;
+
+const answerKeysEqual = (a: Record<string, string>, b: Record<string, string>): boolean => {
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  return keysA.every((key) => a[key] === b[key]);
+};
+
 export async function createMockExam(input: CreateMockExamInput): Promise<MockExam> {
   const title = input.title.trim().slice(0, 200);
   if (!title) throw new ValidationError('Informe um nome para o simulado.');
@@ -187,13 +204,21 @@ export async function updateMockExamSetup(id: string, input: UpdateMockExamSetup
     }
 
     const objective = `Simulado: ${title} (${questionCount} questões)`;
+    const gradingChanged =
+      Boolean(exam.submittedAt) &&
+      (!answerKeysEqual(exam.answerKey, answerKey) ||
+        exam.questionCount !== questionCount ||
+        exam.optionCount !== optionCount);
+    const updatedSummaryNote = exam.submittedAt
+      ? formatSummaryNote(gradeExam(recordToKey(answerKey), recordToResponses(preservedResponses), questionCount, ranges))
+      : null;
     let sessionId = exam.sessionId ?? null;
     const existingSession = sessionId ? await db.sessions.get(sessionId) : undefined;
 
     if (existingSession) {
       const dateChanged = existingSession.date !== date;
       const objectiveChanged = existingSession.objective !== objective;
-      if (dateChanged || objectiveChanged) {
+      if (dateChanged || objectiveChanged || gradingChanged) {
         const order = dateChanged
           ? await db.sessions.where('date').equals(date).count()
           : existingSession.order;
@@ -212,11 +237,23 @@ export async function updateMockExamSetup(id: string, input: UpdateMockExamSetup
             description: `Configuração do simulado atualizada para "${title}" (${questionCount} questões).`,
           });
         }
+        if (gradingChanged && updatedSummaryNote) {
+          historyEntries.push({
+            at: now,
+            type: 'editada',
+            description: `Gabarito/formato do simulado atualizado. ${updatedSummaryNote}`,
+          });
+        }
+        const nextNotes =
+          gradingChanged && updatedSummaryNote
+            ? [stripSummaryNotes(existingSession.notes), updatedSummaryNote].filter(Boolean).join('\n')
+            : existingSession.notes;
         await db.sessions.put({
           ...existingSession,
           date,
           order,
           objective,
+          notes: nextNotes,
           history: historyEntries,
           updatedAt: now,
         });
@@ -235,7 +272,7 @@ export async function updateMockExamSetup(id: string, input: UpdateMockExamSetup
         actualSeconds: isSubmitted ? MOCK_EXAM_SESSION_MINUTES * 60 : 0,
         status: isSubmitted ? 'concluida' : 'planejada',
         objective,
-        notes: '',
+        notes: updatedSummaryNote ?? '',
         origin: 'planejada',
         isManual: true,
         order: count,

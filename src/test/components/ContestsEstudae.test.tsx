@@ -303,7 +303,11 @@ Tecnologia da Informação e Ciência de Dados:
     expect(otherCard).toHaveAttribute("aria-busy", "false");
     expect(otherCard).toBeDisabled();
     expect(otherCard).toHaveClass("opacity-50");
+    expect(otherCard.querySelector(".group-hover\\:text-primary")).toBeNull();
     expect(newContestCard).toBeDisabled();
+    expect(newContestCard.querySelector(".group-hover\\:bg-primary\\/15")).toBeNull();
+    expect(newContestCard.querySelector(".group-hover\\:text-primary")).toBeNull();
+    expect(screen.getByTestId("selector-profile-button")).toBeDisabled();
 
     await act(async () => {
       resolveSwitch(firstContest);

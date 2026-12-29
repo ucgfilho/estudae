@@ -150,11 +150,11 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
             <button
               type="button"
               data-testid="selector-profile-button"
-              disabled={initializing}
+              disabled={isBusy}
               onClick={() => setProfileOpen(true)}
               title={`Editar perfil (${authUser.name})`}
               aria-label={`Editar perfil (${authUser.name})`}
-              className="inline-flex control-height min-w-11 items-center justify-center gap-2 rounded-lg bg-surface px-2 sm:px-2 text-xs font-medium text-fg transition cursor-pointer"
+              className="inline-flex control-height min-w-11 items-center justify-center gap-2 rounded-lg bg-surface px-2 sm:px-2 text-xs font-medium text-fg transition cursor-pointer disabled:opacity-50"
             >
               <Avatar name={authUser.name || authUser.email} src={authUser.avatarUrl} size="sm" />
               <span className="hidden sm:inline-block max-w-36 truncate font-semibold text-fg">
@@ -234,7 +234,7 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
                     </span>
                   </div>
 
-                  <div className="w-full wrap-anywhere font-semibold text-base text-fg group-hover:text-primary transition-colors">
+                  <div className={cn('w-full wrap-anywhere font-semibold text-base text-fg transition-colors', !isBusy && 'group-hover:text-primary')}>
                     {contest.name}
                   </div>
                   <div className="w-full wrap-anywhere text-sm leading-relaxed text-fg-muted mt-1">{contest.role}</div>
@@ -289,10 +289,15 @@ export function ContestSelectorScreen({ onSelectContest, initializing = false }:
               !isBusy && !atContestLimit && 'hover:bg-primary-soft/15',
             )}
           >
-            <div className="size-20 sm:size-24 rounded-xl bg-surface-muted group-hover:bg-primary/15 text-fg-muted group-hover:text-primary flex items-center justify-center mb-3 transition-colors duration-150">
+            <div
+              className={cn(
+                'size-20 sm:size-24 rounded-xl bg-surface-muted text-fg-muted flex items-center justify-center mb-3 transition-colors duration-150',
+                !isBusy && !atContestLimit && 'group-hover:bg-primary/15 group-hover:text-primary',
+              )}
+            >
               <Plus className="size-9 stroke-[2]" />
             </div>
-            <div className="font-bold text-sm sm:text-base text-fg group-hover:text-primary transition">
+            <div className={cn('font-bold text-sm sm:text-base text-fg transition', !isBusy && !atContestLimit && 'group-hover:text-primary')}>
               Novo concurso
             </div>
             <div className="text-xs text-fg-muted mt-1">

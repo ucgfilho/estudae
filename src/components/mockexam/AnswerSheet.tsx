@@ -78,7 +78,10 @@ function QuestionRow({
                     ? 'flex h-10 max-lg:h-11 items-center justify-center gap-1 rounded-full px-3 max-lg:px-4 text-sm font-semibold transition-[background-color,color,box-shadow] duration-150'
                     : 'flex h-10 max-lg:h-11 w-full max-w-10 max-lg:max-w-11 items-center justify-center rounded-full text-sm font-semibold transition-[background-color,color,box-shadow] duration-150',
                   isSelected
-                    ? 'answer-option-selected bg-brand text-primary-fg hover:bg-primary-hover ring-2 ring-inset ring-brand shadow-sm'
+                    ? cn(
+                        'answer-option-selected bg-brand text-primary-fg ring-2 ring-inset ring-brand shadow-sm',
+                        !readOnly && 'hover:bg-primary-hover',
+                      )
                     : cn(
                         'bg-surface text-fg-muted ring-1 ring-inset ring-border/70',
                         !readOnly && 'hover:bg-surface-muted hover:text-fg',
