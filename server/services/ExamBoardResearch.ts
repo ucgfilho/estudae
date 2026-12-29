@@ -61,11 +61,9 @@ const webSynthesisInstructions = `Você analisa o estilo de bancas examinadoras 
 Sintetize observações práticas sobre abordagem, estilo de enunciados, profundidade, distratores e pegadinhas comprovadas para a banca indicada (e para a disciplina/assunto da anotação quando sustentado pelas fontes). Diferencie padrões da banca documentados nas fontes de pontos sem evidência; não invente padrões nem copie questões literalmente.
 Não gere flashcards. Retorne APENAS JSON no formato {"observations":[{"observation":"...","sources":["https://..."]}]} com até 10 observações curtas em português. Em cada item, "sources" deve conter exclusivamente URLs copiadas exatamente de webSources que sustentam aquela observação.`;
 
-const webSynthesisSchema = z.object({
-  observations: z.array(z.object({
-    observation: z.string().trim().min(10).max(1500),
-    sources: z.array(z.string().trim()).min(1).max(5),
-  })).max(12),
+const webObservationItemSchema = z.object({
+  observation: z.string().trim().min(1),
+  sources: z.array(z.string().trim()).min(1),
 });
 
 const webSynthesisResponseSchema = {
@@ -299,7 +297,7 @@ async function synthesizeWebSources(
       try {
         const timeout = AbortSignal.timeout(Math.min(RESEARCH_ATTEMPT_MS, remaining));
         const generationConfig = {
-          thinkingConfig: geminiThinkingConfig(model),
+          thinkingConfig: geminiThinkingConfig(model, 'LOW'),
           responseMimeType: 'application/json',
           temperature: 0.2,
           maxOutputTokens: 4096,
@@ -326,19 +324,29 @@ async function synthesizeWebSources(
           if (generation.finishReason !== 'STOP') {
             code = 'incomplete';
           } else {
-            const parsed = webSynthesisSchema.parse(
-              JSON.parse(generation.raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')),
-            );
-            const observations = parsed.observations.flatMap(item => {
-              const verifiedSources = [...new Set(item.sources)].filter(url => url.startsWith('https://') && allowedUrls.has(url));
-              return verifiedSources.length ? [{ observation: item.observation.slice(0, 1500), sources: verifiedSources.slice(0, 5) }] : [];
-            }).slice(0, 12);
-            observationCount = observations.length;
-            if (observations.length) {
-              code = 'ok';
-              return observations;
+            const parsedJson: unknown = JSON.parse(generation.raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''));
+            const rawList = Array.isArray(parsedJson)
+              ? parsedJson
+              : (parsedJson as { observations?: unknown } | null)?.observations;
+            if (!Array.isArray(rawList)) {
+              code = 'invalid_response';
+            } else {
+              const observations = rawList.flatMap(entry => {
+                const parsedItem = webObservationItemSchema.safeParse(entry);
+                if (!parsedItem.success) return [];
+                const observation = parsedItem.data.observation.slice(0, 1500);
+                const verifiedSources = [...new Set(parsedItem.data.sources)].filter(url => url.startsWith('https://') && allowedUrls.has(url));
+                return observation.length >= 10 && verifiedSources.length
+                  ? [{ observation, sources: verifiedSources.slice(0, 5) }]
+                  : [];
+              }).slice(0, 12);
+              observationCount = observations.length;
+              if (observations.length) {
+                code = 'ok';
+                return observations;
+              }
+              code = 'no_observations';
             }
-            code = 'no_observations';
           }
         }
       } catch (error) {

@@ -59,7 +59,9 @@ describe('Personalização dos flashcards por banca', () => {
     expect(mock).toHaveBeenCalledTimes(3);
     expect(mock.mock.calls.every(([url]) => String(url).includes('/gemini-helium:'))).toBe(true);
     const payloads = mock.mock.calls.map(([, request]) => JSON.parse(String(request?.body)));
-    expect(payloads.every(payload => payload.generationConfig.thinkingConfig.thinkingLevel === 'MEDIUM')).toBe(true);
+    expect(payloads[0].generationConfig.thinkingConfig.thinkingLevel).toBe('MEDIUM');
+    expect(payloads[1].generationConfig.thinkingConfig.thinkingLevel).toBe('MEDIUM');
+    expect(payloads[2].generationConfig.thinkingConfig.thinkingLevel).toBe('LOW');
     expect(payloads[0].tools).toEqual([{ google_search: {} }]);
     expect(JSON.parse(payloads[0].contents[0].parts[0].text)).toEqual({ ...context, explanation });
     expect(payloads[0].systemInstruction.parts[0].text).toMatch(/pegadinhas/);
@@ -98,6 +100,7 @@ describe('Personalização dos flashcards por banca', () => {
           return generated({
             observations: [
               { observation, sources: [fetchedUrl, 'https://inventada.invalid/fake'] },
+              { observation: 'Curta', sources: [fetchedUrl] },
               { observation: 'Observação sem fonte válida deve ser descartada.', sources: ['https://outra-inventada.invalid'] },
             ],
           });
