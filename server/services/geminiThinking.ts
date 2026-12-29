@@ -1,9 +1,9 @@
 /** Keep reasoning enabled through generation, web research and independent review. */
-export function geminiThinkingConfig(model: string) {
+export function geminiThinkingConfig(model: string, level: 'LOW' | 'MEDIUM' = 'MEDIUM') {
   // Gemini 2.5 uses a token budget, not a named reasoning level.
   return model.startsWith('gemini-2.5')
-    ? { thinkingBudget: 4096 }
-    : { thinkingLevel: 'MEDIUM' as const };
+    ? { thinkingBudget: level === 'LOW' ? 1024 : 4096 }
+    : { thinkingLevel: level };
 }
 
 const ALLOWED_PROVIDER_CODES = [
