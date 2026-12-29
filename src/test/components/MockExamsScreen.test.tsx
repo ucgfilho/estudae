@@ -301,4 +301,108 @@ describe('Simulados screen', () => {
     await waitFor(async () => expect(await db.mockExams.count()).toBe(0));
     expect(await screen.findByText(/nenhum simulado ainda/i)).toBeInTheDocument();
   });
+
+  it('navigates back and forth across steps preserving setup fields and marked answers', async () => {
+    const user = userEvent.setup();
+    await openScreen();
+
+    await user.type(screen.getByLabelText(/nome do simulado/i), 'Simulado Ida e Volta');
+    const dateInput = screen.getByLabelText(/data do simulado/i);
+    await user.clear(dateInput);
+    await user.type(dateInput, '20/11/2026');
+    await user.click(screen.getByRole('combobox', { name: /alternativas por questão/i }));
+    await user.click(screen.getByRole('option', { name: '4 alternativas (A–D)' }));
+    await user.upload(
+      screen.getByLabelText('Gabarito'),
+      new File(['1 A\n2 B\n3 C'], 'gabarito-ida-volta.txt', { type: 'text/plain' }),
+    );
+    expect(await screen.findByText(/3 questões identificadas/i)).toBeInTheDocument();
+    await user.click(screen.getByText(/opcional: informar as disciplinas/i));
+    await user.click(screen.getByRole('button', { name: /adicionar faixa/i }));
+
+    await user.click(screen.getByRole('button', { name: /gerar folha de respostas/i }));
+    expect(await screen.findByRole('heading', { name: /marque suas respostas/i })).toBeInTheDocument();
+
+    // Marca respostas na Etapa 2
+    await user.click(screen.getByRole('radio', { name: 'Questão 1 alternativa A' }));
+    await user.click(screen.getByRole('radio', { name: 'Questão 2 alternativa C' }));
+    expect(screen.getByRole('radio', { name: 'Questão 1 alternativa A' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Questão 2 alternativa C' })).toBeChecked();
+
+    // Volta da Etapa 2 para a Etapa 1 e confirma preservação de todos os campos
+    await user.click(screen.getByRole('button', { name: /^voltar$/i }));
+    expect(await screen.findByLabelText(/nome do simulado/i)).toHaveValue('Simulado Ida e Volta');
+    expect(screen.getByLabelText(/data do simulado/i)).toHaveValue('20/11/2026');
+    expect(screen.getByText('gabarito-ida-volta.txt')).toBeInTheDocument();
+    await user.click(screen.getByText(/prefere colar ou corrigir o gabarito/i));
+    expect(screen.getByLabelText(/gabarito \(texto\)/i)).toHaveValue('1 A\n2 B\n3 C');
+    expect(screen.getAllByLabelText(/^da questão/i)).toHaveLength(1);
+
+    // Edita título e data na Etapa 1 e avança para a Etapa 2 preservando respostas
+    const nameField = screen.getByLabelText(/nome do simulado/i);
+    await user.clear(nameField);
+    await user.type(nameField, 'Simulado Editado');
+    const step1Date = screen.getByLabelText(/data do simulado/i);
+    await user.clear(step1Date);
+    await user.type(step1Date, '25/11/2026');
+    await user.click(screen.getByRole('button', { name: /^avançar$/i }));
+
+    expect(await screen.findByRole('heading', { name: /marque suas respostas/i })).toBeInTheDocument();
+    expect(screen.getByText('Simulado Editado')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Questão 1 alternativa A' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Questão 2 alternativa C' })).toBeChecked();
+
+    const storedAfterEdit = (await db.mockExams.toArray())[0];
+    const linkedSession = await db.sessions.get(storedAfterEdit.sessionId!);
+    expect(linkedSession?.date).toBe('2026-11-25');
+    expect(linkedSession?.objective).toContain('Simulado Editado');
+
+    // Envia respostas para ir à Etapa 3
+    await user.click(screen.getByRole('radio', { name: 'Questão 3 alternativa C' }));
+    await user.click(screen.getByRole('button', { name: /enviar respostas/i }));
+    expect(await screen.findByTestId('exam-result')).toBeInTheDocument();
+
+    // Volta da Etapa 3 para Etapa 2 (preservando respostas e resultado) e avança de volta para Etapa 3
+    await user.click(screen.getByRole('button', { name: /^voltar$/i }));
+    expect(await screen.findByRole('heading', { name: /marque suas respostas/i })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Questão 1 alternativa A' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Questão 3 alternativa C' })).toBeChecked();
+    await user.click(screen.getByRole('button', { name: /^avançar$/i }));
+    expect(await screen.findByTestId('exam-result')).toBeInTheDocument();
+  });
+
+  it('applies distinct selected option styles without hover:bg-surface-muted and highlights marked rows', async () => {
+    const user = userEvent.setup();
+    await openScreen();
+    await user.type(screen.getByLabelText(/nome do simulado/i), 'Estilos Folha');
+    await user.type(screen.getByLabelText(/gabarito \(texto\)/i), '1 A\n2 B');
+    await user.click(await screen.findByRole('button', { name: /gerar folha de respostas/i }));
+    await screen.findByRole('heading', { name: /marque suas respostas/i });
+
+    const radio1A = screen.getByRole('radio', { name: 'Questão 1 alternativa A' });
+    const bubble1A = radio1A.parentElement?.querySelector('span[data-selected]') as HTMLElement;
+    const row1 = screen.getByTestId('question-row-1');
+    const markedBadge1 = screen.getByTestId('question-marked-1');
+
+    expect(bubble1A).toHaveAttribute('data-selected', 'false');
+    expect(bubble1A).toHaveClass('bg-surface', 'hover:bg-surface-muted');
+    expect(row1).toHaveAttribute('data-answered', 'false');
+    expect(markedBadge1).toHaveClass('opacity-0');
+
+    await user.click(radio1A);
+
+    expect(bubble1A).toHaveAttribute('data-selected', 'true');
+    expect(bubble1A).toHaveClass('answer-option-selected', 'bg-brand', 'text-primary-fg', 'hover:bg-primary-hover', 'ring-2', 'ring-inset', 'ring-brand', 'shadow-sm');
+    expect(bubble1A).not.toHaveClass('hover:bg-surface-muted');
+    expect(row1).toHaveAttribute('data-answered', 'true');
+    expect(row1).toHaveClass('bg-primary-soft', 'ring-1');
+    expect(markedBadge1).toHaveClass('opacity-100');
+
+    // Desmarcar restaura estado não selecionado
+    await user.click(radio1A);
+    expect(bubble1A).toHaveAttribute('data-selected', 'false');
+    expect(bubble1A).not.toHaveClass('bg-brand');
+    expect(row1).toHaveAttribute('data-answered', 'false');
+    expect(markedBadge1).toHaveClass('opacity-0');
+  });
 });

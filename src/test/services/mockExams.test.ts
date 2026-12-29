@@ -11,6 +11,7 @@ import {
   setMockExamAnswer,
   submitMockExam,
   updateMockExamDate,
+  updateMockExamSetup,
 } from '../../services/mockExams';
 import { createBackup, restoreBackup, validateBackup } from '../../services/backup';
 import { isPdf, itemsToLines, readFileText, UnsupportedFileError } from '../../services/fileText';
@@ -170,6 +171,65 @@ describe('services/mockExams', () => {
       status: 'planejada',
       actualSeconds: 0,
     });
+  });
+
+  it('updates exam setup preserving valid responses and syncing the linked 3h session', async () => {
+    const exam = await createMockExam({
+      title: 'Simulado Inicial',
+      date: '2026-11-10',
+      keyFileName: 'gab-1.txt',
+      answerKey: { 1: 'A', 2: 'B', 3: 'C', 4: 'D', 5: 'E' },
+      questionCount: 5,
+      optionCount: 5,
+      ranges: [{ from: 1, to: 5, disciplineId: 'portugues' }],
+    });
+    await setMockExamAnswer(exam.id, 1, 'A');
+    await setMockExamAnswer(exam.id, 2, 'C');
+    await setMockExamAnswer(exam.id, 3, 'E');
+    await setMockExamAnswer(exam.id, 5, 'B');
+
+    const updated = await updateMockExamSetup(exam.id, {
+      title: 'Simulado Revisado',
+      date: '2026-11-18',
+      keyFileName: 'gab-2.txt',
+      answerKey: { 1: 'C', 2: 'E', 3: 'C', 4: 'E' },
+      questionCount: 4,
+      optionCount: 2,
+      ranges: [{ from: 1, to: 4, disciplineId: 'portugues' }],
+    });
+
+    expect(updated).toMatchObject({
+      title: 'Simulado Revisado',
+      date: '2026-11-18',
+      keyFileName: 'gab-2.txt',
+      questionCount: 4,
+      optionCount: 2,
+      // Q1 ('A') is invalid for Certo/Errado; Q2 ('C') and Q3 ('E') stay valid; Q5 is out of range
+      responses: { '2': 'C', '3': 'E' },
+    });
+
+    const linkedSession = await db.sessions.get(updated.sessionId!);
+    expect(linkedSession).toMatchObject({
+      date: '2026-11-18',
+      plannedMinutes: MOCK_EXAM_SESSION_MINUTES,
+      objective: 'Simulado: Simulado Revisado (4 questões)',
+    });
+  });
+
+  it('rejects invalid setup updates without corrupting the stored exam', async () => {
+    const exam = await createMockExam(baseInput);
+    await setMockExamAnswer(exam.id, 1, 'A');
+
+    await expect(updateMockExamSetup(exam.id, { ...baseInput, title: '  ' })).rejects.toBeInstanceOf(ValidationError);
+    await expect(updateMockExamSetup(exam.id, { ...baseInput, answerKey: {}, questionCount: 0 })).rejects.toThrow(/não possui questões/);
+    await expect(
+      updateMockExamSetup(exam.id, { ...baseInput, ranges: [{ from: 1, to: 10, disciplineId: 'portugues' }] }),
+    ).rejects.toThrow(/fora das questões/);
+    await expect(updateMockExamSetup('inexistente', baseInput)).rejects.toThrow(/não encontrado/);
+
+    const intact = await db.mockExams.get(exam.id);
+    expect(intact?.title).toBe('Simulado 01');
+    expect(intact?.responses).toEqual({ '1': 'A' });
   });
 
   it('includes mock exams in backups and restores them', async () => {

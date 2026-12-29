@@ -30,7 +30,18 @@ export interface CreateMockExamInput {
   ranges?: MockExamRange[];
 }
 
+export type UpdateMockExamSetupInput = CreateMockExamInput;
+
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+export function answerKeyRecordToText(answerKey: Record<string, string>): string {
+  return Object.entries(answerKey)
+    .map(([n, answer]) => [Number(n), answer] as const)
+    .filter(([n]) => Number.isInteger(n) && n >= 1 && n <= 500)
+    .sort((a, b) => a[0] - b[0])
+    .map(([n, answer]) => `${n} ${answer}`)
+    .join('\n');
+}
 
 export function keyToRecord(key: AnswerKey): Record<string, string> {
   const record: Record<string, string> = {};
@@ -144,6 +155,117 @@ async function getEditableExam(id: string): Promise<MockExam> {
   const exam = await db.mockExams.get(id);
   if (!exam) throw new ValidationError('Simulado não encontrado.');
   return exam;
+}
+
+/** Atualiza os dados da Etapa 1 de um simulado existente, preservando respostas válidas e sincronizando a sessão de 3h. */
+export async function updateMockExamSetup(id: string, input: UpdateMockExamSetupInput): Promise<MockExam> {
+  const title = input.title.trim().slice(0, 200);
+  if (!title) throw new ValidationError('Informe um nome para o simulado.');
+  const questionCount = Math.min(Math.max(Math.round(input.questionCount), 0), 500);
+  const optionCount = Math.min(Math.max(Math.round(input.optionCount), 2), 5);
+  if (keyedQuestions(input.answerKey, questionCount).length === 0) {
+    throw new ValidationError('O gabarito não possui questões.');
+  }
+  const ranges = input.ranges ?? [];
+  const rangeErrors = validateRanges(ranges, questionCount);
+  if (rangeErrors.length > 0) throw new ValidationError(rangeErrors[0]);
+
+  return db.transaction('rw', db.mockExams, db.sessions, async () => {
+    const exam = await getEditableExam(id);
+    const date = input.date ?? exam.date ?? todayKey();
+    if (!isValidDateKey(date)) throw new ValidationError('Informe uma data válida para o simulado.');
+
+    const now = nowIso();
+    const answerKey = keyToRecord(input.answerKey);
+    const preservedResponses: Record<string, string | null> = {};
+    for (const [qKey, marked] of Object.entries(exam.responses)) {
+      const qNum = Number(qKey);
+      if (!Number.isInteger(qNum) || qNum < 1 || qNum > questionCount) continue;
+      if (answerKey[String(qNum)] === undefined) continue;
+      const normalized = normalizeMarked(marked, optionCount);
+      if (normalized) preservedResponses[String(qNum)] = normalized;
+    }
+
+    const objective = `Simulado: ${title} (${questionCount} questões)`;
+    let sessionId = exam.sessionId ?? null;
+    const existingSession = sessionId ? await db.sessions.get(sessionId) : undefined;
+
+    if (existingSession) {
+      const dateChanged = existingSession.date !== date;
+      const objectiveChanged = existingSession.objective !== objective;
+      if (dateChanged || objectiveChanged) {
+        const order = dateChanged
+          ? await db.sessions.where('date').equals(date).count()
+          : existingSession.order;
+        const historyEntries = [...existingSession.history];
+        if (dateChanged) {
+          historyEntries.push({
+            at: now,
+            type: 'reagendada',
+            description: `Data do simulado alterada de ${formatDate(existingSession.date)} para ${formatDate(date)}.`,
+          });
+        }
+        if (objectiveChanged) {
+          historyEntries.push({
+            at: now,
+            type: 'editada',
+            description: `Configuração do simulado atualizada para "${title}" (${questionCount} questões).`,
+          });
+        }
+        await db.sessions.put({
+          ...existingSession,
+          date,
+          order,
+          objective,
+          history: historyEntries,
+          updatedAt: now,
+        });
+      }
+    } else {
+      sessionId = createId();
+      const count = await db.sessions.where('date').equals(date).count();
+      const isSubmitted = Boolean(exam.submittedAt);
+      const newSession: StudySession = {
+        id: sessionId,
+        date,
+        disciplineId: SIMULADO_DISCIPLINE_ID,
+        topicId: null,
+        plannedStart: null,
+        plannedMinutes: MOCK_EXAM_SESSION_MINUTES,
+        actualSeconds: isSubmitted ? MOCK_EXAM_SESSION_MINUTES * 60 : 0,
+        status: isSubmitted ? 'concluida' : 'planejada',
+        objective,
+        notes: '',
+        origin: 'planejada',
+        isManual: true,
+        order: count,
+        startedAt: null,
+        endedAt: exam.submittedAt,
+        recoveredFromId: null,
+        history: [{ at: now, type: 'criada', description: `Sessão de simulado (3h) sincronizada em ${formatDate(date)}.` }],
+        createdAt: now,
+        updatedAt: now,
+      };
+      await db.sessions.add(newSession);
+    }
+
+    const updated: MockExam = {
+      ...exam,
+      title,
+      date,
+      sessionId,
+      examFileName: input.examFileName !== undefined ? sanitizeFileName(input.examFileName) : exam.examFileName,
+      keyFileName: input.keyFileName !== undefined ? sanitizeFileName(input.keyFileName) : exam.keyFileName,
+      questionCount,
+      optionCount,
+      answerKey,
+      ranges,
+      responses: preservedResponses,
+      updatedAt: now,
+    };
+    await db.mockExams.put(updated);
+    return updated;
+  });
 }
 
 /** Atualiza a data em que o simulado foi realizado e move/cria a sessão de 3h no calendário. */

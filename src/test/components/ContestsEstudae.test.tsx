@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import App from "../../App";
 import { AuthScreen } from "../../screens/AuthScreen";
 import { ContestSelectorScreen } from "../../screens/ContestSelectorScreen";
@@ -13,9 +13,11 @@ import {
 import { parseEditalVerticalizado } from "../../domain/contests";
 import { previewCycle } from '../../domain/schedule';
 import { DEFAULT_SETTINGS } from '../../db/seed';
+import * as contestsService from "../../services/contests";
 import {
   createAndActivateContest,
   getUserContests,
+  type UserContestProfile,
 } from "../../services/contests";
 
 const REAL_SESSION: AuthSessionDto = {
@@ -45,6 +47,10 @@ describe("estudaê — Multi-Concursos, Edital Verticalizado e Perfis Estilo Net
     window.localStorage.clear();
     setAuthSession(null);
     await resetDatabase();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("utiliza o mesmo fundo da seleção de concursos na tela de autenticação", () => {
@@ -260,5 +266,49 @@ Tecnologia da Informação e Ciência de Dados:
     fireEvent.click(screen.getByRole("tab", { name: /já tenho conta/i }));
     expect(screen.queryByRole("textbox", { name: /seu nome completo/i })).not.toBeInTheDocument();
     expect(nameInput).toBeDisabled();
+  });
+
+  it("aplica feedback visual imediato sem texto 'Abrindo painel...' e desabilita os demais cards ao clicar em um concurso", async () => {
+    setAuthSession(TEST_SESSION);
+    const secondContest = await createAndActivateContest({ templateId: "bb-ti" });
+    const contests = getUserContests();
+    const firstContest = contests.find((c) => c.id !== secondContest.id)!;
+
+    let resolveSwitch!: (profile: UserContestProfile) => void;
+    const switchPromise = new Promise<UserContestProfile>((resolve) => {
+      resolveSwitch = resolve;
+    });
+    vi.spyOn(contestsService, "switchActiveContest").mockReturnValue(switchPromise);
+    const onSelect = vi.fn();
+
+    render(
+      <ToastProvider>
+        <ContestSelectorScreen onSelectContest={onSelect} />
+      </ToastProvider>,
+    );
+
+    const clickedCard = screen.getByTestId(`contest-card-${firstContest.id}`);
+    const otherCard = screen.getByTestId(`contest-card-${secondContest.id}`);
+    const newContestCard = screen.getByTestId("new-contest-card-button");
+
+    fireEvent.click(clickedCard);
+
+    expect(screen.queryByText(/abrindo painel/i)).not.toBeInTheDocument();
+    expect(clickedCard).toHaveAttribute("aria-busy", "true");
+    expect(clickedCard).toBeDisabled();
+    expect(clickedCard).toHaveClass("bg-primary-soft", "ring-2", "ring-inset", "ring-primary", "shadow-md");
+    const spinner = screen.getByTestId(`contest-card-spinner-${firstContest.id}`);
+    expect(spinner).toHaveClass("animate-spin");
+
+    expect(otherCard).toHaveAttribute("aria-busy", "false");
+    expect(otherCard).toBeDisabled();
+    expect(otherCard).toHaveClass("opacity-50");
+    expect(newContestCard).toBeDisabled();
+
+    await act(async () => {
+      resolveSwitch(firstContest);
+    });
+
+    await waitFor(() => expect(onSelect).toHaveBeenCalledWith(firstContest));
   });
 });

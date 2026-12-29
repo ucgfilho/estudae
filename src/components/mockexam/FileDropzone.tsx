@@ -7,6 +7,7 @@ interface FileDropzoneProps {
   hint: string;
   accept?: string;
   file: File | null;
+  fileName?: string | null;
   required?: boolean;
   onFile: (file: File | null) => void;
 }
@@ -16,10 +17,11 @@ interface FileDropzoneProps {
  * O `<input type="file">` nativo continua sendo o controle (teclado/leitor de tela);
  * arrastar é apenas um atalho.
  */
-export function FileDropzone({ label, hint, accept, file, required, onFile }: FileDropzoneProps) {
+export function FileDropzone({ label, hint, accept, file, fileName, required, onFile }: FileDropzoneProps) {
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const displayName = file?.name ?? fileName ?? null;
 
   const onDrop = (e: DragEvent<HTMLLabelElement>) => {
     e.preventDefault();
@@ -60,13 +62,13 @@ export function FileDropzone({ label, hint, accept, file, required, onFile }: Fi
           className={cn(
             'flex min-h-32 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-4 py-4 text-center transition-colors',
 
-            file ? 'bg-success-soft' : dragging ? 'bg-primary-soft' : 'bg-surface-muted hover:bg-surface-elevated',
+            displayName ? 'bg-success-soft' : dragging ? 'bg-primary-soft' : 'bg-surface-muted hover:bg-surface-elevated',
           )}
         >
-          {file ? (
+          {displayName ? (
             <>
               <CheckCircle2 className="size-6 text-success" aria-hidden />
-              <span className="max-w-full wrap-anywhere text-sm font-medium text-fg">{file.name}</span>
+              <span className="max-w-full wrap-anywhere text-sm font-medium text-fg">{displayName}</span>
               <span className="text-xs text-fg-muted">Clique para trocar o arquivo</span>
             </>
           ) : (
@@ -77,7 +79,7 @@ export function FileDropzone({ label, hint, accept, file, required, onFile }: Fi
             </>
           )}
         </label>
-        {file && (
+        {displayName && (
           <button
             type="button"
             aria-label={`Remover ${label.toLowerCase()}`}
