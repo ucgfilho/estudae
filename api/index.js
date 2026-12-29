@@ -10355,12 +10355,12 @@ async function researchExamBoard(context, explanation, apiKey, models, deadline,
 }
 // server/services/ErrorNoteFlashcardGenerator.ts
 var MODELS = [
-	"gemini-3.5-flash-lite",
-	"gemini-3.8-flash",
-	"gemini-3.1-flash-lite",
-	"gemini-3.5-flash"
+	"gemini-helium",
+	"gemini-4-hydrogen",
+	"gemini-4-neon",
+	"gemini-4-carbon"
 ];
-var ATTEMPT_TIMEOUT_MS = 25e3;
+var ATTEMPT_TIMEOUT_MS = 35e3;
 var TOTAL_TIMEOUT_MS = 8e4;
 var inputSchema = object({
 	explanation: string().trim().min(1).max(5e4),
@@ -10499,13 +10499,9 @@ async function generateErrorNoteFlashcards(body, apiKey, preview, signal, examBo
 					const value = Array.isArray(parsed) ? parsed : parsed?.cards ?? parsed?.flashcards;
 					const cards = cardsSchema.parse(value);
 					if (cards.length >= 2 && cards.some((card, index) => card.answer !== answerPlan[index])) throw new Error("Answer plan not followed");
-					const healthyReviewers = MODELS.filter((candidate) => candidate !== model && !failedGenerationModels.has(candidate));
-					const fallbackReviewers = MODELS.filter((candidate) => candidate !== model && failedGenerationModels.has(candidate));
-					const verified = await verifyFlashcards(input.data.explanation, cards, apiKey, [
-						...healthyReviewers,
-						model,
-						...fallbackReviewers
-					], verificationDeadline, signal);
+					const healthyReviewers = MODELS.filter((candidate) => !failedGenerationModels.has(candidate));
+					const fallbackReviewers = MODELS.filter((candidate) => failedGenerationModels.has(candidate));
+					const verified = await verifyFlashcards(input.data.explanation, cards, apiKey, [...healthyReviewers, ...fallbackReviewers], verificationDeadline, signal);
 					if (verified.length) preview?.(verified.map((card) => card.statement + "\n" + card.explanation).join("\n"));
 					code = "ok";
 					return verified;

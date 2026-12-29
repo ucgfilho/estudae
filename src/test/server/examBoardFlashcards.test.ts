@@ -57,6 +57,7 @@ describe('Personalização dos flashcards por banca', () => {
     vi.stubGlobal('fetch', mock);
     expect(await generateErrorNoteFlashcards(input, 'key', undefined, undefined, context)).toEqual([card]);
     expect(mock).toHaveBeenCalledTimes(3);
+    expect(mock.mock.calls.every(([url]) => String(url).includes('/gemini-helium:'))).toBe(true);
     const payloads = mock.mock.calls.map(([, request]) => JSON.parse(String(request?.body)));
     expect(payloads.every(payload => payload.generationConfig.thinkingConfig.thinkingLevel === 'MEDIUM')).toBe(true);
     expect(payloads[0].tools).toEqual([{ google_search: {} }]);
