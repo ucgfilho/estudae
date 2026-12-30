@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { generateErrorNoteFlashcards } from '../../../server/services/ErrorNoteFlashcardGenerator';
 import { getExamBoardContext } from '../../../server/services/ExamBoardResearch';
+import { verifyFlashcards } from '../../../server/services/FlashcardVerifier';
 import type { StudyWorkspaceDto } from '../../../server/dtos/study-data.dto';
 import { EXAM_BOARDS, selectedExamBoard } from '../../domain/examBoards';
 import { DEFAULT_SETTINGS } from '../../db/seed';
@@ -11,7 +12,7 @@ import { createHttpTestClient } from './httpTestClient';
 const explanation = 'Busca binária exige elementos ordenados.';
 const input = { explanation, existingStatements: [] };
 const context = { board: 'FGV', discipline: 'Algoritmos', topic: 'Busca binária' };
-const card = { statement: 'A busca binária exige elementos ordenados.', answer: 'certo', explanation: 'O algoritmo exige ordenação.' };
+const card = { statement: 'A busca binária exige elementos ordenados.', answer: 'certo' as const, explanation: 'O algoritmo exige ordenação.' };
 const observation = 'A banca explora confusões entre requisitos e propriedades do algoritmo.';
 const source = 'https://example.org/provas';
 const generated = (value: unknown) => Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(value) }] } }] });
@@ -143,7 +144,7 @@ describe('Personalização dos flashcards por banca', () => {
         geminiStageCalls++;
         return generated({ fake: 'sem metadados da busca' });
       }
-      if (body.generationConfig?.temperature === 0) return reviewed();
+      if (body.systemInstruction?.parts?.[0]?.text?.includes('revisor técnico')) return reviewed();
       return generated({ cards: [card] });
     });
     vi.stubGlobal('fetch', mock);
@@ -165,6 +166,34 @@ describe('Personalização dos flashcards por banca', () => {
   it('descarta cartão cujo gabarito não é confirmado na revisão, mesmo com pesquisa', async () => {
     vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValueOnce(researched()).mockResolvedValueOnce(generated({ cards: [card] })).mockResolvedValueOnce(reviewed('indeterminado')));
     expect(await generateErrorNoteFlashcards(input, 'key', undefined, undefined, context)).toEqual([]);
+  });
+
+  it('usa responseSchema no revisor, faz fallback simplificado em HTTP 400 e não repete 429 em modelos secundários', async () => {
+    const mock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ error: { status: 'INVALID_ARGUMENT' } }, { status: 400 }))
+      .mockResolvedValueOnce(Response.json({ error: { status: 'UNAVAILABLE' } }, { status: 503 }))
+      .mockResolvedValueOnce(Response.json({ error: { status: 'RESOURCE_EXHAUSTED' } }, { status: 429 }))
+      .mockResolvedValueOnce(reviewed());
+    vi.stubGlobal('fetch', mock);
+
+    const verified = await verifyFlashcards(
+      explanation,
+      [card],
+      'key',
+      ['gemini-helium', 'gemini-4-neon', 'gemini-4-hydrogen'],
+      Date.now() + 60_000,
+    );
+
+    expect(verified).toEqual([card]);
+    expect(mock).toHaveBeenCalledTimes(4);
+    const firstBody = JSON.parse(String(mock.mock.calls[0][1]?.body));
+    const secondBody = JSON.parse(String(mock.mock.calls[1][1]?.body));
+    expect(firstBody.generationConfig.temperature).toBe(0.2);
+    expect(firstBody.generationConfig.maxOutputTokens).toBe(8192);
+    expect(firstBody.generationConfig.responseSchema?.required).toEqual(['reviews']);
+    expect(secondBody.generationConfig.responseSchema).toBeUndefined();
+    expect(String(mock.mock.calls[2][0])).toContain('/gemini-4-neon:');
+    expect(String(mock.mock.calls[3][0])).toContain('/gemini-4-hydrogen:');
   });
 
   it('integra a banca persistida do concurso ativo e respeita sua remoção na API autenticada', async () => {
