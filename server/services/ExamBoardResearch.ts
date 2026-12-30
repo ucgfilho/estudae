@@ -39,8 +39,8 @@ type GroundingCandidate = {
 
 type WebSource = { url: string; title: string; excerpt: string; score: number };
 
-const RESEARCH_TIMEOUT_MS = 35_000;
-const RESEARCH_ATTEMPT_MS = 20_000;
+const RESEARCH_TIMEOUT_MS = 38_000;
+const RESEARCH_ATTEMPT_MS = 16_000;
 const WEB_FETCH_TIMEOUT_MS = 5_000;
 const MAX_WEB_SOURCES = 4;
 const MAX_EXCERPT_CHARS = 1_800;
