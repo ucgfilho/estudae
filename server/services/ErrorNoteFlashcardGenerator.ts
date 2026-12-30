@@ -8,8 +8,8 @@ import { MAX_FLASHCARDS_PER_ERROR_NOTE } from '../../src/db/types';
 import { AppError, DtoValidationError } from '../errors/AppError';
 
 const MODELS = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-4-neon', 'gemini-4-carbon'] as const;
-const ATTEMPT_TIMEOUT_MS = 35_000;
-const TOTAL_TIMEOUT_MS = 80_000;
+const ATTEMPT_TIMEOUT_MS = 45_000;
+const TOTAL_TIMEOUT_MS = 85_000;
 const inputSchema = z.object({
   explanation: z.string().trim().min(1).max(50_000),
   existingStatements: z.array(z.string().max(600)).max(MAX_FLASHCARDS_PER_ERROR_NOTE - 1),
@@ -49,7 +49,7 @@ export async function generateErrorNoteFlashcards(body: unknown, apiKey: string,
 
   const startedAt = Date.now();
   const deadline = startedAt + TOTAL_TIMEOUT_MS;
-  const verificationDeadline = startedAt + 110_000;
+  const verificationDeadline = startedAt + 115_000;
   let boardResearch: Awaited<ReturnType<typeof researchExamBoard>> | undefined;
   if (examBoard) {
     try {
@@ -79,6 +79,7 @@ export async function generateErrorNoteFlashcards(body: unknown, apiKey: string,
     } } }, required: ['cards'],
   };
   let quota = false;
+  let nonQuotaFailure = false;
   const failedGenerationModels = new Set<string>();
   for (const model of MODELS) {
     // A 400 may indicate that this model does not support the structured-output options.
@@ -95,8 +96,8 @@ export async function generateErrorNoteFlashcards(body: unknown, apiKey: string,
       let retrySimple = false;
       try {
         const generationConfig = {
-          thinkingConfig: geminiThinkingConfig(model),
-          responseMimeType: 'application/json', maxOutputTokens: 16384, temperature: 0.75,
+          thinkingConfig: geminiThinkingConfig(model, 'LOW'),
+          responseMimeType: 'application/json', maxOutputTokens: 8192, temperature: 0.75,
           ...(!simplified ? { responseSchema: schema } : {}),
         };
         const timeout = AbortSignal.timeout(Math.min(ATTEMPT_TIMEOUT_MS, remaining));
@@ -112,14 +113,15 @@ export async function generateErrorNoteFlashcards(body: unknown, apiKey: string,
           if (httpStatus === 401 || httpStatus === 403 || apiErrorReason === 'API_KEY_INVALID' || apiErrorReason === 'API_KEY_EXPIRED') {
             throw new AppError('A chave Gemini está inválida ou sem permissão no servidor.', 503, 'FLASHCARD_AI_NOT_CONFIGURED');
           }
-          quota ||= httpStatus === 429;
+          if (httpStatus === 429) quota = true;
+          else nonQuotaFailure = true;
           retrySimple = httpStatus === 400 && !simplified;
           if (!retrySimple) failedGenerationModels.add(model);
         } else {
           // Nunca exiba conteúdo que ainda não passou pela revisão semântica.
           const generation = await readGeneration(response);
           finishReason = generation.finishReason;
-          if (finishReason !== 'STOP') { preview?.(''); code = 'incomplete'; failedGenerationModels.add(model); }
+          if (finishReason !== 'STOP') { preview?.(''); code = 'incomplete'; nonQuotaFailure = true; failedGenerationModels.add(model); }
           else {
             const raw = generation.raw;
             const parsed: unknown = JSON.parse(raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''));
@@ -148,6 +150,7 @@ export async function generateErrorNoteFlashcards(body: unknown, apiKey: string,
           throw error;
         }
         failedGenerationModels.add(model);
+        nonQuotaFailure = true;
         const timeout = typeof error === 'object' && error !== null && 'name' in error && (error.name === 'TimeoutError' || error.name === 'AbortError');
         code = timeout ? 'timeout' : httpStatus === undefined ? 'network_error' : 'invalid_response';
       } finally {
@@ -156,6 +159,6 @@ export async function generateErrorNoteFlashcards(body: unknown, apiKey: string,
       if (!retrySimple) break;
     }
   }
-  if (quota) throw new AppError('O Gemini atingiu o limite de uso. Tente novamente mais tarde.', 429, 'FLASHCARD_AI_QUOTA');
+  if (quota && !nonQuotaFailure) throw new AppError('O Gemini atingiu o limite de uso. Tente novamente mais tarde.', 429, 'FLASHCARD_AI_QUOTA');
   throw new AppError('A geração de flashcards está temporariamente indisponível. Tente novamente.', 503, 'FLASHCARD_AI_UNAVAILABLE');
 }

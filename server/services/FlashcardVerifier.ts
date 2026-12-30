@@ -43,8 +43,27 @@ Depois verifique se a justificativa proposta explica exatamente o conceito corre
 Para aprovar, cite em evidence um trecho literal, contínuo, do texto-fonte que sustente o veredito e a justificativa. Não invente citações. Se não houver evidência suficiente, use indeterminado e false. Nunca aprove por mera plausibilidade.
 Retorne somente JSON {"reviews":[{"index":0,"verdict":"certo|errado|indeterminado","explanationSupported":true,"evidence":"trecho literal"}]}. Cada índice deve aparecer exatamente uma vez; nunca corrija, substitua ou omita cartões.`;
 
+const QUOTA_BACKOFF_MS = [6_000, 12_000] as const;
+
 function normalize(value: string) {
   return value.normalize('NFC').replace(/\s+/g, ' ').trim();
+}
+
+function parseRetryAfterMs(header: string | null): number | undefined {
+  if (!header) return undefined;
+  const seconds = Number(header.trim());
+  if (!Number.isFinite(seconds) || seconds <= 0) return undefined;
+  return Math.min(15_000, Math.max(2_000, Math.ceil(seconds * 1_000)));
+}
+
+function sleepWithSignal(ms: number, signal?: AbortSignal): Promise<void> {
+  if (!signal) return new Promise(resolve => setTimeout(resolve, ms));
+  if (signal.aborted) return Promise.reject(signal.reason);
+  return new Promise((resolve, reject) => {
+    const onAbort = () => { clearTimeout(timer); reject(signal.reason); };
+    const timer = setTimeout(() => { signal.removeEventListener('abort', onAbort); resolve(); }, ms);
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
 }
 
 export async function verifyFlashcards(
@@ -59,14 +78,11 @@ export async function verifyFlashcards(
   const source = normalize(explanation);
   // O gabarito gerado é deliberadamente omitido para não induzir o veredito.
   const items = cards.map(({ statement, explanation }, index) => ({ index, statement, explanation }));
-  for (const model of models) {
-    let quotaRetried = false;
-    for (const simplified of [false, true]) {
-      let retrySimple: boolean;
-      let retryQuota: boolean;
-      do {
-        retrySimple = false;
-        retryQuota = false;
+  for (let round = 0; round <= QUOTA_BACKOFF_MS.length; round++) {
+    let sawQuota = false;
+    let retryAfterMs: number | undefined;
+    for (const model of models) {
+      for (const simplified of [false, true]) {
         signal?.throwIfAborted();
         const remaining = deadline - Date.now();
         if (remaining <= 0) break;
@@ -77,6 +93,7 @@ export async function verifyFlashcards(
         let apiErrorReason: string | undefined;
         let approvedCount: number | undefined;
         let code = 'unknown';
+        let retrySimple = false;
         try {
           const timeout = AbortSignal.timeout(Math.min(45_000, remaining));
           const generationConfig = {
@@ -100,7 +117,10 @@ export async function verifyFlashcards(
             ({ apiErrorStatus, apiErrorReason } = await readSafeProviderError(response));
             code = `http_${httpStatus}`;
             retrySimple = httpStatus === 400 && !simplified;
-            retryQuota = httpStatus === 429 && !quotaRetried && model === models[0] && deadline - Date.now() > 5_000;
+            if (httpStatus === 429) {
+              sawQuota = true;
+              retryAfterMs = retryAfterMs ?? parseRetryAfterMs(response.headers.get('retry-after'));
+            }
           } else {
             const generation = await readGeneration(response);
             finishReason = safeFinishReason(generation.finishReason);
@@ -135,13 +155,14 @@ export async function verifyFlashcards(
             finishReason, approvedCount, latencyMs: Date.now() - started, code, simplified,
           }));
         }
-        if (retryQuota) {
-          quotaRetried = true;
-          await new Promise(resolve => setTimeout(resolve, 2_500));
-        }
-      } while (retryQuota);
-      if (!retrySimple) break;
+        if (!retrySimple) break;
+      }
     }
+    const backoffMs = QUOTA_BACKOFF_MS[round];
+    if (!sawQuota || backoffMs === undefined) break;
+    const waitMs = Math.min(retryAfterMs ?? backoffMs, 15_000);
+    if (deadline - Date.now() <= waitMs + 15_000) break;
+    await sleepWithSignal(waitMs, signal);
   }
   throw new AppError('Não foi possível validar os flashcards com segurança. Nenhum cartão foi salvo. Tente novamente.', 503, 'FLASHCARD_AI_VERIFICATION_UNAVAILABLE');
 }
