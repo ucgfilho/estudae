@@ -9863,8 +9863,30 @@ Para cada item, determine independentemente o gabarito da assertiva pelo texto-f
 Depois verifique se a justificativa proposta explica exatamente o conceito correto e, quando a assertiva é falsa, identifica e corrige o erro específico. Marque explanationSupported=false se qualquer afirmação da justificativa não estiver sustentada, se houver generalização, contradição, informação nova, imprecisão ou se não explicar o gabarito.
 Para aprovar, cite em evidence um trecho literal, contínuo, do texto-fonte que sustente o veredito e a justificativa. Não invente citações. Se não houver evidência suficiente, use indeterminado e false. Nunca aprove por mera plausibilidade.
 Retorne somente JSON {"reviews":[{"index":0,"verdict":"certo|errado|indeterminado","explanationSupported":true,"evidence":"trecho literal"}]}. Cada índice deve aparecer exatamente uma vez; nunca corrija, substitua ou omita cartões.`;
+var QUOTA_BACKOFF_MS = [6e3, 12e3];
 function normalize(value) {
 	return value.normalize("NFC").replace(/\s+/g, " ").trim();
+}
+function parseRetryAfterMs(header) {
+	if (!header) return void 0;
+	const seconds = Number(header.trim());
+	if (!Number.isFinite(seconds) || seconds <= 0) return void 0;
+	return Math.min(15e3, Math.max(2e3, Math.ceil(seconds * 1e3)));
+}
+function sleepWithSignal(ms, signal) {
+	if (!signal) return new Promise((resolve) => setTimeout(resolve, ms));
+	if (signal.aborted) return Promise.reject(signal.reason);
+	return new Promise((resolve, reject) => {
+		const onAbort = () => {
+			clearTimeout(timer);
+			reject(signal.reason);
+		};
+		const timer = setTimeout(() => {
+			signal.removeEventListener("abort", onAbort);
+			resolve();
+		}, ms);
+		signal.addEventListener("abort", onAbort, { once: true });
+	});
 }
 async function verifyFlashcards(explanation, cards, apiKey, models, deadline, signal) {
 	if (!cards.length) return [];
@@ -9874,99 +9896,99 @@ async function verifyFlashcards(explanation, cards, apiKey, models, deadline, si
 		statement,
 		explanation
 	}));
-	for (const model of models) {
-		let quotaRetried = false;
-		for (const simplified of [false, true]) {
-			let retrySimple;
-			let retryQuota;
-			do {
-				retrySimple = false;
-				retryQuota = false;
-				signal?.throwIfAborted();
-				const remaining = deadline - Date.now();
-				if (remaining <= 0) break;
-				const started = Date.now();
-				let httpStatus;
-				let finishReason;
-				let apiErrorStatus;
-				let apiErrorReason;
-				let approvedCount;
-				let code = "unknown";
-				try {
-					const timeout = AbortSignal.timeout(Math.min(45e3, remaining));
-					const generationConfig = {
-						thinkingConfig: geminiThinkingConfig(model, "LOW"),
-						responseMimeType: "application/json",
-						temperature: .2,
-						maxOutputTokens: 8192,
-						...!simplified ? { responseSchema: reviewResponseSchema } : {}
-					};
-					const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-						method: "POST",
-						headers: {
-							"Content-Type": "application/json",
-							"x-goog-api-key": apiKey.trim()
-						},
-						signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-						body: JSON.stringify({
-							systemInstruction: { parts: [{ text: reviewInstructions }] },
-							contents: [{ parts: [{ text: JSON.stringify({
-								source: explanation,
-								items
-							}) }] }],
-							generationConfig
-						})
-					});
-					httpStatus = response.status;
-					if (!response.ok) {
-						({apiErrorStatus, apiErrorReason} = await readSafeProviderError(response));
-						code = `http_${httpStatus}`;
-						retrySimple = httpStatus === 400 && !simplified;
-						retryQuota = httpStatus === 429 && !quotaRetried && model === models[0] && deadline - Date.now() > 5e3;
-					} else {
-						const generation = await readGeneration(response);
-						finishReason = safeFinishReason(generation.finishReason);
-						if (generation.finishReason !== "STOP") code = "incomplete";
+	for (let round = 0; round <= QUOTA_BACKOFF_MS.length; round++) {
+		let sawQuota = false;
+		let retryAfterMs;
+		for (const model of models) for (const simplified of [false, true]) {
+			signal?.throwIfAborted();
+			const remaining = deadline - Date.now();
+			if (remaining <= 0) break;
+			const started = Date.now();
+			let httpStatus;
+			let finishReason;
+			let apiErrorStatus;
+			let apiErrorReason;
+			let approvedCount;
+			let code = "unknown";
+			let retrySimple = false;
+			try {
+				const timeout = AbortSignal.timeout(Math.min(45e3, remaining));
+				const generationConfig = {
+					thinkingConfig: geminiThinkingConfig(model, "LOW"),
+					responseMimeType: "application/json",
+					temperature: .2,
+					maxOutputTokens: 8192,
+					...!simplified ? { responseSchema: reviewResponseSchema } : {}
+				};
+				const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+					method: "POST",
+					headers: {
+						"Content-Type": "application/json",
+						"x-goog-api-key": apiKey.trim()
+					},
+					signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+					body: JSON.stringify({
+						systemInstruction: { parts: [{ text: reviewInstructions }] },
+						contents: [{ parts: [{ text: JSON.stringify({
+							source: explanation,
+							items
+						}) }] }],
+						generationConfig
+					})
+				});
+				httpStatus = response.status;
+				if (!response.ok) {
+					({apiErrorStatus, apiErrorReason} = await readSafeProviderError(response));
+					code = `http_${httpStatus}`;
+					retrySimple = httpStatus === 400 && !simplified;
+					if (httpStatus === 429) {
+						sawQuota = true;
+						retryAfterMs = retryAfterMs ?? parseRetryAfterMs(response.headers.get("retry-after"));
+					}
+				} else {
+					const generation = await readGeneration(response);
+					finishReason = safeFinishReason(generation.finishReason);
+					if (generation.finishReason !== "STOP") code = "incomplete";
+					else {
+						const { reviews } = reviewSchema.parse(JSON.parse(generation.raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "")));
+						const byIndex = new Map(reviews.map((review) => [review.index, review]));
+						if (reviews.length !== cards.length || byIndex.size !== cards.length || cards.some((_, index) => !byIndex.has(index))) code = "incomplete_reviews";
 						else {
-							const { reviews } = reviewSchema.parse(JSON.parse(generation.raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "")));
-							const byIndex = new Map(reviews.map((review) => [review.index, review]));
-							if (reviews.length !== cards.length || byIndex.size !== cards.length || cards.some((_, index) => !byIndex.has(index))) code = "incomplete_reviews";
-							else {
-								const approved = cards.filter((card, index) => {
-									const review = byIndex.get(index);
-									const evidence = normalize(review.evidence);
-									return review.verdict === card.answer && review.explanationSupported && evidence.length >= 8 && source.includes(evidence);
-								});
-								approvedCount = approved.length;
-								code = "ok";
-								return approved;
-							}
+							const approved = cards.filter((card, index) => {
+								const review = byIndex.get(index);
+								const evidence = normalize(review.evidence);
+								return review.verdict === card.answer && review.explanationSupported && evidence.length >= 8 && source.includes(evidence);
+							});
+							approvedCount = approved.length;
+							code = "ok";
+							return approved;
 						}
 					}
-				} catch (error) {
-					if (signal?.aborted) throw error;
-					code = typeof error === "object" && error !== null && "name" in error && (error.name === "TimeoutError" || error.name === "AbortError") ? "timeout" : httpStatus === void 0 ? "network_error" : "invalid_response";
-				} finally {
-					console.warn("[Flashcard AI]", JSON.stringify({
-						stage: "verify",
-						model,
-						httpStatus,
-						apiErrorStatus,
-						apiErrorReason,
-						finishReason,
-						approvedCount,
-						latencyMs: Date.now() - started,
-						code,
-						simplified
-					}));
 				}
-				if (retryQuota) {
-					quotaRetried = true;
-					await new Promise((resolve) => setTimeout(resolve, 2500));
-				}
-			} while (retryQuota);
+			} catch (error) {
+				if (signal?.aborted) throw error;
+				code = typeof error === "object" && error !== null && "name" in error && (error.name === "TimeoutError" || error.name === "AbortError") ? "timeout" : httpStatus === void 0 ? "network_error" : "invalid_response";
+			} finally {
+				console.warn("[Flashcard AI]", JSON.stringify({
+					stage: "verify",
+					model,
+					httpStatus,
+					apiErrorStatus,
+					apiErrorReason,
+					finishReason,
+					approvedCount,
+					latencyMs: Date.now() - started,
+					code,
+					simplified
+				}));
+			}
 			if (!retrySimple) break;
 		}
+		const backoffMs = QUOTA_BACKOFF_MS[round];
+		if (!sawQuota || backoffMs === void 0) break;
+		const waitMs = Math.min(retryAfterMs ?? backoffMs, 15e3);
+		if (deadline - Date.now() <= waitMs + 15e3) break;
+		await sleepWithSignal(waitMs, signal);
 	}
 	throw new AppError("Não foi possível validar os flashcards com segurança. Nenhum cartão foi salvo. Tente novamente.", 503, "FLASHCARD_AI_VERIFICATION_UNAVAILABLE");
 }
@@ -10414,8 +10436,8 @@ var MODELS = [
 	"gemini-4-neon",
 	"gemini-4-carbon"
 ];
-var ATTEMPT_TIMEOUT_MS = 35e3;
-var TOTAL_TIMEOUT_MS = 8e4;
+var ATTEMPT_TIMEOUT_MS = 45e3;
+var TOTAL_TIMEOUT_MS = 85e3;
 var inputSchema = object({
 	explanation: string().trim().min(1).max(5e4),
 	existingStatements: array(string().max(600)).max(99)
@@ -10452,7 +10474,7 @@ async function generateErrorNoteFlashcards(body, apiKey, preview, signal, examBo
 	}
 	const startedAt = Date.now();
 	const deadline = startedAt + TOTAL_TIMEOUT_MS;
-	const verificationDeadline = startedAt + 11e4;
+	const verificationDeadline = startedAt + 115e3;
 	let boardResearch;
 	if (examBoard) try {
 		boardResearch = await researchExamBoard(examBoard, input.data.explanation, apiKey, MODELS, deadline, signal);
@@ -10498,6 +10520,7 @@ async function generateErrorNoteFlashcards(body, apiKey, preview, signal, examBo
 		required: ["cards"]
 	};
 	let quota = false;
+	let nonQuotaFailure = false;
 	const failedGenerationModels = /* @__PURE__ */ new Set();
 	for (const model of MODELS) for (const simplified of [false, true]) {
 		signal?.throwIfAborted();
@@ -10512,9 +10535,9 @@ async function generateErrorNoteFlashcards(body, apiKey, preview, signal, examBo
 		let retrySimple = false;
 		try {
 			const generationConfig = {
-				thinkingConfig: geminiThinkingConfig(model),
+				thinkingConfig: geminiThinkingConfig(model, "LOW"),
 				responseMimeType: "application/json",
-				maxOutputTokens: 16384,
+				maxOutputTokens: 8192,
 				temperature: .75,
 				...!simplified ? { responseSchema: schema } : {}
 			};
@@ -10537,7 +10560,8 @@ async function generateErrorNoteFlashcards(body, apiKey, preview, signal, examBo
 				({apiErrorStatus, apiErrorReason} = await readSafeProviderError(response));
 				code = `http_${httpStatus}`;
 				if (httpStatus === 401 || httpStatus === 403 || apiErrorReason === "API_KEY_INVALID" || apiErrorReason === "API_KEY_EXPIRED") throw new AppError("A chave Gemini está inválida ou sem permissão no servidor.", 503, "FLASHCARD_AI_NOT_CONFIGURED");
-				quota ||= httpStatus === 429;
+				if (httpStatus === 429) quota = true;
+				else nonQuotaFailure = true;
 				retrySimple = httpStatus === 400 && !simplified;
 				if (!retrySimple) failedGenerationModels.add(model);
 			} else {
@@ -10546,6 +10570,7 @@ async function generateErrorNoteFlashcards(body, apiKey, preview, signal, examBo
 				if (finishReason !== "STOP") {
 					preview?.("");
 					code = "incomplete";
+					nonQuotaFailure = true;
 					failedGenerationModels.add(model);
 				} else {
 					const raw = generation.raw;
@@ -10569,6 +10594,7 @@ async function generateErrorNoteFlashcards(body, apiKey, preview, signal, examBo
 				throw error;
 			}
 			failedGenerationModels.add(model);
+			nonQuotaFailure = true;
 			code = typeof error === "object" && error !== null && "name" in error && (error.name === "TimeoutError" || error.name === "AbortError") ? "timeout" : httpStatus === void 0 ? "network_error" : "invalid_response";
 		} finally {
 			console.warn("[Flashcard AI]", JSON.stringify({
@@ -10584,7 +10610,7 @@ async function generateErrorNoteFlashcards(body, apiKey, preview, signal, examBo
 		}
 		if (!retrySimple) break;
 	}
-	if (quota) throw new AppError("O Gemini atingiu o limite de uso. Tente novamente mais tarde.", 429, "FLASHCARD_AI_QUOTA");
+	if (quota && !nonQuotaFailure) throw new AppError("O Gemini atingiu o limite de uso. Tente novamente mais tarde.", 429, "FLASHCARD_AI_QUOTA");
 	throw new AppError("A geração de flashcards está temporariamente indisponível. Tente novamente.", 503, "FLASHCARD_AI_UNAVAILABLE");
 }
 // server/app.ts

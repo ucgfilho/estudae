@@ -61,7 +61,7 @@ describe('Personalização dos flashcards por banca', () => {
     expect(mock.mock.calls.every(([url]) => String(url).includes('/gemini-helium:'))).toBe(true);
     const payloads = mock.mock.calls.map(([, request]) => JSON.parse(String(request?.body)));
     expect(payloads[0].generationConfig.thinkingConfig.thinkingLevel).toBe('MEDIUM');
-    expect(payloads[1].generationConfig.thinkingConfig.thinkingLevel).toBe('MEDIUM');
+    expect(payloads[1].generationConfig.thinkingConfig.thinkingLevel).toBe('LOW');
     expect(payloads[2].generationConfig.thinkingConfig.thinkingLevel).toBe('LOW');
     expect(payloads[0].tools).toEqual([{ google_search: {} }]);
     expect(JSON.parse(payloads[0].contents[0].parts[0].text)).toEqual({ ...context, explanation });
@@ -194,6 +194,24 @@ describe('Personalização dos flashcards por banca', () => {
     expect(secondBody.generationConfig.responseSchema).toBeUndefined();
     expect(String(mock.mock.calls[2][0])).toContain('/gemini-4-neon:');
     expect(String(mock.mock.calls[3][0])).toContain('/gemini-4-hydrogen:');
+  });
+
+  it('tenta nova rodada de revisão após HTTP 429 quando há orçamento disponível', async () => {
+    vi.useFakeTimers();
+    const mock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ error: { status: 'RESOURCE_EXHAUSTED' } }, { status: 429, headers: { 'Retry-After': '3' } }))
+      .mockResolvedValueOnce(Response.json({ error: { status: 'RESOURCE_EXHAUSTED' } }, { status: 429 }))
+      .mockResolvedValueOnce(reviewed());
+    vi.stubGlobal('fetch', mock);
+
+    try {
+      const pending = verifyFlashcards(explanation, [card], 'key', ['gemini-helium', 'gemini-4-hydrogen'], Date.now() + 60_000);
+      await vi.advanceTimersByTimeAsync(3_000);
+      await expect(pending).resolves.toEqual([card]);
+      expect(mock).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('integra a banca persistida do concurso ativo e respeita sua remoção na API autenticada', async () => {
